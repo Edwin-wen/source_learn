@@ -1,0 +1,43 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 编辑器和 IDE ----
+.vscode/
+.idea/
+.cursor/
+*.swp
+*.swo
+*~
+
+# ---- 操作系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 本仓库不收录的内容 ----
+# AOSP 源码本体、构建产物、repo 版本库均不入库（体积过大且可复现）
+out/
+.repo/
+prebuilts/
+vendor/
+
+# 构建日志
+*.log
+build.log
+
+# ---- Node 依赖（校验工具用，不入库） ----
+node_modules/
+package-lock.json
+
+# ---- 文档处理中间产物 ----
+*.bak
+*.tmp
+
+# ---- 校验脚本的中间产物 ----
+# _audit.md 是脚本生成物，但它是文档的一部分，故意入库以便直接查看结果
+# 如需改为不入库，取消下一行注释
+# docs/flow/_audit.md
