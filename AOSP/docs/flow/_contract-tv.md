@@ -148,7 +148,7 @@ open_questions: [...]
 | `SessionCallback` | `.../TvInputManagerService.java:3789` |
 | `updateTvInputInfoLocked` | `.../TvInputManagerService.java:1079` |
 | `registerCallback` | `.../TvInputManagerService.java:1422` |
-| `TvProvider` | `packages/providers/TvProvider/src/com/android/providers/tv/TvProvider.java:88` |
+| `TvProvider` | [`packages/providers/TvProvider/src/com/android/providers/tv/TvProvider.java:88`](../../../../../AOSP/aosp/packages/providers/TvProvider/src/com/android/providers/tv/TvProvider.java#L88) |
 
 ### TIF-02
 
@@ -181,7 +181,7 @@ open_questions: [...]
 | 符号 | 位置 |
 | --- | --- |
 | Bluetooth 模块 | `packages/modules/Bluetooth/` |
-| `CompanionDeviceManager` | `frameworks/base/core/java/android/companion/CompanionDeviceManager.java:98` |
+| `CompanionDeviceManager` | [`frameworks/base/core/java/android/companion/CompanionDeviceManager.java:98`](../../../../../AOSP/aosp/frameworks/base/core/java/android/companion/CompanionDeviceManager.java#L98) |
 | Companion 类集 | `frameworks/base/core/java/android/companion/`（14 类） |
 
 ### CONN-THREAD
@@ -203,7 +203,7 @@ open_questions: [...]
 | --- | --- |
 | UWB 模块 | `packages/modules/Uwb/` |
 | `UwbService` | `packages/modules/Uwb/service/java/com/android/server/uwb/UwbService.java` |
-| `UwbManager` | `packages/modules/Uwb/framework/java/android/uwb/UwbManager.java:98` |
+| `UwbManager` | [`packages/modules/Uwb/framework/java/android/uwb/UwbManager.java:98`](../../../../../AOSP/aosp/packages/modules/Uwb/framework/java/android/uwb/UwbManager.java#L98) |
 | `UwbServiceCore` | `packages/modules/Uwb/indev_uwb_adaptation/java/com/android/server/uwb/indev/UwbServiceCore.java` |
 | UWB HAL | `hardware/interfaces/uwb/aidl/android/hardware/uwb/` |
 | `IUwb.aidl` | `hardware/interfaces/uwb/aidl/android/hardware/uwb/IUwb.aidl` |

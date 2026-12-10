@@ -88,7 +88,7 @@ sequenceDiagram
 
 ### 3.1 前置校验：三种立即失败的场景
 
-`kernel/drivers/android/binder_alloc.c:576` 起，函数在真正找块之前就排除三种情况：
+[`kernel/drivers/android/binder_alloc.c:576`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L576) 起，函数在真正找块之前就排除三种情况：
 
 #### (1) VMA 已销毁 → `-ESRCH`
 
@@ -303,7 +303,7 @@ if (is_async) {
 
 ### 3.7 线程池伸缩：`BR_SPAWN_LOOPER`
 
-`kernel/drivers/android/binder.c:4537`
+[`kernel/drivers/android/binder.c:4537`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4537)
 
 ```c
 binder_inner_proc_lock(proc);
@@ -365,7 +365,7 @@ case BINDER_SET_MAX_THREADS: {                       // binder.c:5017
 
 **内核侧没有默认值**——`binder_proc` 分配时 `max_threads` 为 0，必须由用户态显式设。这就是为什么：
 - `DEFAULT_MAX_BINDER_THREADS = 15` 是 **libbinder 的常量**（`ProcessState.cpp:50`），用户态调 `BINDER_SET_MAX_THREADS` 时才传给内核
-- system_server 的 `sMaxBinderThreads = 31`（`SystemServer.java:481`）也是用户态设定
+- system_server 的 `sMaxBinderThreads = 31`（[`SystemServer.java:481`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L481)）也是用户态设定
 
 > **实测对照**（本机 barbet）：system_server 活跃 `binder:` 线程 **28** 个，上限 31。
 > 28 < 31 说明还能扩容；如果长期贴着 31，说明线程池打满，可能出现事务排队。
@@ -374,7 +374,7 @@ case BINDER_SET_MAX_THREADS: {                       // binder.c:5017
 
 ### 3.8 `BC_REGISTER_LOOPER` 的计数
 
-`binder.c:3894` 的状态机（详见 04k2 §3.3）：
+[`binder.c:3894`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3894) 的状态机（详见 04k2 §3.3）：
 
 ```c
 } else {
@@ -429,15 +429,15 @@ thread->looper |= BINDER_LOOPER_STATE_REGISTERED;
 | 层 | 值（本机） | 判断位置 |
 | --- | --- | --- |
 | 总地址空间 | 1MB | mmap 大小 |
-| async 累计上限 | 512KB（一半） | `binder_alloc.c:431` |
-| 低空间告警 | 剩 10% 总空间触发 spammer 检测 | `binder_alloc.c:542` |
+| async 累计上限 | 512KB（一半） | [`binder_alloc.c:431`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L431) |
+| 低空间告警 | 剩 10% 总空间触发 spammer 检测 | [`binder_alloc.c:542`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L542) |
 
 ### 4.4 线程池参数
 
 | 参数 | 位置 | 本机实测 |
 | --- | --- | --- |
 | libbinder 默认上限 | `ProcessState.cpp:50`（15） | — |
-| system_server 上限 | `SystemServer.java:481`（31） | 活跃 28 |
+| system_server 上限 | [`SystemServer.java:481`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L481)（31） | 活跃 28 |
 | servicemanager | 单线程 looper | 0 个 binder 线程 |
 
 ---
@@ -516,31 +516,31 @@ t->buffer = binder_alloc_new_buf(&target_proc->alloc,
 
 | 符号 | 文件:行号 | 作用 |
 | --- | --- | --- |
-| `binder_alloc_new_buf` | `kernel/drivers/android/binder_alloc.c:576` | 分配入口 |
-| `binder_alloc_get_vma` 检查 | `kernel/drivers/android/binder_alloc.c:401` | VMA 已销毁 → -ESRCH |
-| `data_offsets_size` 计算 | `kernel/drivers/android/binder_alloc.c:412` | ALIGN 累加 |
-| 溢出检查（第一处） | `kernel/drivers/android/binder_alloc.c:415` | 防无符号回绕 |
-| 溢出检查（第二处） | `kernel/drivers/android/binder_alloc.c:423` | 防 extra_buffers_size 溢出 |
-| 零长 buffer 补齐 | `kernel/drivers/android/binder_alloc.c:429` | 保证唯一地址 |
-| async 空间检查 | `kernel/drivers/android/binder_alloc.c:431` | 超过一半 → -ENOSPC |
-| `while (n)` best-fit 主循环 | `kernel/drivers/android/binder_alloc.c:438` | 红黑树搜索：size 小走左、大走右 |
-| 失败诊断日志 | `kernel/drivers/android/binder_alloc.c:453` | 统计碎片情况 |
-| `binder_update_page_range` 调用 | `kernel/drivers/android/binder_alloc.c:506` | 按需映射物理页 |
-| 切分新建 buffer | `kernel/drivers/android/binder_alloc.c:510` | 剩余部分 |
-| 剩余块插回空闲树 | `kernel/drivers/android/binder_alloc.c:522` | `binder_insert_free_buffer` |
-| `rb_erase(best_fit)` | `kernel/drivers/android/binder_alloc.c:525` | 从空闲树摘除 |
-| 插入已分配树 | `kernel/drivers/android/binder_alloc.c:528` | `binder_insert_allocated_buffer_locked` |
-| async 空间记账 | `kernel/drivers/android/binder_alloc.c:538` | `free_async_space -= size` |
-| 低空间告警阈值 | `kernel/drivers/android/binder_alloc.c:542` | 剩余 < buffer_size/10 |
-| spammer 检测 | `kernel/drivers/android/binder_alloc.c:548` | `debug_low_async_space_locked` |
-| async 空间归还 | `kernel/drivers/android/binder_alloc.c:673` | `free_async_space += buffer_size` |
-| `binder_insert_free_buffer` | `kernel/drivers/android/binder_alloc.c:76` | 空闲块入树 |
-| `binder_insert_allocated_buffer_locked` | `kernel/drivers/android/binder_alloc.c:109` | 已分配块入树 |
-| `binder_select_thread_ilocked` | `kernel/drivers/android/binder.c:1039` | 选空闲线程 |
-| `BR_SPAWN_LOOPER` 四条件 | `kernel/drivers/android/binder.c:4537` | 线程池扩容判定 |
-| `proc->requested_threads++` | `kernel/drivers/android/binder.c:4545` | 记录请求 |
-| `BINDER_SET_MAX_THREADS` | `kernel/drivers/android/binder.c:5017` | 设置线程上限 |
-| `proc->max_threads = max_threads` | `kernel/drivers/android/binder.c:5026` | 生效 |
-| `BC_REGISTER_LOOPER` 计数更新 | `kernel/drivers/android/binder.c:3906` | requested-- / started++ |
-| `binder_alloc_mmap_handler` | `kernel/drivers/android/binder_alloc.c:734` | buffer_size 来源 |
-| `alloc->free_async_space` 初始化 | `kernel/drivers/android/binder_alloc.c:772` | = buffer_size / 2 |
+| `binder_alloc_new_buf` | [`kernel/drivers/android/binder_alloc.c:576`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L576) | 分配入口 |
+| `binder_alloc_get_vma` 检查 | [`kernel/drivers/android/binder_alloc.c:401`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L401) | VMA 已销毁 → -ESRCH |
+| `data_offsets_size` 计算 | [`kernel/drivers/android/binder_alloc.c:412`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L412) | ALIGN 累加 |
+| 溢出检查（第一处） | [`kernel/drivers/android/binder_alloc.c:415`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L415) | 防无符号回绕 |
+| 溢出检查（第二处） | [`kernel/drivers/android/binder_alloc.c:423`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L423) | 防 extra_buffers_size 溢出 |
+| 零长 buffer 补齐 | [`kernel/drivers/android/binder_alloc.c:429`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L429) | 保证唯一地址 |
+| async 空间检查 | [`kernel/drivers/android/binder_alloc.c:431`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L431) | 超过一半 → -ENOSPC |
+| `while (n)` best-fit 主循环 | [`kernel/drivers/android/binder_alloc.c:438`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L438) | 红黑树搜索：size 小走左、大走右 |
+| 失败诊断日志 | [`kernel/drivers/android/binder_alloc.c:453`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L453) | 统计碎片情况 |
+| `binder_update_page_range` 调用 | [`kernel/drivers/android/binder_alloc.c:506`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L506) | 按需映射物理页 |
+| 切分新建 buffer | [`kernel/drivers/android/binder_alloc.c:510`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L510) | 剩余部分 |
+| 剩余块插回空闲树 | [`kernel/drivers/android/binder_alloc.c:522`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L522) | `binder_insert_free_buffer` |
+| `rb_erase(best_fit)` | [`kernel/drivers/android/binder_alloc.c:525`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L525) | 从空闲树摘除 |
+| 插入已分配树 | [`kernel/drivers/android/binder_alloc.c:528`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L528) | `binder_insert_allocated_buffer_locked` |
+| async 空间记账 | [`kernel/drivers/android/binder_alloc.c:538`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L538) | `free_async_space -= size` |
+| 低空间告警阈值 | [`kernel/drivers/android/binder_alloc.c:542`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L542) | 剩余 < buffer_size/10 |
+| spammer 检测 | [`kernel/drivers/android/binder_alloc.c:548`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L548) | `debug_low_async_space_locked` |
+| async 空间归还 | [`kernel/drivers/android/binder_alloc.c:673`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L673) | `free_async_space += buffer_size` |
+| `binder_insert_free_buffer` | [`kernel/drivers/android/binder_alloc.c:76`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L76) | 空闲块入树 |
+| `binder_insert_allocated_buffer_locked` | [`kernel/drivers/android/binder_alloc.c:109`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L109) | 已分配块入树 |
+| `binder_select_thread_ilocked` | [`kernel/drivers/android/binder.c:1039`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L1039) | 选空闲线程 |
+| `BR_SPAWN_LOOPER` 四条件 | [`kernel/drivers/android/binder.c:4537`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4537) | 线程池扩容判定 |
+| `proc->requested_threads++` | [`kernel/drivers/android/binder.c:4545`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4545) | 记录请求 |
+| `BINDER_SET_MAX_THREADS` | [`kernel/drivers/android/binder.c:5017`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L5017) | 设置线程上限 |
+| `proc->max_threads = max_threads` | [`kernel/drivers/android/binder.c:5026`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L5026) | 生效 |
+| `BC_REGISTER_LOOPER` 计数更新 | [`kernel/drivers/android/binder.c:3906`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3906) | requested-- / started++ |
+| `binder_alloc_mmap_handler` | [`kernel/drivers/android/binder_alloc.c:734`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L734) | buffer_size 来源 |
+| `alloc->free_async_space` 初始化 | [`kernel/drivers/android/binder_alloc.c:772`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L772) | = buffer_size / 2 |

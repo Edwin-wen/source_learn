@@ -62,47 +62,47 @@ verified_strict: true
 各流程的入口 / 出口符号（每行一个锚点，便于机械校验）：
 
 - **FLOW-01**
-  - 入口：`PreParser::PreParseProgram @ src/parsing/preparser.cc:64`
-  - 出口：`FunctionLiteral @ src/ast/ast.h:2343`
+  - 入口：[`PreParser::PreParseProgram @ src/parsing/preparser.cc:64`](../../../v8/src/parsing/preparser.cc#L64)
+  - 出口：[`FunctionLiteral @ src/ast/ast.h:2343`](../../../v8/src/ast/ast.h#L2343)
 - **FLOW-02**
-  - 入口：`Shell::Main @ src/d8/d8.cc:8651`
-  - 出口：`Context::New @ src/api/api.cc:6868`
+  - 入口：[`Shell::Main @ src/d8/d8.cc:8651`](../../../v8/src/d8/d8.cc#L8651)
+  - 出口：[`Context::New @ src/api/api.cc:6868`](../../../v8/src/api/api.cc#L6868)
 - **FLOW-03**
-  - 入口：`BUILTIN_LIST_BASE_TIER0 @ src/builtins/builtins-definitions.h:82`
-  - 出口：`Builtins::InitializeIsolateDataTables @ src/builtins/builtins.cc:448`
+  - 入口：[`BUILTIN_LIST_BASE_TIER0 @ src/builtins/builtins-definitions.h:82`](../../../v8/src/builtins/builtins-definitions.h#L82)
+  - 出口：[`Builtins::InitializeIsolateDataTables @ src/builtins/builtins.cc:448`](../../../v8/src/builtins/builtins.cc#L448)
 - **FLOW-04**
-  - 入口：`BytecodeGenerator::GenerateBytecode @ src/interpreter/bytecode-generator.cc:1788`
-  - 出口：`InterpreterCompilationJob::ExecuteJobImpl @ src/interpreter/interpreter.cc:172`
+  - 入口：[`BytecodeGenerator::GenerateBytecode @ src/interpreter/bytecode-generator.cc:1788`](../../../v8/src/interpreter/bytecode-generator.cc#L1788)
+  - 出口：[`InterpreterCompilationJob::ExecuteJobImpl @ src/interpreter/interpreter.cc:172`](../../../v8/src/interpreter/interpreter.cc#L172)
 - **FLOW-05**
-  - 入口：`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`
-  - 出口：`PipelineImpl::OptimizeTurbofanGraph @ src/compiler/pipeline.cc:1884`
+  - 入口：[`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602)
+  - 出口：[`PipelineImpl::OptimizeTurbofanGraph @ src/compiler/pipeline.cc:1884`](../../../v8/src/compiler/pipeline.cc#L1884)
 - **FLOW-06**
-  - 入口：`InstructionSelector @ src/compiler/backend/instruction-selector.h:403`
-  - 出口：`CodeGenerator::AssembleCode @ src/compiler/backend/code-generator.cc:232`
+  - 入口：[`InstructionSelector @ src/compiler/backend/instruction-selector.h:403`](../../../v8/src/compiler/backend/instruction-selector.h#L403)
+  - 出口：[`CodeGenerator::AssembleCode @ src/compiler/backend/code-generator.cc:232`](../../../v8/src/compiler/backend/code-generator.cc#L232)
 - **FLOW-07**
-  - 入口：`Map::DeprecateTransitionTree @ src/objects/map.cc:707`
-  - 出口：`KeyedStoreIC::Store @ src/ic/ic.cc:3044`
+  - 入口：[`Map::DeprecateTransitionTree @ src/objects/map.cc:707`](../../../v8/src/objects/map.cc#L707)
+  - 出口：[`KeyedStoreIC::Store @ src/ic/ic.cc:3044`](../../../v8/src/ic/ic.cc#L3044)
 - **FLOW-08**
-  - 入口：`Sandbox::Initialize @ src/sandbox/sandbox.cc:436`
-  - 出口：`Sandbox::InitializeDefaultOncePerProcess @ src/sandbox/sandbox.cc:645`
+  - 入口：[`Sandbox::Initialize @ src/sandbox/sandbox.cc:436`](../../../v8/src/sandbox/sandbox.cc#L436)
+  - 出口：[`Sandbox::InitializeDefaultOncePerProcess @ src/sandbox/sandbox.cc:645`](../../../v8/src/sandbox/sandbox.cc#L645)
 - **FLOW-09**
-  - 入口：`Heap::CollectGarbage @ src/heap/heap.cc:1339`
-  - 出口：`MarkCompactCollector::CollectGarbage @ src/heap/mark-compact.cc:525`
+  - 入口：[`Heap::CollectGarbage @ src/heap/heap.cc:1339`](../../../v8/src/heap/heap.cc#L1339)
+  - 出口：[`MarkCompactCollector::CollectGarbage @ src/heap/mark-compact.cc:525`](../../../v8/src/heap/mark-compact.cc#L525)
 - **FLOW-10**
-  - 入口：`RegExpImpl::CompileIrregexpFromSource @ src/regexp/regexp.cc:1100`
-  - 出口：`StringToDouble @ src/numbers/conversions.cc:953`
+  - 入口：[`RegExpImpl::CompileIrregexpFromSource @ src/regexp/regexp.cc:1100`](../../../v8/src/regexp/regexp.cc#L1100)
+  - 出口：[`StringToDouble @ src/numbers/conversions.cc:953`](../../../v8/src/numbers/conversions.cc#L953)
 - **FLOW-11**
-  - 入口：`DecodeWasmModule @ src/wasm/module-decoder.cc:78`
-  - 出口：`TriggerTierUp @ src/wasm/module-compiler.cc:1581`
+  - 入口：[`DecodeWasmModule @ src/wasm/module-decoder.cc:78`](../../../v8/src/wasm/module-decoder.cc#L78)
+  - 出口：[`TriggerTierUp @ src/wasm/module-compiler.cc:1581`](../../../v8/src/wasm/module-compiler.cc#L1581)
 - **FLOW-12**
-  - 入口：`Debug::Break @ src/debug/debug.cc:792`
-  - 出口：`SamplingEventsProcessor::Run @ src/profiler/cpu-profiler.cc:308`
+  - 入口：[`Debug::Break @ src/debug/debug.cc:792`](../../../v8/src/debug/debug.cc#L792)
+  - 出口：[`SamplingEventsProcessor::Run @ src/profiler/cpu-profiler.cc:308`](../../../v8/src/profiler/cpu-profiler.cc#L308)
 - **FLOW-13**
-  - 入口：`StandardTestRunner @ tools/testrunner/standard_runner.py:69`
-  - 出口：`Snapshot::Create @ src/snapshot/snapshot.cc:406`
+  - 入口：[`StandardTestRunner @ tools/testrunner/standard_runner.py:69`](../../../v8/tools/testrunner/standard_runner.py#L69)
+  - 出口：[`Snapshot::Create @ src/snapshot/snapshot.cc:406`](../../../v8/src/snapshot/snapshot.cc#L406)
 - **FLOW-14**
-  - 入口：`Isolate::New @ src/api/api.cc:10305`
-  - 出口：`Script::Run @ src/api/api.cc:1997`
+  - 入口：[`Isolate::New @ src/api/api.cc:10305`](../../../v8/src/api/api.cc#L10305)
+  - 出口：[`Script::Run @ src/api/api.cc:1997`](../../../v8/src/api/api.cc#L1997)
 
 配套文件：
 
@@ -162,9 +162,9 @@ FLOW-02 启动（先知道 Isolate/Context 怎么来）
 ```
 
 关键结论（都在对应文档里有锚点）：
-- `--maglev` 默认 **true**（`src/flags/flag-definitions.h:605`），Maglev 是默认启用的中间层；
+- `--maglev` 默认 **true**（[`src/flags/flag-definitions.h:605`](../../../v8/src/flags/flag-definitions.h#L605)），Maglev 是默认启用的中间层；
 - `--turboshaft` 默认 **true**，但它的描述是 "enable TurboFan's **Turboshaft phases** for JS"（`:1697`）——
-  **Turboshaft 接管的是"图之后"，TurboFan 的 Sea-of-Nodes 前端仍在默认路径上**（`pipeline.cc:807→812→817→824`）。
+  **Turboshaft 接管的是"图之后"，TurboFan 的 Sea-of-Nodes 前端仍在默认路径上**（[`pipeline.cc:807→812→817→824`](../../../v8/src/compiler/pipeline.cc#L807)）。
   `--turbolev` 才是"跳过 SoN 前端"的开关，它默认 **false**（`:1770`）；
 - 所以"Turboshaft 已经取代 TurboFan"是错误的说法。详见 `05-tiering-and-compilers.md` §5.3 与
   `plan/01-contract.md` §7.4。
@@ -234,9 +234,9 @@ FLOW-12 调试与观测（三范式：侵入机器码 / 定时中断 / 遍历堆
 
 必知：
 - **debug break slot 在 2017 年就删了**（提交 `491d94dc335`）。现在断点是在**字节码**上"打洞"
-  （`BytecodeArrayIterator::ApplyDebugBreak @ src/interpreter/bytecode-array-iterator.cc:123`）；
-- `Debug::Break` 的调用者只有 `src/runtime/runtime-debug.cc:97` 与 `:165`，**机器码里没有直接 call**；
-- 优化帧上设断点会触发 deopt（`SBXCHECK(frame->is_unoptimized_js()) @ src/debug/debug.cc:808` 是硬约束）。
+  （[`BytecodeArrayIterator::ApplyDebugBreak @ src/interpreter/bytecode-array-iterator.cc:123`](../../../v8/src/interpreter/bytecode-array-iterator.cc#L123)）；
+- `Debug::Break` 的调用者只有 [`src/runtime/runtime-debug.cc:97`](../../../v8/src/runtime/runtime-debug.cc#L97) 与 `:165`，**机器码里没有直接 call**；
+- 优化帧上设断点会触发 deopt（[`SBXCHECK(frame->is_unoptimized_js()) @ src/debug/debug.cc:808`](../../../v8/src/debug/debug.cc#L808) 是硬约束）。
 
 ---
 
@@ -250,7 +250,7 @@ FLOW-12 调试与观测（三范式：侵入机器码 / 定时中断 / 遍历堆
 | 2 | hidden class 是独立概念 | V8 代码里**没有 "hidden class" 这个词**（`grep -rin` 0 命中），它就是 `Map` | `07` 术语段 |
 | 3 | 正则默认先解释、热点再编译 | **相反**：`--regexp-tier-up-ticks` 默认 0 → 首编即 native（单层流水线） | `10`、E14 |
 | 4 | 断点靠机器码里的 debug break slot | 该机制 2017 年已删；现在改的是**字节码** | `12` §3.3 |
-| 5 | 沙箱 guard region 是 32GB | 实测 **64GB**：`kSandboxGuardRegionSize @ include/v8-internal.h:301` = 32GB + 32GB + 1；而 src/sandbox/sandbox.h 第 52 行类注释的 ASCII 图仍写 32GB（已过时） | `08`、E17 |
+| 5 | 沙箱 guard region 是 32GB | 实测 **64GB**：[`kSandboxGuardRegionSize @ include/v8-internal.h:301`](../../../v8/include/v8-internal.h#L301) = 32GB + 32GB + 1；而 src/sandbox/sandbox.h 第 52 行类注释的 ASCII 图仍写 32GB（已过时） | `08`、E17 |
 | 6 | Code Pointer Table 还在用 | 文件已删，改为 **Trusted Pointer Table** + `JSDispatchTable`（提交 `bafbb8a8025`） | `08`、E18 |
 
 ---
@@ -286,7 +286,7 @@ FLOW-12 调试与观测（三范式：侵入机器码 / 定时中断 / 遍历堆
 | E14 | `docs/regexp/architecture.md` 称默认两层流水线 | 默认单层（首编即 native） |
 | E1–E3 | `docs/parsing/lazy-parsing-and-preparser.md` 三个符号/机制不存在 | `MustEagerlyCompile`、`track_unresolved_variables_` 全树 0 命中 |
 | E10 | `docs/runtime/` 的异常模型符号 | 实际 `ThreadLocalTop::exception_` + `UnwindAndFindHandler` |
-| E17 | `sandbox.h:52` 注释画 32GB guard | 实际 64GB |
+| E17 | [`sandbox.h:52`](../../../v8/src/sandbox/sandbox.h#L52) 注释画 32GB guard | 实际 64GB |
 | E18 | 多处引用 Code Pointer Table | 已换 Trusted Pointer Table |
 | E19 | `docs/runtime/tiering.md` 三个符号/数值 | `interrupt_budget_for_maglev_`、`TieringState` 不存在；`kMaxOsrUrgency` 是 6 不是 7 |
 | E20 | turboshaft 文档把 Turbolev 写成默认 | `--turbolev` 默认 false |

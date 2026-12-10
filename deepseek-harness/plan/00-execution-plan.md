@@ -118,82 +118,82 @@ DSH 不是「一个框架 + 一个应用」，而是**一个插件内核 + 五�
 
 | anchor_id | 上游 → 下游 | from（上游产出什么） | to（下游从哪接，含实测行号） |
 | --- | --- | --- | --- |
-| `H-BOOT-TO-TREE` | 01 → 02 | CLI 解析出 profile 与 patch 层，交给 boot | `boot @ packages/boot/app-boot/src/index.ts:1353` |
-| `H-PROFILE-TO-BUNDLE` | 01 → 12 | profile 声明 bundle 列表，bundle 用 patch 文件插入行 | `bundlePatchPaths @ packages/boot/app-boot/src/profile.ts:70` |
-| `H-CMD-TO-PROFILE` | 01 → 10 | 命令模式选定 profile（web/sdk/acp…） | `runProfile @ apps/cli/src/profile-boot.ts:281` |
-| `H-CTX-TO-PLUGIN` | 02 → 08 | Context 由 Loader 装载插件，插件向 ctx 贡献服务/事件 | `Loader @ vendor/loader/src/index.ts:77` |
-| `H-CTX-TO-SERVICE` | 02 → 08 | `Service` 基类提供 `ctx.<key>` 代理与生命周期 | `Service @ vendor/cordis/src/service.ts:12` |
-| `H-PLUGIN-TO-EFFECT` | 02 → 14 | 注册即 effect，卸载即回收，HMR 依赖该语义 | `Fiber @ vendor/cordis/src/fiber.ts:214` |
-| `H-TREE-TO-AGENT` | 02 → 03 | 插件树就绪后 `ctx.agents` 可创建/恢复 Agent | `AgentRegistry @ packages/core/agent/src/index.ts:291` |
-| `H-TURN-TO-LLM` | 03 → 05 | 选中模型后进入适配器绑定与流式调用 | `stream @ packages/llm/llm/src/index.ts:173` |
-| `H-TURN-TO-TOOL` | 03 → 06 | 模型返回 tool_call，交给工具管道 | `ToolExecutionPipeline @ packages/core/tools/src/pipeline.ts:88` |
-| `H-TURN-TO-SUBAGENT` | 03 → 09 | 委派工具在 turn 内创建子代理 | `SubagentRuntime @ packages/subagent/subagent/src/index.ts:198` |
-| `H-TURN-TO-UI` | 03 → 11 | 流式帧与 turn/step 事件是 UI 的输入 | `ReactLoopAgent @ packages/core/agent-loop/src/agent.ts:111` |
-| `H-TOOL-TO-PROMPT` | 06 → 07 | 工具的 schema 参与系统提示词装配 | `SystemPrompt @ packages/core/system-prompt/src/index.ts:488` |
-| `H-LOG-TO-PROMPT` | 04 → 07 | 模型历史由日志投影而来，含 compaction 摘要 | `Session @ packages/core/session/src/session.ts:31` |
-| `H-LOG-TO-RPC` | 04 → 10 | Host 的 Session 控制器把日志投给浏览器 | `SessionController @ packages/api/session-controller/src/index.ts:82` |
-| `H-RPC-TO-CLIENT` | 10 → 11 | 浏览器侧客户端模块完成 RPC 连接后渲染 | `ClientModuleRegistry @ packages/client/modules/src/index.ts:665` |
-| `H-SEAM-TO-SANDBOX` | 08 → 13 | 缝的消费者在 spawn 前包一层沙箱策略 | `SandboxProvider @ packages/sandbox/sandbox/src/index.ts:209` |
-| `H-TOOL-TO-APPROVAL` | 06 → 13 | 工具执行前的审批与权限预设关卡 | `ApprovalService @ packages/interaction/user-approval/src/index.ts:168` |
-| `H-LOG-TO-PERSIST` | 04 → 12 | 会话日志落到 JSONL/SQLite 后端并做格式迁移 | `JsonlSessionPersistence @ packages/session/session-persistence-jsonl/src/index.ts:347` |
+| `H-BOOT-TO-TREE` | 01 → 02 | CLI 解析出 profile 与 patch 层，交给 boot | [`boot @ packages/boot/app-boot/src/index.ts:1353`](../../../deepseek-harness/packages/boot/app-boot/src/index.ts#L1353) |
+| `H-PROFILE-TO-BUNDLE` | 01 → 12 | profile 声明 bundle 列表，bundle 用 patch 文件插入行 | [`bundlePatchPaths @ packages/boot/app-boot/src/profile.ts:70`](../../../deepseek-harness/packages/boot/app-boot/src/profile.ts#L70) |
+| `H-CMD-TO-PROFILE` | 01 → 10 | 命令模式选定 profile（web/sdk/acp…） | [`runProfile @ apps/cli/src/profile-boot.ts:281`](../../../deepseek-harness/apps/cli/src/profile-boot.ts#L281) |
+| `H-CTX-TO-PLUGIN` | 02 → 08 | Context 由 Loader 装载插件，插件向 ctx 贡献服务/事件 | [`Loader @ vendor/loader/src/index.ts:77`](../../../deepseek-harness/vendor/loader/src/index.ts#L77) |
+| `H-CTX-TO-SERVICE` | 02 → 08 | `Service` 基类提供 `ctx.<key>` 代理与生命周期 | [`Service @ vendor/cordis/src/service.ts:12`](../../../deepseek-harness/vendor/cordis/src/service.ts#L12) |
+| `H-PLUGIN-TO-EFFECT` | 02 → 14 | 注册即 effect，卸载即回收，HMR 依赖该语义 | [`Fiber @ vendor/cordis/src/fiber.ts:214`](../../../deepseek-harness/vendor/cordis/src/fiber.ts#L214) |
+| `H-TREE-TO-AGENT` | 02 → 03 | 插件树就绪后 `ctx.agents` 可创建/恢复 Agent | [`AgentRegistry @ packages/core/agent/src/index.ts:291`](../../../deepseek-harness/packages/core/agent/src/index.ts#L291) |
+| `H-TURN-TO-LLM` | 03 → 05 | 选中模型后进入适配器绑定与流式调用 | [`stream @ packages/llm/llm/src/index.ts:173`](../../../deepseek-harness/packages/llm/llm/src/index.ts#L173) |
+| `H-TURN-TO-TOOL` | 03 → 06 | 模型返回 tool_call，交给工具管道 | [`ToolExecutionPipeline @ packages/core/tools/src/pipeline.ts:88`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L88) |
+| `H-TURN-TO-SUBAGENT` | 03 → 09 | 委派工具在 turn 内创建子代理 | [`SubagentRuntime @ packages/subagent/subagent/src/index.ts:198`](../../../deepseek-harness/packages/subagent/subagent/src/index.ts#L198) |
+| `H-TURN-TO-UI` | 03 → 11 | 流式帧与 turn/step 事件是 UI 的输入 | [`ReactLoopAgent @ packages/core/agent-loop/src/agent.ts:111`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L111) |
+| `H-TOOL-TO-PROMPT` | 06 → 07 | 工具的 schema 参与系统提示词装配 | [`SystemPrompt @ packages/core/system-prompt/src/index.ts:488`](../../../deepseek-harness/packages/core/system-prompt/src/index.ts#L488) |
+| `H-LOG-TO-PROMPT` | 04 → 07 | 模型历史由日志投影而来，含 compaction 摘要 | [`Session @ packages/core/session/src/session.ts:31`](../../../deepseek-harness/packages/core/session/src/session.ts#L31) |
+| `H-LOG-TO-RPC` | 04 → 10 | Host 的 Session 控制器把日志投给浏览器 | [`SessionController @ packages/api/session-controller/src/index.ts:82`](../../../deepseek-harness/packages/api/session-controller/src/index.ts#L82) |
+| `H-RPC-TO-CLIENT` | 10 → 11 | 浏览器侧客户端模块完成 RPC 连接后渲染 | [`ClientModuleRegistry @ packages/client/modules/src/index.ts:665`](../../../deepseek-harness/packages/client/modules/src/index.ts#L665) |
+| `H-SEAM-TO-SANDBOX` | 08 → 13 | 缝的消费者在 spawn 前包一层沙箱策略 | [`SandboxProvider @ packages/sandbox/sandbox/src/index.ts:209`](../../../deepseek-harness/packages/sandbox/sandbox/src/index.ts#L209) |
+| `H-TOOL-TO-APPROVAL` | 06 → 13 | 工具执行前的审批与权限预设关卡 | [`ApprovalService @ packages/interaction/user-approval/src/index.ts:168`](../../../deepseek-harness/packages/interaction/user-approval/src/index.ts#L168) |
+| `H-LOG-TO-PERSIST` | 04 → 12 | 会话日志落到 JSONL/SQLite 后端并做格式迁移 | [`JsonlSessionPersistence @ packages/session/session-persistence-jsonl/src/index.ts:347`](../../../deepseek-harness/packages/session/session-persistence-jsonl/src/index.ts#L347) |
 
 **运行期已实测的补充锚点**（供各 Agent 直接引用，避免重复找行号）
 
 | 符号 | 位置 |
 | --- | --- |
-| `runCli` | `apps/cli/src/bin.ts:26` |
-| `parseDshArgs` | `apps/cli/src/args.ts:156` |
-| `resolveProfileDir` | `packages/boot/app-boot/src/profile.ts:194` |
-| `Context` | `vendor/cordis/src/context.ts:42` |
-| `AgentLoop` | `packages/core/agent-loop/src/index.ts:284` |
-| `ReactLoopInbox` | `packages/core/agent-loop/src/inbox.ts:138` |
-| `turn/start` 写入点 | `packages/core/agent-loop/src/agent.ts:324` |
-| `step/start` 写入点 | `packages/core/agent-loop/src/agent.ts:348` |
-| `agent/pre-step` 派发点 | `packages/core/agent-loop/src/agent.ts:299` |
-| `agent/request` 派发点 | `packages/core/agent-loop/src/agent.ts:613` |
-| `turn/end` 写入点 | `packages/core/agent-loop/src/agent.ts:410` |
-| `'llm/stream'` waterfall 声明 | `packages/llm/llm/src/index.ts:78` |
-| `LlmAdapter` | `packages/llm/llm/src/index.ts:190` |
-| `LlmRuntime` | `packages/llm/llm/src/index.ts:336` |
-| `DeepSeekAdapter` | `packages/llm/llm-deepseek/src/adapter.ts:22` |
-| `PreparedAdapterCall` | `packages/llm/llm/src/index.ts:177` |
-| `ToolsService` | `packages/core/tools/src/index.ts:113` |
-| `ToolRegistry.register` | `packages/core/tools/src/registry.ts:23` |
-| `tools/pre-execute` 派发点 | `packages/core/tools/src/pipeline.ts:315` |
-| `tools/post-execute` 派发点 | `packages/core/tools/src/pipeline.ts:624` |
-| `Session.append` | `packages/core/session/src/session.ts:131` |
-| `Session` 实现 | `packages/core/session-store/src/index.ts:208` |
-| `SessionStore` | `packages/core/session-store/src/index.ts:593` |
-| `SessionProjectionRegistry` | `packages/session/session-projection/src/index.ts:291` |
-| `sectionAdmissionsDefinition` | `packages/core/system-prompt/src/projection.ts:67` |
-| `FileSystem` | `packages/fs/fs/src/index.ts:115` |
-| `ShellExecutor` | `packages/shell/shell/src/index.ts:64` |
-| `LocalBashExecutor` | `packages/shell/bash-local/src/index.ts:97` |
-| `SubprocessRuntime` | `packages/subprocess/subprocess/src/index.ts:124` |
-| `WorkflowEngine` | `packages/workflow/workflow/src/index.ts:163` |
-| `SkillRegistry` | `packages/skill/skill/src/index.ts:365` |
-| `Lsp` | `packages/lsp/lsp/src/index.ts:93` |
-| `TerminalSessionService` | `packages/terminal/terminal/src/index.ts:87` |
-| `TeamService` | `packages/team/agent-team/src/index.ts:46` |
-| `GoalService` | `packages/goal/goal/src/index.ts:237` |
-| `ScheduleService` | `packages/schedule/schedule/src/index.ts:230` |
-| `CommandRuntime` | `packages/interaction/commands/src/index.ts:263` |
-| `PermissionPresetService` | `packages/interaction/permission-presets/src/index.ts:198` |
-| `LocalSandboxProvider` | `packages/sandbox/sandbox-local/src/index.ts:271` |
-| `TypertGatewayService` | `packages/api/gateway/src/index.ts:220` |
-| `McpServerManager` | `packages/mcp/mcp-manager/src/index.ts:84` |
-| `McpClientHost` | `packages/mcp/mcp-client/src/host.ts:44` |
-| `AgentPresetRegistry` | `packages/preset/agent-preset-registry/src/index.ts:53` |
-| `PluginManager` | `packages/boot/plugin-manager/src/index.ts:327` |
-| `DynamicCordisRunnerService` | `packages/extensions/cordis-host-runner/src/index.ts:147` |
-| `WebServer` | `packages/host/webserver/src/index.ts:432` |
-| `HarnessSdkJsonRpcServer` | `packages/sdk/server/src/server.ts:142` |
-| `apply`（ACP 插件入口） | `packages/acp/acp/src/index.ts:96` |
-| `SshConnection` | `packages/ssh/ssh/src/index.ts:59` |
-| `AppWebEntry` | `packages/client/web/src/boot.ts:23` |
-| `ConversationNodeDefinition` | `packages/client/ui-conversation/src/client/contract/conversation.ts:214` |
-| `ConversationEventRegistry` | `packages/client/ui-conversation/src/client/conversation/event-registry.ts:13` |
-| `gate` 类型定义 | `scripts/run-gates.ts:50` |
+| `runCli` | [`apps/cli/src/bin.ts:26`](../../../deepseek-harness/apps/cli/src/bin.ts#L26) |
+| `parseDshArgs` | [`apps/cli/src/args.ts:156`](../../../deepseek-harness/apps/cli/src/args.ts#L156) |
+| `resolveProfileDir` | [`packages/boot/app-boot/src/profile.ts:194`](../../../deepseek-harness/packages/boot/app-boot/src/profile.ts#L194) |
+| `Context` | [`vendor/cordis/src/context.ts:42`](../../../deepseek-harness/vendor/cordis/src/context.ts#L42) |
+| `AgentLoop` | [`packages/core/agent-loop/src/index.ts:284`](../../../deepseek-harness/packages/core/agent-loop/src/index.ts#L284) |
+| `ReactLoopInbox` | [`packages/core/agent-loop/src/inbox.ts:138`](../../../deepseek-harness/packages/core/agent-loop/src/inbox.ts#L138) |
+| `turn/start` 写入点 | [`packages/core/agent-loop/src/agent.ts:324`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L324) |
+| `step/start` 写入点 | [`packages/core/agent-loop/src/agent.ts:348`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L348) |
+| `agent/pre-step` 派发点 | [`packages/core/agent-loop/src/agent.ts:299`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L299) |
+| `agent/request` 派发点 | [`packages/core/agent-loop/src/agent.ts:613`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L613) |
+| `turn/end` 写入点 | [`packages/core/agent-loop/src/agent.ts:410`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L410) |
+| `'llm/stream'` waterfall 声明 | [`packages/llm/llm/src/index.ts:78`](../../../deepseek-harness/packages/llm/llm/src/index.ts#L78) |
+| `LlmAdapter` | [`packages/llm/llm/src/index.ts:190`](../../../deepseek-harness/packages/llm/llm/src/index.ts#L190) |
+| `LlmRuntime` | [`packages/llm/llm/src/index.ts:336`](../../../deepseek-harness/packages/llm/llm/src/index.ts#L336) |
+| `DeepSeekAdapter` | [`packages/llm/llm-deepseek/src/adapter.ts:22`](../../../deepseek-harness/packages/llm/llm-deepseek/src/adapter.ts#L22) |
+| `PreparedAdapterCall` | [`packages/llm/llm/src/index.ts:177`](../../../deepseek-harness/packages/llm/llm/src/index.ts#L177) |
+| `ToolsService` | [`packages/core/tools/src/index.ts:113`](../../../deepseek-harness/packages/core/tools/src/index.ts#L113) |
+| `ToolRegistry.register` | [`packages/core/tools/src/registry.ts:23`](../../../deepseek-harness/packages/core/tools/src/registry.ts#L23) |
+| `tools/pre-execute` 派发点 | [`packages/core/tools/src/pipeline.ts:315`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L315) |
+| `tools/post-execute` 派发点 | [`packages/core/tools/src/pipeline.ts:624`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L624) |
+| `Session.append` | [`packages/core/session/src/session.ts:131`](../../../deepseek-harness/packages/core/session/src/session.ts#L131) |
+| `Session` 实现 | [`packages/core/session-store/src/index.ts:208`](../../../deepseek-harness/packages/core/session-store/src/index.ts#L208) |
+| `SessionStore` | [`packages/core/session-store/src/index.ts:593`](../../../deepseek-harness/packages/core/session-store/src/index.ts#L593) |
+| `SessionProjectionRegistry` | [`packages/session/session-projection/src/index.ts:291`](../../../deepseek-harness/packages/session/session-projection/src/index.ts#L291) |
+| `sectionAdmissionsDefinition` | [`packages/core/system-prompt/src/projection.ts:67`](../../../deepseek-harness/packages/core/system-prompt/src/projection.ts#L67) |
+| `FileSystem` | [`packages/fs/fs/src/index.ts:115`](../../../deepseek-harness/packages/fs/fs/src/index.ts#L115) |
+| `ShellExecutor` | [`packages/shell/shell/src/index.ts:64`](../../../deepseek-harness/packages/shell/shell/src/index.ts#L64) |
+| `LocalBashExecutor` | [`packages/shell/bash-local/src/index.ts:97`](../../../deepseek-harness/packages/shell/bash-local/src/index.ts#L97) |
+| `SubprocessRuntime` | [`packages/subprocess/subprocess/src/index.ts:124`](../../../deepseek-harness/packages/subprocess/subprocess/src/index.ts#L124) |
+| `WorkflowEngine` | [`packages/workflow/workflow/src/index.ts:163`](../../../deepseek-harness/packages/workflow/workflow/src/index.ts#L163) |
+| `SkillRegistry` | [`packages/skill/skill/src/index.ts:365`](../../../deepseek-harness/packages/skill/skill/src/index.ts#L365) |
+| `Lsp` | [`packages/lsp/lsp/src/index.ts:93`](../../../deepseek-harness/packages/lsp/lsp/src/index.ts#L93) |
+| `TerminalSessionService` | [`packages/terminal/terminal/src/index.ts:87`](../../../deepseek-harness/packages/terminal/terminal/src/index.ts#L87) |
+| `TeamService` | [`packages/team/agent-team/src/index.ts:46`](../../../deepseek-harness/packages/team/agent-team/src/index.ts#L46) |
+| `GoalService` | [`packages/goal/goal/src/index.ts:237`](../../../deepseek-harness/packages/goal/goal/src/index.ts#L237) |
+| `ScheduleService` | [`packages/schedule/schedule/src/index.ts:230`](../../../deepseek-harness/packages/schedule/schedule/src/index.ts#L230) |
+| `CommandRuntime` | [`packages/interaction/commands/src/index.ts:263`](../../../deepseek-harness/packages/interaction/commands/src/index.ts#L263) |
+| `PermissionPresetService` | [`packages/interaction/permission-presets/src/index.ts:198`](../../../deepseek-harness/packages/interaction/permission-presets/src/index.ts#L198) |
+| `LocalSandboxProvider` | [`packages/sandbox/sandbox-local/src/index.ts:271`](../../../deepseek-harness/packages/sandbox/sandbox-local/src/index.ts#L271) |
+| `TypertGatewayService` | [`packages/api/gateway/src/index.ts:220`](../../../deepseek-harness/packages/api/gateway/src/index.ts#L220) |
+| `McpServerManager` | [`packages/mcp/mcp-manager/src/index.ts:84`](../../../deepseek-harness/packages/mcp/mcp-manager/src/index.ts#L84) |
+| `McpClientHost` | [`packages/mcp/mcp-client/src/host.ts:44`](../../../deepseek-harness/packages/mcp/mcp-client/src/host.ts#L44) |
+| `AgentPresetRegistry` | [`packages/preset/agent-preset-registry/src/index.ts:53`](../../../deepseek-harness/packages/preset/agent-preset-registry/src/index.ts#L53) |
+| `PluginManager` | [`packages/boot/plugin-manager/src/index.ts:327`](../../../deepseek-harness/packages/boot/plugin-manager/src/index.ts#L327) |
+| `DynamicCordisRunnerService` | [`packages/extensions/cordis-host-runner/src/index.ts:147`](../../../deepseek-harness/packages/extensions/cordis-host-runner/src/index.ts#L147) |
+| `WebServer` | [`packages/host/webserver/src/index.ts:432`](../../../deepseek-harness/packages/host/webserver/src/index.ts#L432) |
+| `HarnessSdkJsonRpcServer` | [`packages/sdk/server/src/server.ts:142`](../../../deepseek-harness/packages/sdk/server/src/server.ts#L142) |
+| `apply`（ACP 插件入口） | [`packages/acp/acp/src/index.ts:96`](../../../deepseek-harness/packages/acp/acp/src/index.ts#L96) |
+| `SshConnection` | [`packages/ssh/ssh/src/index.ts:59`](../../../deepseek-harness/packages/ssh/ssh/src/index.ts#L59) |
+| `AppWebEntry` | [`packages/client/web/src/boot.ts:23`](../../../deepseek-harness/packages/client/web/src/boot.ts#L23) |
+| `ConversationNodeDefinition` | [`packages/client/ui-conversation/src/client/contract/conversation.ts:214`](../../../deepseek-harness/packages/client/ui-conversation/src/client/contract/conversation.ts#L214) |
+| `ConversationEventRegistry` | [`packages/client/ui-conversation/src/client/conversation/event-registry.ts:13`](../../../deepseek-harness/packages/client/ui-conversation/src/client/conversation/event-registry.ts#L13) |
+| `gate` 类型定义 | [`scripts/run-gates.ts:50`](../../../deepseek-harness/scripts/run-gates.ts#L50) |
 
 > **注意**：`packages/llm/llm/src/index.ts` 等文件在后续提交中行号会漂移。校验脚本按
 > 「锚点行 ±1 窗口内出现符号名」判定，能容忍小幅漂移；`>1` 行漂移会被判 FAIL 并要求复核。

@@ -10,24 +10,24 @@
 >   `compileScript` 产出的 `setup()` 无落点。
 > - v1.2：第三节实验约定改用 `--experimental-transform-types`，并登记无后缀导入的坑。
 >   原因：FLOW-01 实测 `--experimental-strip-types` 在本树报 `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`。
->   同批更正：`reactive` 的缓存 WeakMap 是四个不是三个（`reactive.ts:26/27/31/32`）。
+>   同批更正：`reactive` 的缓存 WeakMap 是四个不是三个（[`reactive.ts:26/27/31/32`](../../vue/packages/reactivity/src/reactive.ts#L26)）。
 > - v1.6：新增结构豁免（`STRUCTURE_EXEMPT`）：FLOW-00 是路由文档、FLOW-10 是实验报告，
 >   两者不套用 7 节模板，只保留「第 1 节总览 + 第 2 节 mermaid」两条硬要求。
 >   其余 9 份必须严格 7 节。脚本已按 doc_id 判断，不是按文件名。
 > - v1.5：再更正三处任务书描述（均由子 Agent 实测证伪，总控已逐条 grep 复核）：
 >   ① `RendererOptions` 是 14 个成员、`nodeOps` 只实现 12 个；`cloneNode` 只有接口声明
->   （`renderer.ts:147`）、解构处无、全树零调用，是**死选项**（`renderer.ts:368-382`）。
+>   （[`renderer.ts:147`](../../vue/packages/runtime-core/src/renderer.ts#L147)）、解构处无、全树零调用，是**死选项**（[`renderer.ts:368-382`](../../vue/packages/runtime-core/src/renderer.ts#L368-L382)）。
 >   ② `parentComponent` 的用途不是 `useSsrContext`（runtime-dom 内无此引用），
->   而是错误处理上下文（`events.ts:135`）与 `__COMPAT__` 弃用告警（`props.ts:78`）。
+>   而是错误处理上下文（[`events.ts:135`](../../vue/packages/runtime-dom/src/modules/events.ts#L135)）与 `__COMPAT__` 弃用告警（[`props.ts:78`](../../vue/packages/runtime-dom/src/modules/props.ts#L78)）。
 >   ③ `compiler-dom` 的 `v-if`/`v-for` 优先级只在 compat 构建下告警，非 compat 静默。
 > - v1.4：任务书里两处按旧版本写的符号被实测证伪并更正——
 >   ① `invalidateJob` / `queuePreFlushCb` / `activePreFlushCbs` 在 3.5.47 全树 grep 均无命中
 >   （`SchedulerJobFlags` 实际是 6 位：QUEUED/PRE/ALLOW_RECURSE/DISPOSED/
->   REQUEUE_ON_SUSPENSE_DISCARD/FLUSH_ON_SUSPENSE_RESOLVE，`scheduler.ts:6-34`）。
+>   REQUEUE_ON_SUSPENSE_DISCARD/FLUSH_ON_SUSPENSE_RESOLVE，[`scheduler.ts:6-34`](../../vue/packages/runtime-core/src/scheduler.ts#L6-L34)）。
 >   另核实：`compiler-ssr` 的 `compile()` 确实强制 `cacheHandlers: false`、`hoistStatic: false`、
->   `prefixIdentifiers: true`（`compiler-ssr/src/index.ts:39-47`），任务书此处无误。
+>   `prefixIdentifiers: true`（[`compiler-ssr/src/index.ts:39-47`](../../vue/packages/compiler-ssr/src/index.ts#L39-L47)），任务书此处无误。
 >   处置原则：以本树代码为准，任务书描述写进该文档的 `open_questions` 留痕。
-> - v1.3：更正 rollup format 为 **7 种**（`rollup.config.js:24` 的 typedef 只有 7 个；
+> - v1.3：更正 rollup format 为 **7 种**（[`rollup.config.js:24`](../../vue/rollup.config.js#L24) 的 typedef 只有 7 个；
 >   `iife` 是 `global` 系列的 output.format，不是独立 format）。`H-BUILD-ALL` 定为广播锚点，
 >   单向发出，豁免双向闭合校验。
 
@@ -92,7 +92,7 @@
 
 1. 在 `/tmp/vue-probe/` 下写临时脚本；
 2. 用 `node --experimental-transform-types`（**不是** `--experimental-strip-types`：
-   本树 `ref.ts:375`、`dep.ts:102`、`effect.ts:116`、`effectScope.ts:47` 都用了 TS **参数属性**，
+   本树 [`ref.ts:375`](../../vue/packages/reactivity/src/ref.ts#L375)、[`dep.ts:102`](../../vue/packages/reactivity/src/dep.ts#L102)、[`effect.ts:116`](../../vue/packages/reactivity/src/effect.ts#L116)、[`effectScope.ts:47`](../../vue/packages/reactivity/src/effectScope.ts#L47) 都用了 TS **参数属性**，
    strip-types 会报 `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`）；
    另需解决裸导入：reactivity 的 `index.ts` 用 `./ref`（无 `.ts` 后缀）导入，
    直接跑会 `ERR_MODULE_NOT_FOUND`，需自行补 `/tmp` 下的软链或先用 tsc 编译到 `/tmp`；

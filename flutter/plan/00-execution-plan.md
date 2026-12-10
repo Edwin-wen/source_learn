@@ -89,65 +89,65 @@ handoff 锚点核对 + 契约修订，再放下一批。12 条流程按 4 批跑
 
 | anchor_id | 上游 → 下游 | from（上游产出什么） | to（下游从哪接，含实测行号） |
 | --- | --- | --- | --- |
-| `H-CMD-TO-BUILD` | 01 → 02 | `runCommand` 完成参数解析、环境校验，决定走 `assemble` | `AssembleCommand.runCommand` @ `packages/flutter_tools/lib/src/commands/assemble.dart:401` |
-| `H-CMD-TO-HOTRELOAD` | 01 → 03 | 命令选定目标设备并交由 `ResidentRunner` 持有会话 | `HotRunner` 构造 @ `packages/flutter_tools/lib/src/run_hot.dart:66` |
-| `H-BUILD-TO-HOTRELOAD` | 02 → 03 | 首次构建产出 kernel + assets，并部署到设备 | `HotRunner._reloadSources` @ `packages/flutter_tools/lib/src/run_hot.dart:958` 之前的首次 `start` |
-| `H-TOOL-TO-ENGINE` | 01 → 04 | 工具把启动参数（入口文件、AOT/JIT、asset 目录）交给宿主 | `FlutterEngine` 构造 @ `engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterEngine.java:205` |
-| `H-ENGINE-TO-EMBEDDER` | 04 → 11 | Engine 创建完成，`Shell` 持平台线程任务运行器，准备被嵌入 | `Shell::Create` @ `engine/src/flutter/shell/common/shell.cc:221` |
-| `H-ENGINE-TO-FRAME` | 04 → 05 | 引擎 `Run` 后 Isolate 就绪，可接收 vsync 并驱动 frame | `Engine::Run` @ `engine/src/flutter/shell/common/engine.cc:215` |
+| `H-CMD-TO-BUILD` | 01 → 02 | `runCommand` 完成参数解析、环境校验，决定走 `assemble` | `AssembleCommand.runCommand` @ [`packages/flutter_tools/lib/src/commands/assemble.dart:401`](../../../flutter/packages/flutter_tools/lib/src/commands/assemble.dart#L401) |
+| `H-CMD-TO-HOTRELOAD` | 01 → 03 | 命令选定目标设备并交由 `ResidentRunner` 持有会话 | `HotRunner` 构造 @ [`packages/flutter_tools/lib/src/run_hot.dart:66`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L66) |
+| `H-BUILD-TO-HOTRELOAD` | 02 → 03 | 首次构建产出 kernel + assets，并部署到设备 | `HotRunner._reloadSources` @ [`packages/flutter_tools/lib/src/run_hot.dart:958`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L958) 之前的首次 `start` |
+| `H-TOOL-TO-ENGINE` | 01 → 04 | 工具把启动参数（入口文件、AOT/JIT、asset 目录）交给宿主 | `FlutterEngine` 构造 @ [`engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterEngine.java:205`](../../../flutter/engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterEngine.java#L205) |
+| `H-ENGINE-TO-EMBEDDER` | 04 → 11 | Engine 创建完成，`Shell` 持平台线程任务运行器，准备被嵌入 | `Shell::Create` @ [`engine/src/flutter/shell/common/shell.cc:221`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L221) |
+| `H-ENGINE-TO-FRAME` | 04 → 05 | 引擎 `Run` 后 Isolate 就绪，可接收 vsync 并驱动 frame | `Engine::Run` @ [`engine/src/flutter/shell/common/engine.cc:215`](../../../flutter/engine/src/flutter/shell/common/engine.cc#L215) |
 | `H-ENGINE-TO-TEXT` | 04 → 09 | 引擎初始化字体管理器并注入 `dart:ui` | `FontCollection` / `TextShaper` 注册（`engine/src/flutter/txt/src/txt/font_collection.cc`） |
-| `H-WIDGET-TO-RENDER` | 08 → 06 | build 产出 Element 树，flush 阶段生成 RenderObject 树 | `void WidgetsBinding.drawFrame` @ `packages/flutter/lib/src/widgets/binding.dart:1582` |
-| `H-RENDER-TO-FRAME` | 06 → 05 | `render` 把 `Scene` 交给引擎，帧进入光栅化 | `void FlutterView.render` @ `engine/src/flutter/lib/ui/window.dart:379` |
+| `H-WIDGET-TO-RENDER` | 08 → 06 | build 产出 Element 树，flush 阶段生成 RenderObject 树 | `void WidgetsBinding.drawFrame` @ [`packages/flutter/lib/src/widgets/binding.dart:1582`](../../../flutter/packages/flutter/lib/src/widgets/binding.dart#L1582) |
+| `H-RENDER-TO-FRAME` | 06 → 05 | `render` 把 `Scene` 交给引擎，帧进入光栅化 | `void FlutterView.render` @ [`engine/src/flutter/lib/ui/window.dart:379`](../../../flutter/engine/src/flutter/lib/ui/window.dart#L379) |
 | `H-RENDER-TO-TEXT` | 06 → 09 | 绘制阶段遇到文本，需要 Paragraph 提供尺寸与绘制 | `RenderParagraph` 及其 `TextPainter` 布局（`packages/flutter/lib/src/rendering/paragraph.dart`） |
-| `H-FRAME-TO-INPUT` | 05 → 07 | 帧提交后窗口可接收输入事件 | `void GestureBinding.handlePointerEvent` @ `packages/flutter/lib/src/gestures/binding.dart:392` |
-| `H-PLATFORM-TO-INPUT` | 11 → 07 | 宿主把平台原始触摸/按键数据打包成 `PointerDataPacket` 送进引擎 | `PlatformDispatcher.onPointerDataPacket` @ `engine/src/flutter/lib/ui/platform_dispatcher.dart:465` |
-| `H-INPUT-TO-PLATFORM` | 07 → 11 | 语义树更新与文本输入需要回传平台 | **语义树**：`PlatformDispatcher.updateSemantics` @ `engine/src/flutter/lib/ui/platform_dispatcher.dart:982` → `PlatformConfigurationNativeApi::UpdateSemantics` @ `engine/src/flutter/lib/ui/window/platform_configuration.cc:720`；**语义事件/通道消息**：`PlatformDispatcher.sendPlatformMessage` @ `engine/src/flutter/lib/ui/platform_dispatcher.dart:678`。上游发起点为 `SemanticsOwner.sendSemanticsUpdate` @ `packages/flutter/lib/src/semantics/semantics.dart:5105` |
-| `H-FRAME-TO-WEB` | 05 → 10 | native 帧契约（beginFrame/drawFrame/render）是 web 要对齐的基准 | `FrameService` @ `engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart:21` |
-| `H-TEST-TO-FRAME` | 12 → 05 | 测试用 fake 时钟同步驱动帧，需要与真实帧调度同构 | `AutomatedTestWidgetsFlutterBinding` @ `packages/flutter_test/lib/src/binding.dart:2404` |
+| `H-FRAME-TO-INPUT` | 05 → 07 | 帧提交后窗口可接收输入事件 | `void GestureBinding.handlePointerEvent` @ [`packages/flutter/lib/src/gestures/binding.dart:392`](../../../flutter/packages/flutter/lib/src/gestures/binding.dart#L392) |
+| `H-PLATFORM-TO-INPUT` | 11 → 07 | 宿主把平台原始触摸/按键数据打包成 `PointerDataPacket` 送进引擎 | `PlatformDispatcher.onPointerDataPacket` @ [`engine/src/flutter/lib/ui/platform_dispatcher.dart:465`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L465) |
+| `H-INPUT-TO-PLATFORM` | 07 → 11 | 语义树更新与文本输入需要回传平台 | **语义树**：`PlatformDispatcher.updateSemantics` @ [`engine/src/flutter/lib/ui/platform_dispatcher.dart:982`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L982) → `PlatformConfigurationNativeApi::UpdateSemantics` @ [`engine/src/flutter/lib/ui/window/platform_configuration.cc:720`](../../../flutter/engine/src/flutter/lib/ui/window/platform_configuration.cc#L720)；**语义事件/通道消息**：`PlatformDispatcher.sendPlatformMessage` @ [`engine/src/flutter/lib/ui/platform_dispatcher.dart:678`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L678)。上游发起点为 `SemanticsOwner.sendSemanticsUpdate` @ [`packages/flutter/lib/src/semantics/semantics.dart:5105`](../../../flutter/packages/flutter/lib/src/semantics/semantics.dart#L5105) |
+| `H-FRAME-TO-WEB` | 05 → 10 | native 帧契约（beginFrame/drawFrame/render）是 web 要对齐的基准 | `FrameService` @ [`engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart:21`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart#L21) |
+| `H-TEST-TO-FRAME` | 12 → 05 | 测试用 fake 时钟同步驱动帧，需要与真实帧调度同构 | `AutomatedTestWidgetsFlutterBinding` @ [`packages/flutter_test/lib/src/binding.dart:2404`](../../../flutter/packages/flutter_test/lib/src/binding.dart#L2404) |
 
 **运行期已实测的补充锚点（供各 Agent 直接引用，避免重复找行号）**
 
 | 符号 | 位置 |
 | --- | --- |
-| `Future<void> main` | `packages/flutter_tools/lib/executable.dart:67` |
-| `FlutterCommandRunner.run` | `packages/flutter_tools/lib/src/runner/flutter_command_runner.dart:397` |
-| `Future<int> run`（工具引导） | `packages/flutter_tools/lib/runner.dart:48` |
-| `CreateCommand.runCommand` | `packages/flutter_tools/lib/src/commands/create.dart:321` |
-| `RunCommand.runCommand` | `packages/flutter_tools/lib/src/commands/run.dart:769` |
-| `KernelSnapshot` | `packages/flutter_tools/lib/src/build_system/targets/common.dart:137` |
-| `connectToVmService` | `packages/flutter_tools/lib/src/vmservice.dart:342` |
-| `SchedulerBinding.handleBeginFrame` | `packages/flutter/lib/src/scheduler/binding.dart:1229` |
-| `SchedulerBinding.handleDrawFrame` | `packages/flutter/lib/src/scheduler/binding.dart:1341` |
-| `SchedulerBinding.scheduleFrame` | `packages/flutter/lib/src/scheduler/binding.dart:949` |
-| `RendererBinding.drawFrame` | `packages/flutter/lib/src/rendering/binding.dart:701` |
-| `PipelineOwner.flushLayout` / `flushCompositingBits` / `flushPaint` | `packages/flutter/lib/src/rendering/object.dart:1139` / `:1241` / `:1295` |
-| `RenderObject.paintChild` | `packages/flutter/lib/src/rendering/object.dart:251` |
-| `Element.updateChild` | `packages/flutter/lib/src/widgets/framework.dart:4017` |
-| `BuildOwner.buildScope` | `packages/flutter/lib/src/widgets/framework.dart:3091` |
-| `void runApp` | `packages/flutter/lib/src/widgets/binding.dart:1946` |
-| `GestureArenaManager.resolve` | `packages/flutter/lib/src/gestures/arena.dart:54` |
-| `MethodChannel` | `packages/flutter/lib/src/services/platform_channel.dart:291` |
-| `PlatformDispatcher.onPointerDataPacket` | `engine/src/flutter/lib/ui/platform_dispatcher.dart:465` |
-| `PlatformDispatcher.sendPlatformMessage` | `engine/src/flutter/lib/ui/platform_dispatcher.dart:678` |
-| `FlutterView.render`（本树已无 `Window` 类；`window` 单例类型为 `SingletonFlutterWindow`） | `engine/src/flutter/lib/ui/window.dart:379` |
-| `PlatformDispatcher.scheduleFrame` | `engine/src/flutter/lib/ui/window.dart:812`（转发到 dispatcher） |
-| `Engine::Run` | `engine/src/flutter/shell/common/engine.cc:215` |
-| `Shell::Create` | `engine/src/flutter/shell/common/shell.cc:221` |
-| `Shell::OnPlatformViewScheduleFrame` | `engine/src/flutter/shell/common/shell.cc:1208` |
-| `Shell::OnAnimatorBeginFrame` | `engine/src/flutter/shell/common/shell.cc:1480` |
-| `Animator::BeginFrame` | `engine/src/flutter/shell/common/animator.cc:81` |
-| `Rasterizer::Draw` | `engine/src/flutter/shell/common/rasterizer.cc:275` |
-| `Rasterizer::DoDraw` | `engine/src/flutter/shell/common/rasterizer.cc:536` |
-| `CompositorContext::ScopedFrame::PaintLayerTreeSkia` | `engine/src/flutter/flow/compositor_context.cc:157` |
-| `ParagraphBuilderSkia::Build`（FLOW-09 出口；`ParagraphBuilder::Build` 仅为纯虚声明 `txt/src/txt/paragraph_builder.h:69`） | `engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc:82` |
-| `CompositorContext::ScopedFrame::PaintLayerTreeImpeller` | `engine/src/flutter/flow/compositor_context.cc:183` |
-| `LayerTree::Paint` | `engine/src/flutter/flow/layers/layer_tree.cc:96` |
-| `Surface::AcquireFrame` | `engine/src/flutter/flow/surface.h:40` |
-| `SurfaceFrame::Submit` | `engine/src/flutter/flow/surface_frame.cc:63` |
-| `DisplayListBuilder::Build` | `engine/src/flutter/display_list/dl_builder.cc:161` |
-| `DartIsolate::RunFromLibrary` | `engine/src/flutter/runtime/dart_isolate.cc:912` |
-| `FlutterJNI.nativeInit` | `engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterJNI.java:194` |
-| `FlutterMain::Register` 调用点 | `engine/src/flutter/shell/platform/android/library_loader.cc:20` |
+| `Future<void> main` | [`packages/flutter_tools/lib/executable.dart:67`](../../../flutter/packages/flutter_tools/lib/executable.dart#L67) |
+| `FlutterCommandRunner.run` | [`packages/flutter_tools/lib/src/runner/flutter_command_runner.dart:397`](../../../flutter/packages/flutter_tools/lib/src/runner/flutter_command_runner.dart#L397) |
+| `Future<int> run`（工具引导） | [`packages/flutter_tools/lib/runner.dart:48`](../../../flutter/packages/flutter_tools/lib/runner.dart#L48) |
+| `CreateCommand.runCommand` | [`packages/flutter_tools/lib/src/commands/create.dart:321`](../../../flutter/packages/flutter_tools/lib/src/commands/create.dart#L321) |
+| `RunCommand.runCommand` | [`packages/flutter_tools/lib/src/commands/run.dart:769`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L769) |
+| `KernelSnapshot` | [`packages/flutter_tools/lib/src/build_system/targets/common.dart:137`](../../../flutter/packages/flutter_tools/lib/src/build_system/targets/common.dart#L137) |
+| `connectToVmService` | [`packages/flutter_tools/lib/src/vmservice.dart:342`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L342) |
+| `SchedulerBinding.handleBeginFrame` | [`packages/flutter/lib/src/scheduler/binding.dart:1229`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L1229) |
+| `SchedulerBinding.handleDrawFrame` | [`packages/flutter/lib/src/scheduler/binding.dart:1341`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L1341) |
+| `SchedulerBinding.scheduleFrame` | [`packages/flutter/lib/src/scheduler/binding.dart:949`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L949) |
+| `RendererBinding.drawFrame` | [`packages/flutter/lib/src/rendering/binding.dart:701`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L701) |
+| `PipelineOwner.flushLayout` / `flushCompositingBits` / `flushPaint` | [`packages/flutter/lib/src/rendering/object.dart:1139`](../../../flutter/packages/flutter/lib/src/rendering/object.dart#L1139) / `:1241` / `:1295` |
+| `RenderObject.paintChild` | [`packages/flutter/lib/src/rendering/object.dart:251`](../../../flutter/packages/flutter/lib/src/rendering/object.dart#L251) |
+| `Element.updateChild` | [`packages/flutter/lib/src/widgets/framework.dart:4017`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L4017) |
+| `BuildOwner.buildScope` | [`packages/flutter/lib/src/widgets/framework.dart:3091`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L3091) |
+| `void runApp` | [`packages/flutter/lib/src/widgets/binding.dart:1946`](../../../flutter/packages/flutter/lib/src/widgets/binding.dart#L1946) |
+| `GestureArenaManager.resolve` | [`packages/flutter/lib/src/gestures/arena.dart:54`](../../../flutter/packages/flutter/lib/src/gestures/arena.dart#L54) |
+| `MethodChannel` | [`packages/flutter/lib/src/services/platform_channel.dart:291`](../../../flutter/packages/flutter/lib/src/services/platform_channel.dart#L291) |
+| `PlatformDispatcher.onPointerDataPacket` | [`engine/src/flutter/lib/ui/platform_dispatcher.dart:465`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L465) |
+| `PlatformDispatcher.sendPlatformMessage` | [`engine/src/flutter/lib/ui/platform_dispatcher.dart:678`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L678) |
+| `FlutterView.render`（本树已无 `Window` 类；`window` 单例类型为 `SingletonFlutterWindow`） | [`engine/src/flutter/lib/ui/window.dart:379`](../../../flutter/engine/src/flutter/lib/ui/window.dart#L379) |
+| `PlatformDispatcher.scheduleFrame` | [`engine/src/flutter/lib/ui/window.dart:812`](../../../flutter/engine/src/flutter/lib/ui/window.dart#L812)（转发到 dispatcher） |
+| `Engine::Run` | [`engine/src/flutter/shell/common/engine.cc:215`](../../../flutter/engine/src/flutter/shell/common/engine.cc#L215) |
+| `Shell::Create` | [`engine/src/flutter/shell/common/shell.cc:221`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L221) |
+| `Shell::OnPlatformViewScheduleFrame` | [`engine/src/flutter/shell/common/shell.cc:1208`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L1208) |
+| `Shell::OnAnimatorBeginFrame` | [`engine/src/flutter/shell/common/shell.cc:1480`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L1480) |
+| `Animator::BeginFrame` | [`engine/src/flutter/shell/common/animator.cc:81`](../../../flutter/engine/src/flutter/shell/common/animator.cc#L81) |
+| `Rasterizer::Draw` | [`engine/src/flutter/shell/common/rasterizer.cc:275`](../../../flutter/engine/src/flutter/shell/common/rasterizer.cc#L275) |
+| `Rasterizer::DoDraw` | [`engine/src/flutter/shell/common/rasterizer.cc:536`](../../../flutter/engine/src/flutter/shell/common/rasterizer.cc#L536) |
+| `CompositorContext::ScopedFrame::PaintLayerTreeSkia` | [`engine/src/flutter/flow/compositor_context.cc:157`](../../../flutter/engine/src/flutter/flow/compositor_context.cc#L157) |
+| `ParagraphBuilderSkia::Build`（FLOW-09 出口；`ParagraphBuilder::Build` 仅为纯虚声明 [`txt/src/txt/paragraph_builder.h:69`](../../../flutter/engine/src/flutter/txt/src/txt/paragraph_builder.h#L69)） | [`engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc:82`](../../../flutter/engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc#L82) |
+| `CompositorContext::ScopedFrame::PaintLayerTreeImpeller` | [`engine/src/flutter/flow/compositor_context.cc:183`](../../../flutter/engine/src/flutter/flow/compositor_context.cc#L183) |
+| `LayerTree::Paint` | [`engine/src/flutter/flow/layers/layer_tree.cc:96`](../../../flutter/engine/src/flutter/flow/layers/layer_tree.cc#L96) |
+| `Surface::AcquireFrame` | [`engine/src/flutter/flow/surface.h:40`](../../../flutter/engine/src/flutter/flow/surface.h#L40) |
+| `SurfaceFrame::Submit` | [`engine/src/flutter/flow/surface_frame.cc:63`](../../../flutter/engine/src/flutter/flow/surface_frame.cc#L63) |
+| `DisplayListBuilder::Build` | [`engine/src/flutter/display_list/dl_builder.cc:161`](../../../flutter/engine/src/flutter/display_list/dl_builder.cc#L161) |
+| `DartIsolate::RunFromLibrary` | [`engine/src/flutter/runtime/dart_isolate.cc:912`](../../../flutter/engine/src/flutter/runtime/dart_isolate.cc#L912) |
+| `FlutterJNI.nativeInit` | [`engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterJNI.java:194`](../../../flutter/engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterJNI.java#L194) |
+| `FlutterMain::Register` 调用点 | [`engine/src/flutter/shell/platform/android/library_loader.cc:20`](../../../flutter/engine/src/flutter/shell/platform/android/library_loader.cc#L20) |
 
 ---
 

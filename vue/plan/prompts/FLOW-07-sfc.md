@@ -23,9 +23,9 @@
 
 ## ⚠️ 本树特有
 
-- `parse()` 在 `parse.ts:107`，返回 `SFCDescriptor`（`parse.ts:72`）含 `script`/`scriptSetup`/`template`/
+- `parse()` 在 [`parse.ts:107`](../../../../vue/packages/compiler-sfc/src/parse.ts#L107)，返回 `SFCDescriptor`（[`parse.ts:72`](../../../../vue/packages/compiler-sfc/src/parse.ts#L72)）含 `script`/`scriptSetup`/`template`/
   `styles[]`/`customBlocks[]`/`cssVars` 等字段
-- `compileScript`（`compileScript.ts:168`）是**整个包最复杂的函数**（1417 行文件里占了近千行），
+- `compileScript`（[`compileScript.ts:168`](../../../../vue/packages/compiler-sfc/src/compileScript.ts#L168)）是**整个包最复杂的函数**（1417 行文件里占了近千行），
   它把 `<script setup>` 重写成 `setup()` 函数
 - `defineModel`（`script/defineModel.ts`）是 3.4+ 的新宏，**必须讲**，含 `props`/`emit` 双写与修饰符
 - `definePropsDestructure`（`script/definePropsDestructure.ts`）是**响应式 props 解构**（3.5 的
@@ -41,11 +41,11 @@
 
 **scope_in**
 
-- `parse`（`parse.ts:107`）：SFC 切块算法、`SFCDescriptor`/`SFCBlock` 结构、`sourceMap`、`pad`
-- `compileTemplate`（`compileTemplate.ts:105`）：如何调用 FLOW-03 的 `baseCompile`，
-  `resolveTemplateAST`（`template/resolveTemplateAST.ts:15`）
+- `parse`（[`parse.ts:107`](../../../../vue/packages/compiler-sfc/src/parse.ts#L107)）：SFC 切块算法、`SFCDescriptor`/`SFCBlock` 结构、`sourceMap`、`pad`
+- `compileTemplate`（[`compileTemplate.ts:105`](../../../../vue/packages/compiler-sfc/src/compileTemplate.ts#L105)）：如何调用 FLOW-03 的 `baseCompile`，
+  `resolveTemplateAST`（[`template/resolveTemplateAST.ts:15`](../../../../vue/packages/compiler-sfc/src/template/resolveTemplateAST.ts#L15)）
 - 模板资源处理：`transformAssetUrl`、`transformSrcset`（`template/` 下）
-- **`compileScript`（`compileScript.ts:168`）**：这是核心
+- **`compileScript`（[`compileScript.ts:168`](../../../../vue/packages/compiler-sfc/src/compileScript.ts#L168)）**：这是核心
   - `<script>` + `<script setup>` 双块合并规则
   - `defineProps` / `defineEmits` / `defineExpose` / `defineOptions` / `defineSlots` /
     `defineModel` / `withDefaults` 的识别与重写
@@ -54,12 +54,12 @@
   - `import Usage` 检查（`script/importUsageCheck.ts`）
 - 类型宏解析：`resolveType.ts` 的 `resolveTypeElements`（`172`）、TS 注册（`registerTS`，`903`）、
   `invalidateTypeCache`（`1240`）——讲能力边界，不逐行拆
-- `compileStyle`（`compileStyle.ts:70`）/ `compileStyleAsync`（`79`）
+- `compileStyle`（[`compileStyle.ts:70`](../../../../vue/packages/compiler-sfc/src/compileStyle.ts#L70)）/ `compileStyleAsync`（`79`）
 - scoped：`pluginScoped.ts` 的 `processRule`（`68`）、`rewriteSelector`（`94`）、`:deep()` 处理
 - CSS 变量：`cssVars.ts` 的 `genCssVarsFromList`（`17`）、`parseCssVars`（`66`）、
   `genCssVarsCode`（`303`），与 `useCssVars` 的运行期对应
 - 预处理器：`style/preprocessors.ts`
-- `rewriteDefault.ts`、`cache.ts`、`hmrShouldReload`（`parse.ts:435`）
+- `rewriteDefault.ts`、`cache.ts`、`hmrShouldReload`（[`parse.ts:435`](../../../../vue/packages/compiler-sfc/src/parse.ts#L435)）
 
 **scope_out**
 
@@ -81,7 +81,7 @@
    与 `setup` 返回的对象怎么合成最终组件选项？
 5. **`defineProps` 的两种写法**（运行时数组/对象 vs 类型字面量）分别怎么处理？
    类型写法下 `resolveTypeElements` 怎么把 TS 类型转成运行时 props 声明？
-   `withDefaults` 呢？给出 `genRuntimeProps`（`script/defineProps.ts:141`）输出长什么样
+   `withDefaults` 呢？给出 `genRuntimeProps`（[`script/defineProps.ts:141`](../../../../vue/packages/compiler-sfc/src/script/defineProps.ts#L141)）输出长什么样
 6. **响应式 props 解构**（`definePropsDestructure.ts`）：`const { foo } = defineProps()` 为什么
    在 3.5 后能保持响应式？编译期怎么把 `foo` 改写成 `__props.foo`？有什么限制
 7. **`defineModel`**：它同时生成什么（一个 prop + 一个 emit）？`.modifier` 怎么处理？
@@ -103,28 +103,28 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export interface SFCDescriptor` | `packages/compiler-sfc/src/parse.ts:72` |
-| `export function parse` | `packages/compiler-sfc/src/parse.ts:107` |
-| `export function hmrShouldReload` | `packages/compiler-sfc/src/parse.ts:435` |
-| `export function compileTemplate` | `packages/compiler-sfc/src/compileTemplate.ts:105` |
-| `export function resolveTemplateAST` | `packages/compiler-sfc/src/template/resolveTemplateAST.ts:15` |
-| `export function compileScript` | `packages/compiler-sfc/src/compileScript.ts:168` |
-| `function registerBinding` | `packages/compiler-sfc/src/compileScript.ts:1128` |
-| `function canNeverBeRef` | `packages/compiler-sfc/src/compileScript.ts:1315` |
-| `export function mergeSourceMaps` | `packages/compiler-sfc/src/compileScript.ts:1380` |
-| `export class ScriptCompileContext` | `packages/compiler-sfc/src/script/context.ts:14` |
-| `export function genRuntimeProps` | `packages/compiler-sfc/src/script/defineProps.ts:141` |
-| `export function extractRuntimeEmits` | `packages/compiler-sfc/src/script/defineEmits.ts:73` |
-| `export function resolveTypeElements` | `packages/compiler-sfc/src/script/resolveType.ts:172` |
-| `export function registerTS` | `packages/compiler-sfc/src/script/resolveType.ts:903` |
-| `export function invalidateTypeCache` | `packages/compiler-sfc/src/script/resolveType.ts:1240` |
-| `export function compileStyle` | `packages/compiler-sfc/src/compileStyle.ts:70` |
-| `export function compileStyleAsync` | `packages/compiler-sfc/src/compileStyle.ts:79` |
-| `function processRule` | `packages/compiler-sfc/src/style/pluginScoped.ts:68` |
-| `function rewriteSelector` | `packages/compiler-sfc/src/style/pluginScoped.ts:94` |
-| `export function genCssVarsFromList` | `packages/compiler-sfc/src/style/cssVars.ts:17` |
-| `export function parseCssVars` | `packages/compiler-sfc/src/style/cssVars.ts:66` |
-| `export function genCssVarsCode` | `packages/compiler-sfc/src/style/cssVars.ts:303` |
+| `export interface SFCDescriptor` | [`packages/compiler-sfc/src/parse.ts:72`](../../../../vue/packages/compiler-sfc/src/parse.ts#L72) |
+| `export function parse` | [`packages/compiler-sfc/src/parse.ts:107`](../../../../vue/packages/compiler-sfc/src/parse.ts#L107) |
+| `export function hmrShouldReload` | [`packages/compiler-sfc/src/parse.ts:435`](../../../../vue/packages/compiler-sfc/src/parse.ts#L435) |
+| `export function compileTemplate` | [`packages/compiler-sfc/src/compileTemplate.ts:105`](../../../../vue/packages/compiler-sfc/src/compileTemplate.ts#L105) |
+| `export function resolveTemplateAST` | [`packages/compiler-sfc/src/template/resolveTemplateAST.ts:15`](../../../../vue/packages/compiler-sfc/src/template/resolveTemplateAST.ts#L15) |
+| `export function compileScript` | [`packages/compiler-sfc/src/compileScript.ts:168`](../../../../vue/packages/compiler-sfc/src/compileScript.ts#L168) |
+| `function registerBinding` | [`packages/compiler-sfc/src/compileScript.ts:1128`](../../../../vue/packages/compiler-sfc/src/compileScript.ts#L1128) |
+| `function canNeverBeRef` | [`packages/compiler-sfc/src/compileScript.ts:1315`](../../../../vue/packages/compiler-sfc/src/compileScript.ts#L1315) |
+| `export function mergeSourceMaps` | [`packages/compiler-sfc/src/compileScript.ts:1380`](../../../../vue/packages/compiler-sfc/src/compileScript.ts#L1380) |
+| `export class ScriptCompileContext` | [`packages/compiler-sfc/src/script/context.ts:14`](../../../../vue/packages/compiler-sfc/src/script/context.ts#L14) |
+| `export function genRuntimeProps` | [`packages/compiler-sfc/src/script/defineProps.ts:141`](../../../../vue/packages/compiler-sfc/src/script/defineProps.ts#L141) |
+| `export function extractRuntimeEmits` | [`packages/compiler-sfc/src/script/defineEmits.ts:73`](../../../../vue/packages/compiler-sfc/src/script/defineEmits.ts#L73) |
+| `export function resolveTypeElements` | [`packages/compiler-sfc/src/script/resolveType.ts:172`](../../../../vue/packages/compiler-sfc/src/script/resolveType.ts#L172) |
+| `export function registerTS` | [`packages/compiler-sfc/src/script/resolveType.ts:903`](../../../../vue/packages/compiler-sfc/src/script/resolveType.ts#L903) |
+| `export function invalidateTypeCache` | [`packages/compiler-sfc/src/script/resolveType.ts:1240`](../../../../vue/packages/compiler-sfc/src/script/resolveType.ts#L1240) |
+| `export function compileStyle` | [`packages/compiler-sfc/src/compileStyle.ts:70`](../../../../vue/packages/compiler-sfc/src/compileStyle.ts#L70) |
+| `export function compileStyleAsync` | [`packages/compiler-sfc/src/compileStyle.ts:79`](../../../../vue/packages/compiler-sfc/src/compileStyle.ts#L79) |
+| `function processRule` | [`packages/compiler-sfc/src/style/pluginScoped.ts:68`](../../../../vue/packages/compiler-sfc/src/style/pluginScoped.ts#L68) |
+| `function rewriteSelector` | [`packages/compiler-sfc/src/style/pluginScoped.ts:94`](../../../../vue/packages/compiler-sfc/src/style/pluginScoped.ts#L94) |
+| `export function genCssVarsFromList` | [`packages/compiler-sfc/src/style/cssVars.ts:17`](../../../../vue/packages/compiler-sfc/src/style/cssVars.ts#L17) |
+| `export function parseCssVars` | [`packages/compiler-sfc/src/style/cssVars.ts:66`](../../../../vue/packages/compiler-sfc/src/style/cssVars.ts#L66) |
+| `export function genCssVarsCode` | [`packages/compiler-sfc/src/style/cssVars.ts:303`](../../../../vue/packages/compiler-sfc/src/style/cssVars.ts#L303) |
 
 `script/` 下还有：`defineModel.ts`、`defineOptions.ts`、`defineSlots.ts`、`defineExpose.ts`、
 `definePropsDestructure.ts`、`importUsageCheck.ts`、`topLevelAwait.ts`、`normalScript.ts`、

@@ -408,7 +408,7 @@ switch (outcome.kind) {
 
 ### 3.9 必答 3：guard 与 approval 的先后，以及为什么
 
-顺序由 **`pipeline.ts:328` 这一行**确定（锚点表 #47）：
+顺序由 **[`pipeline.ts:328`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L328) 这一行**确定（锚点表 #47）：
 
 ```ts
 const denial = decision.kind === 'allow' ? this.tools.checkGuards(exec) : decision
@@ -526,7 +526,7 @@ while (next < planned.length) {
 | 注册去向 | 就是 entry | 变成 **binding**，不 `get` 不到 |
 | 子调用调度 | batch 直接跑 | 自己的 scheduler 跑，但用**同一个** `ToolExecutionPipeline` |
 | prompt | `ToolSchema[]` 逐条声明 | `run_code` + 生成的 TS SDK 声明 |
-| 源码 | native-registry.ts:12-34（锚点表 #92） | ptc/index.ts:43-210（锚点表 #93） |
+| 源码 | [native-registry.ts:12-34](../../../deepseek-harness/packages/core/tools/src/native-registry.ts#L12-L34)（锚点表 #92） | [ptc/index.ts:43-210](../../../deepseek-harness/packages/core/system-prompt/src/index.ts#L43-L210)（锚点表 #93） |
 
 `NativeToolRegistry` 只是 `ToolEntries` 的薄包装（锚点表 #94）。`PtcToolRegistry` 的 `get`/`getAll` 是硬编码的（`name === this.entry.name ? this.entry : undefined` / `[this.entry]`），所以 `ctx.tools.getAll()` 在 PTC root 下就是 `[run_code]`。
 
@@ -540,7 +540,7 @@ base bundle 默认挂 native、ptc 行 `disabled: true`（锚点表 #100）。`A
 
 #### `tool-bash`：最复杂的样板（环境绑定 + 沙箱升级 + job）
 
-- 插件面：`name = 'tool-bash'`、`inject = ['tools', 'shell', 'systemPrompt', 'shellEnv', 'workingDirectory']`（bash/index.ts:41-42）。
+- 插件面：`name = 'tool-bash'`、`inject = ['tools', 'shell', 'systemPrompt', 'shellEnv', 'workingDirectory']`（[bash/index.ts:41-42](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L41-L42)）。
 - 定义工厂：`bashTool(jobs)` 是个**闭包**，因为 schema 随 `jobs` 是否存在而变（有无 `run_in_background`）（锚点表 #102）。
 - `defineTool` 调用（锚点表 #103）：`parameters` 里 `description`/`command` 必填，`timeoutMs`/`workdir` 可选，`run_in_background` 与沙箱升级字段**条件展开**。
 - `output.schema` 是 `oneOf`：background / promoted / foreground 三种结果形状（锚点表 #104）。`render` 按 `kind` 分支渲染，`presentationMeta` 只带 `cwd`。
@@ -591,154 +591,154 @@ base bundle 默认挂 native、ptc 行 `disabled: true`（锚点表 #100）。`A
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 1 | `ToolsService` | `packages/core/tools/src/index.ts:113` | 工具注册服务，`extends Service implements ToolRegistry`，挂成 `ctx.tools` |
-| 2 | `ToolRegistry` | `packages/core/tools/src/registry.ts:17` | 注册面接口：register/include/get/getAll，无批量执行 |
-| 3 | `ToolLayer` | `packages/core/tools/src/index.ts:55` | 一个 scope 的完整贡献：tools + includes + restrictions |
-| 4 | `register` | `packages/core/tools/src/index.ts:168` | `ctx.tools.register()` 入口，冲突探测 + effect 注册 |
-| 5 | `assertToolDefinition` | `packages/core/tools/src/entries.ts:40` | 注册前校验 output/timeoutMs，无条件拒绝 `run_code` |
-| 6 | `findToolCandidate` | `packages/core/tools/src/entries.ts:93` | 在本层 includes 里找同名定义，用于注册冲突探测 |
-| 7 | `effect` | `packages/core/tools/src/index.ts:177` | 无 guidance 的注册：`layer.tools.insert` 的 effect |
-| 8 | `guidanceTools` | `packages/core/tools/src/index.ts:136` | 按 section 名分组的工具表，guidance 渲染的数据源 |
-| 9 | `registrations` | `packages/core/tools/src/index.ts:138` | 交给 root include 的 ToolSource，每次查询回调本服务 |
-| 10 | `setRoot` | `packages/core/tools/src/index.ts:435` | 选定 scope 的 root；探一次 getAll 后回滚或提交 |
-| 11 | `selectBaseRoot` | `packages/core/tools/src/index.ts:481` | 沿 scope 链找最近的 root；缺失/卸载抛 TOOL_REGISTRY_UNAVAILABLE |
-| 12 | `ToolRegistryUnavailableError` | `packages/core/tools/src/registry.ts:106` | root 缺位错误，lookup/execute/prompt 都抛它 |
-| 13 | `ToolDefinition` | `packages/core/tools/src/contracts.ts:57` | 注册的完整定义：schema + output + execute + 可选回调 |
-| 14 | `ToolSchema` | `packages/llm/llm/src/types.ts:517` | 模型可见四字段：name/description/parameters/deferLoading |
-| 15 | `projectToolSchema` | `packages/core/tools/src/schema.ts:647` | 白名单投影，只取 name/description/parameters/deferLoading |
-| 16 | `parameterSchemaSpecToJsonSchema` | `packages/core/tools/src/schema.ts:450` | 把 DSL 编译成隐式开放的对象根 JSON Schema |
-| 17 | `valueSchemaSpecToJsonSchema` | `packages/core/tools/src/schema.ts:439` | 把 DSL 编译成输出 schema |
-| 18 | `defineTool` | `packages/core/tools/src/schema.ts:559` | 建定义：定义时编译两份 schema，装软/硬校验包装 |
-| 19 | `validateArgs` | `packages/core/tools/src/schema.ts:479` | 对参数 schema 做一次 walk，返回路径化违规列表 |
-| 20 | `ToolArgsError` | `packages/core/tools/src/schema.ts:462` | 参数违规，code `INVALID_ARGS` |
-| 21 | `complete` | `packages/core/tools/src/pipeline.ts:471` | 第三段入口；final-result 直接 finish，post-result 走 post-execute |
-| 22 | `postExecute` | `packages/core/tools/src/pipeline.ts:622` | `tools/post-execute` waterfall 的派发点（exit_anchor） |
-| 23 | `prepare` | `packages/core/tools/src/pipeline.ts:305` | 第一段：快照 → 拒绝 → pre-execute → approval → guards |
-| 24 | `dispatch` | `packages/core/tools/src/pipeline.ts:421` | 第二段：`tools/execute` waterfall + 归一化 + 延迟 context |
-| 25 | `get` | `packages/core/tools/src/index.ts:373` | 按 scope 解析 root 的一个 entry |
-| 26 | `getAll` | `packages/core/tools/src/index.ts:387` | 按 scope 列出 root 的 entries，`resolveToolList` 查冲突 |
-| 27 | `registered` | `packages/core/tools/src/index.ts:347` | 本层链的解析结果，guidance 可见性判定用它 |
-| 28 | `ToolStep` | `packages/core/tools/src/step.ts:15` | 一个模型步声明的条目快照 |
-| 29 | `capture` | `packages/core/tools/src/step.ts:30` | `resolveToolList(tools.getAll(agent))` |
-| 30 | `systemPrompt.tools` | `packages/core/tools/src/index.ts:145` | ToolsService 构造时注册的 schema provider |
-| 31 | `schemas` | `packages/core/tools/src/index.ts:150` | `declared.map(d => projectToolSchema(d, false))` |
-| 32 | `declares` | `packages/core/tools/src/step.ts:44` | 同一性比较：`entries.get(name) === definition` |
-| 33 | `execute` | `packages/core/tools/src/index.ts:556` | 批量入口：selectRoot + new pipeline + executeToolBatch |
-| 34 | `get` | `packages/core/tools/src/index.ts:559` | pipeline 的 source.get：root 查找 + toolStep 准入 |
-| 35 | `reject` | `packages/core/tools/src/index.ts:563` | 执行前拒绝：注册过但 root 不直接提供 |
-| 36 | `waterfall` | `packages/core/tools/src/pipeline.ts:314` | `tools/pre-execute` 派发点 |
-| 37 | `createExecution` | `packages/core/tools/src/pipeline.ts:182` | 同步准备：token、参数快照、拒绝、回调捕获、环境解析 |
-| 38 | `lookup` | `packages/core/tools/src/pipeline.ts:114` | 包住 source 调用，把 ToolCompositionError 转成模型可读消息 |
-| 39 | `snapshotJsonValue` | `packages/core/tools/src/pipeline.ts:210` | 参数无损快照；失败抛 TypeError |
-| 40 | `resolveCallEnvironment` | `packages/core/tools/src/pipeline.ts:283` | 在 pre-execute 前绑定环境目标 |
-| 41 | `toolErrorResult` | `packages/core/tools/src/pipeline.ts:840` | 任何错误 → `{ isError, content:[text], error:{message, info?} }` |
-| 42 | `toolAbortedBeforeDispatchResult` | `packages/core/tools/src/pipeline.ts:902` | canonical 取消结果，code `ABORTED_BEFORE_DISPATCH` |
-| 43 | `scopeTarget` | `packages/core/scope/src/index.ts:170` | 带 scope 过滤的 dispatch receiver，所有工具事件都用它 |
-| 44 | `serviceAsk` | `packages/core/tools/src/pipeline.ts:568` | ask → approval 的分支解析，非事件 |
-| 45 | `request` | `packages/interaction/user-approval/src/index.ts:243` | 审批服务入口，写 approval/asked + approval/decided |
-| 46 | `approvalDenial` | `packages/core/tools/src/pipeline.ts:799` | 非 grant 统一包成 `{ kind:'deny', info:{ name:'ApprovalError', code } }` |
-| 47 | `checkGuards` | `packages/core/tools/src/pipeline.ts:328` | 这一行三元表达式确定 approval 先于 guards |
-| 48 | `waterfall` | `packages/core/tools/src/pipeline.ts:425` | `tools/execute` 派发点 |
-| 49 | `dispatchToolBody` | `packages/core/tools/src/pipeline.ts:378` | 信号融合 + 定义复核 + body 调用 |
-| 50 | `fuseToolSignals` | `packages/core/tools/src/pipeline.ts:858` | 调用方信号与 wrapper 信号的 dispatch 作用域融合 |
-| 51 | `createSuccessResult` | `packages/core/tools/src/pipeline.ts:671` | 快照 → output.schema 校验 → render → presentationMeta |
-| 52 | `cancellationErrorResult` | `packages/core/tools/src/pipeline.ts:819` | 未分类取消 → 保留 message 但打 ABORTED 身份 |
-| 53 | `normalizeDispatchResult` | `packages/core/tools/src/pipeline.ts:704` | wrapper 自造结果重新过 output 契约 |
-| 54 | `contentProjectors` | `packages/core/tools/src/pipeline.ts:160` | projectContent 的 WeakMap，跑一次即删 |
-| 55 | `tools/post-execute` | `packages/core/tools/src/pipeline.ts:624` | post-execute 的 waterfall 派发行（carrier + 事件名），契约中的 exit 派发点 |
-| 56 | `applyFinalContent` | `packages/core/tools/src/pipeline.ts:527` | finalizeContent 的唯一调用点 |
-| 57 | `finish` | `packages/core/tools/src/pipeline.ts:509` | 两次 materialize + finalizeContent + notify |
-| 58 | `notifyResult` | `packages/core/tools/src/pipeline.ts:535` | freeze exec、emit tools/result、逐个隔离 observer 失败 |
-| 59 | `BatchSettlement` | `packages/core/tools/src/batch.ts:237` | 结果与 context 聚合，写 tool/call 与 tool/result |
-| 60 | `checkGuards` | `packages/core/tools/src/index.ts:592` | 同步 for 循环，global 层 → scope 链，首个 denial 即返回 |
-| 61 | `ToolGuard` | `packages/core/tools/src/contracts.ts:517` | 返回 string/denial/undefined，类型上无 allow 分支 |
-| 62 | `checkGuards` | `packages/core/tools/src/pipeline.ts:328` | （同上，三元表达式）guard 只在 allow 后运行 |
-| 63 | `executeToolBatch` | `packages/core/tools/src/batch.ts:54` | 批量调度唯一入口 |
-| 64 | `executionMode` | `packages/core/tools/src/pipeline.ts:170` | 并发分类，只有严格 true 为 parallel，其余 fail-closed |
-| 65 | `runGroup` | `packages/core/tools/src/batch.ts:117` | exclusive barrier 或 bounded rolling pool |
-| 66 | `executionMode` | `packages/core/tools/src/batch.ts:192` | 懒重分类：排队期间变 exclusive 就 break 形成 barrier |
-| 67 | `DEFAULT_MAX_PARALLEL_TOOL_CALLS` | `packages/core/tools/src/batch.ts:24` | 默认 10 |
-| 68 | `skip` | `packages/core/tools/src/batch.ts:271` | abort 后为未启动 call 合成 ABORTED_BEFORE_DISPATCH 结果 |
-| 69 | `start` | `packages/core/tools/src/batch.ts:243` | 写 `tool/call`，返回 seq 供 result 引用 |
-| 70 | `allSettled` | `packages/core/tools/src/batch.ts:221` | 调度失败后排空 in-flight 再抛 |
-| 71 | `ToolBatchExecutionError` | `packages/core/tools/src/registry.ts:98` | 携带 partial 结果与 context 的内部失败 |
-| 72 | `result` | `packages/core/tools/src/batch.ts:282` | 返回 `{ results, additionalContexts, concluded }` |
-| 73 | `tools/post-execute` | `packages/spill/spill-policy/src/index.ts:134` | spill 的介入点，`{ prepend: true }` |
-| 74 | `apply` | `packages/spill/spill-policy/src/index.ts:49` | spill 插件入口 |
-| 75 | `maxInlineTokens` | `packages/spill/spill-policy/src/index.ts:51` | 配置缺失则整个策略不生效 |
-| 76 | `read` | `packages/spill/spill-policy/src/index.ts:136` | 跳过条件：非 accept / 有 value / 工具名是 read |
-| 77 | `parent` | `packages/spill/spill-policy/src/index.ts:140` | 纯文本 PTC 子调用跳过（只处理图片子调用） |
-| 78 | `bound` | `packages/spill/spill-policy/src/index.ts:92` | 裁剪主函数：估算 → 存盘 → 保留 head/tail → 拼 notice |
-| 79 | `reduce` | `packages/spill/spill-policy/src/index.ts:99` | 总量不超 maxTokens 就不介入 |
-| 80 | `saveText` | `packages/spill/spill-policy/src/index.ts:104` | 调后端持久化全文 |
-| 81 | `retainContent` | `packages/spill/spill-policy/src/retention.ts:48` | head/tail 各半预算，text 可切、image 整块 |
-| 82 | `formatSpillNotice` | `packages/spill/spill-policy/src/notice.ts:21` | 生成 omitted bytes + locator + retrievalHint 的 notice |
-| 83 | `logger.warn` | `packages/spill/spill-policy/src/index.ts:129` | 恢复失败只警告，保留原内容 |
-| 84 | `tools/ptc-dispatch-log` | `packages/spill/spill-policy/src/index.ts:153` | PTC 子调用日志副本的裁剪点 |
-| 85 | `SpillStore` | `packages/spill/spill/src/index.ts:45` | 能力 seam 的 Service Definition，只有 saveText |
-| 86 | `SpillRef` | `packages/spill/spill/src/types.ts:76` | locator + bytes + retrievalHint |
-| 87 | `HarnessError` | `packages/util/error/src/index.ts:13` | 稳定 code + cause 链的基类 |
-| 88 | `errorInfo` | `packages/core/tools/src/pipeline.ts:790` | 只对 HarnessError 提取 `{ name, code }` |
-| 89 | `TOOL_ABORTED` | `packages/core/tools/src/contracts.ts:370` | body 已启动的取消码 |
-| 90 | `TOOL_ABORTED_BEFORE_DISPATCH` | `packages/core/tools/src/contracts.ts:373` | body 未启动的取消码 |
-| 91 | `APPROVAL_REJECTED` | `packages/core/tools/src/error-codes.ts:12` | 用户拒绝码（持久化契约） |
-| 92 | `NativeToolRegistry` | `packages/core/tools/src/native-registry.ts:12` | 每个可见工具都是一个 entry |
-| 93 | `PtcToolRegistry` | `packages/core/tool-registry-ptc/src/index.ts:43` | 只有一个 program entry，其余是 binding |
-| 94 | `ToolEntries` | `packages/core/tools/src/entries.ts:175` | 无 scope 的注册/包含实现，native 与 ptc 共用 |
-| 95 | `bindings` | `packages/core/tool-registry-ptc/src/index.ts:119` | 有 toolStep 时用 pin 住的快照，否则实时解析 |
-| 96 | `declaredBindings` | `packages/core/tool-registry-ptc/src/index.ts:202` | `WeakMap<ToolStep, Map<name, definition>>` 的首次查询快照 |
-| 97 | `createRunCodeTransport` | `packages/core/tool-registry-ptc/src/ptc.ts:285` | run_code 定义与子调用调度器 |
-| 98 | `tool/ptc-dispatch-start` | `packages/core/tool-registry-ptc/src/ptc.ts:637` | 子调用开始事件 |
-| 99 | `tool/ptc-dispatch` | `packages/core/tool-registry-ptc/src/ptc.ts:610` | 子调用落账事件（含裁剪后的日志副本） |
-| 100 | `disabled` | `packages/bundle/base/cordis.patch.yml:547` | base 默认挂 native，ptc 行禁用 |
-| 101 | `AgentToolRegistry` | `packages/core/tools/src/agent-tools.ts:16` | per-Agent 可见集合，WeakMap 存储 |
-| 102 | `bashTool` | `packages/shell/tool-bash/src/index.ts:381` | 闭包工厂，schema 随 jobs 存在与否变化 |
-| 103 | `defineTool` | `packages/shell/tool-bash/src/index.ts:489` | bash 的定义调用点 |
-| 104 | `oneOf` | `packages/shell/tool-bash/src/index.ts:526` | output.schema 的三种结果形状 |
-| 105 | `environment` | `packages/shell/tool-bash/src/index.ts:600` | `'bound'`，可在远端环境执行 |
-| 106 | `execute` | `packages/shell/tool-bash/src/index.ts:601` | 本地/远端分派 + 前景/后台/job 三条路径 |
-| 107 | `register` | `packages/shell/tool-bash/src/index.ts:665` | 无 jobs 时注册前景版并 return |
-| 108 | `systemPrompt.section` | `packages/shell/tool-bash/src/index.ts:320` | bash 的提示词独立注册，不随 restrict 消失 |
-| 109 | `applyReadTool` | `packages/fs/tool-fs/src/read.ts:70` | read 的注册函数 |
-| 110 | `guidance` | `packages/fs/tool-fs/src/read.ts:73` | read 的 guidance（TOOL_READ order + retirement） |
-| 111 | `render` | `packages/fs/tool-fs/src/read.ts:106` | 结构化输出 → `<path>` 信封文本 |
-| 112 | `presentationMeta` | `packages/fs/tool-fs/src/read.ts:123` | 结构化窗口投影进持久化 meta |
-| 113 | `isConcurrencySafe` | `packages/fs/tool-fs/src/read.ts:135` | 纯读，恒 true |
-| 114 | `environment` | `packages/fs/tool-fs/src/read.ts:136` | `'bound'` |
-| 115 | `execute` | `packages/fs/tool-fs/src/read.ts:137` | 单次 stat + 流式读 + 开窗 + fs/observed |
-| 116 | `presentResult` | `packages/fs/tool-fs/src/read.ts:174` | 从 meta 反解，失败降级通用卡片 |
-| 117 | `inject` | `packages/fs/tool-fs/src/index.ts:102` | read_image 只在有 attachments 时注册 |
-| 118 | `registerStrReplaceEditor` | `packages/fs/tool-str-replace-editor/src/index.ts:432` | 最小样板注册函数 |
-| 119 | `schema` | `packages/fs/tool-str-replace-editor/src/index.ts:474` | 输出 schema 是 `{ type: 'string' }` |
-| 120 | `execute` | `packages/fs/tool-str-replace-editor/src/index.ts:477` | 按 command 四分支 |
-| 121 | `presentCall` | `packages/fs/tool-str-replace-editor/src/index.ts:503` | 只有 call-time presenter |
-| 122 | `SystemPrompt` | `packages/core/system-prompt/src/index.ts:488` | 提示词装配服务（FLOW-07 入口） |
-| 123 | `orderTools` | `packages/core/system-prompt/src/index.ts:284` | 按 toolOrder 排序，校验未知名 |
-| 124 | `ApprovalService` | `packages/interaction/user-approval/src/index.ts:168` | 审批服务（FLOW-13 入口） |
-| 125 | `ToolExecutionPipeline` | `packages/core/tools/src/pipeline.ts:88` | 三段共享管道（FLOW-03 交接点） |
-| 126 | `ToolStep.capture` | `packages/core/agent-loop/src/agent.ts:295` | AgentLoop 每步冻结条目集 |
-| 127 | `tools.execute` | `packages/core/agent-loop/src/agent.ts:572` | 模型 tool_call 交给工具管道的调用点 |
-| 128 | `pre-execute` | `packages/core/tools/src/events.ts:18` | 事件声明与 `@mode waterfall` |
-| 129 | `tools/execute` | `packages/core/tools/src/events.ts:29` | around-dispatch 事件声明 |
-| 130 | `tools/post-execute` | `packages/core/tools/src/events.ts:41` | 结果改写事件声明 |
-| 131 | `tools/result` | `packages/core/tools/src/events.ts:49` | `@mode emit` 的终态观察点 |
-| 132 | `tools/change` | `packages/core/tools/src/events.ts:64` | 注册/包含/限制/root 变更通知 |
-| 133 | `PreToolDecision` | `packages/core/tools/src/contracts.ts:481` | allow/deny/cancel/ask 四分支 |
-| 134 | `PostToolDecision` | `packages/core/tools/src/contracts.ts:492` | accept(content\|value)/block |
-| 135 | `ToolRestriction` | `packages/core/tools/src/contracts.ts:502` | allow/deny 掩码 |
-| 136 | `ToolCallView` | `packages/core/tools/src/presentation.ts:46` | generic/terminal/diff 三种调用卡 |
-| 137 | `ToolResultView` | `packages/core/tools/src/presentation.ts:140` | 六种结果卡 |
-| 138 | `restrict` | `packages/core/tools/src/index.ts:273` | 继承工具的 allow/deny 掩码，仅 scoped context 可调 |
-| 139 | `include` | `packages/core/tools/src/index.ts:224` | 包含另一个 registry，注册冲突预检 |
-| 140 | `setEnvironments` | `packages/core/tools/src/index.ts:512` | 选择环境 registry，让派生化 entry 参与查找 |
-| 141 | `mountRoot` | `packages/core/tool-registry-ptc/src/index.ts:174` | PTC root 挂载 + 两个 prompt section |
-| 142 | `apply` | `packages/core/tool-registry-native/src/index.ts:18` | native root 挂载：`ctx.tools.setRoot(new NativeToolRegistry())` |
-| 143 | `TOOL_TIMEOUT` | `packages/guard/timeout-policy/src/index.ts:25` | `tools/execute` wrapper 的超时码 |
-| 144 | `apply` | `packages/guard/timeout-policy/src/index.ts:55` | timeout wrapper：换 signal、next、按 code 判定 |
-| 145 | `deferContext` | `packages/core/tools/src/contracts.ts:357` | 工具延迟上下文通道（ToolRunContext 成员） |
-| 146 | `concludeTurn` | `packages/core/tools/src/contracts.ts:366` | 标记本 turn 结束，经 concluded 汇总 |
+| 1 | `ToolsService` | [`packages/core/tools/src/index.ts:113`](../../../deepseek-harness/packages/core/tools/src/index.ts#L113) | 工具注册服务，`extends Service implements ToolRegistry`，挂成 `ctx.tools` |
+| 2 | `ToolRegistry` | [`packages/core/tools/src/registry.ts:17`](../../../deepseek-harness/packages/core/tools/src/registry.ts#L17) | 注册面接口：register/include/get/getAll，无批量执行 |
+| 3 | `ToolLayer` | [`packages/core/tools/src/index.ts:55`](../../../deepseek-harness/packages/core/tools/src/index.ts#L55) | 一个 scope 的完整贡献：tools + includes + restrictions |
+| 4 | `register` | [`packages/core/tools/src/index.ts:168`](../../../deepseek-harness/packages/core/tools/src/index.ts#L168) | `ctx.tools.register()` 入口，冲突探测 + effect 注册 |
+| 5 | `assertToolDefinition` | [`packages/core/tools/src/entries.ts:40`](../../../deepseek-harness/packages/core/tools/src/entries.ts#L40) | 注册前校验 output/timeoutMs，无条件拒绝 `run_code` |
+| 6 | `findToolCandidate` | [`packages/core/tools/src/entries.ts:93`](../../../deepseek-harness/packages/core/tools/src/entries.ts#L93) | 在本层 includes 里找同名定义，用于注册冲突探测 |
+| 7 | `effect` | [`packages/core/tools/src/index.ts:177`](../../../deepseek-harness/packages/core/tools/src/index.ts#L177) | 无 guidance 的注册：`layer.tools.insert` 的 effect |
+| 8 | `guidanceTools` | [`packages/core/tools/src/index.ts:136`](../../../deepseek-harness/packages/core/tools/src/index.ts#L136) | 按 section 名分组的工具表，guidance 渲染的数据源 |
+| 9 | `registrations` | [`packages/core/tools/src/index.ts:138`](../../../deepseek-harness/packages/core/tools/src/index.ts#L138) | 交给 root include 的 ToolSource，每次查询回调本服务 |
+| 10 | `setRoot` | [`packages/core/tools/src/index.ts:435`](../../../deepseek-harness/packages/core/tools/src/index.ts#L435) | 选定 scope 的 root；探一次 getAll 后回滚或提交 |
+| 11 | `selectBaseRoot` | [`packages/core/tools/src/index.ts:481`](../../../deepseek-harness/packages/core/tools/src/index.ts#L481) | 沿 scope 链找最近的 root；缺失/卸载抛 TOOL_REGISTRY_UNAVAILABLE |
+| 12 | `ToolRegistryUnavailableError` | [`packages/core/tools/src/registry.ts:106`](../../../deepseek-harness/packages/core/tools/src/registry.ts#L106) | root 缺位错误，lookup/execute/prompt 都抛它 |
+| 13 | `ToolDefinition` | [`packages/core/tools/src/contracts.ts:57`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L57) | 注册的完整定义：schema + output + execute + 可选回调 |
+| 14 | `ToolSchema` | [`packages/llm/llm/src/types.ts:517`](../../../deepseek-harness/packages/llm/llm/src/types.ts#L517) | 模型可见四字段：name/description/parameters/deferLoading |
+| 15 | `projectToolSchema` | [`packages/core/tools/src/schema.ts:647`](../../../deepseek-harness/packages/core/tools/src/schema.ts#L647) | 白名单投影，只取 name/description/parameters/deferLoading |
+| 16 | `parameterSchemaSpecToJsonSchema` | [`packages/core/tools/src/schema.ts:450`](../../../deepseek-harness/packages/core/tools/src/schema.ts#L450) | 把 DSL 编译成隐式开放的对象根 JSON Schema |
+| 17 | `valueSchemaSpecToJsonSchema` | [`packages/core/tools/src/schema.ts:439`](../../../deepseek-harness/packages/core/tools/src/schema.ts#L439) | 把 DSL 编译成输出 schema |
+| 18 | `defineTool` | [`packages/core/tools/src/schema.ts:559`](../../../deepseek-harness/packages/core/tools/src/schema.ts#L559) | 建定义：定义时编译两份 schema，装软/硬校验包装 |
+| 19 | `validateArgs` | [`packages/core/tools/src/schema.ts:479`](../../../deepseek-harness/packages/core/tools/src/schema.ts#L479) | 对参数 schema 做一次 walk，返回路径化违规列表 |
+| 20 | `ToolArgsError` | [`packages/core/tools/src/schema.ts:462`](../../../deepseek-harness/packages/core/tools/src/schema.ts#L462) | 参数违规，code `INVALID_ARGS` |
+| 21 | `complete` | [`packages/core/tools/src/pipeline.ts:471`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L471) | 第三段入口；final-result 直接 finish，post-result 走 post-execute |
+| 22 | `postExecute` | [`packages/core/tools/src/pipeline.ts:622`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L622) | `tools/post-execute` waterfall 的派发点（exit_anchor） |
+| 23 | `prepare` | [`packages/core/tools/src/pipeline.ts:305`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L305) | 第一段：快照 → 拒绝 → pre-execute → approval → guards |
+| 24 | `dispatch` | [`packages/core/tools/src/pipeline.ts:421`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L421) | 第二段：`tools/execute` waterfall + 归一化 + 延迟 context |
+| 25 | `get` | [`packages/core/tools/src/index.ts:373`](../../../deepseek-harness/packages/core/tools/src/index.ts#L373) | 按 scope 解析 root 的一个 entry |
+| 26 | `getAll` | [`packages/core/tools/src/index.ts:387`](../../../deepseek-harness/packages/core/tools/src/index.ts#L387) | 按 scope 列出 root 的 entries，`resolveToolList` 查冲突 |
+| 27 | `registered` | [`packages/core/tools/src/index.ts:347`](../../../deepseek-harness/packages/core/tools/src/index.ts#L347) | 本层链的解析结果，guidance 可见性判定用它 |
+| 28 | `ToolStep` | [`packages/core/tools/src/step.ts:15`](../../../deepseek-harness/packages/core/tools/src/step.ts#L15) | 一个模型步声明的条目快照 |
+| 29 | `capture` | [`packages/core/tools/src/step.ts:30`](../../../deepseek-harness/packages/core/tools/src/step.ts#L30) | `resolveToolList(tools.getAll(agent))` |
+| 30 | `systemPrompt.tools` | [`packages/core/tools/src/index.ts:145`](../../../deepseek-harness/packages/core/tools/src/index.ts#L145) | ToolsService 构造时注册的 schema provider |
+| 31 | `schemas` | [`packages/core/tools/src/index.ts:150`](../../../deepseek-harness/packages/core/tools/src/index.ts#L150) | `declared.map(d => projectToolSchema(d, false))` |
+| 32 | `declares` | [`packages/core/tools/src/step.ts:44`](../../../deepseek-harness/packages/core/tools/src/step.ts#L44) | 同一性比较：`entries.get(name) === definition` |
+| 33 | `execute` | [`packages/core/tools/src/index.ts:556`](../../../deepseek-harness/packages/core/tools/src/index.ts#L556) | 批量入口：selectRoot + new pipeline + executeToolBatch |
+| 34 | `get` | [`packages/core/tools/src/index.ts:559`](../../../deepseek-harness/packages/core/tools/src/index.ts#L559) | pipeline 的 source.get：root 查找 + toolStep 准入 |
+| 35 | `reject` | [`packages/core/tools/src/index.ts:563`](../../../deepseek-harness/packages/core/tools/src/index.ts#L563) | 执行前拒绝：注册过但 root 不直接提供 |
+| 36 | `waterfall` | [`packages/core/tools/src/pipeline.ts:314`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L314) | `tools/pre-execute` 派发点 |
+| 37 | `createExecution` | [`packages/core/tools/src/pipeline.ts:182`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L182) | 同步准备：token、参数快照、拒绝、回调捕获、环境解析 |
+| 38 | `lookup` | [`packages/core/tools/src/pipeline.ts:114`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L114) | 包住 source 调用，把 ToolCompositionError 转成模型可读消息 |
+| 39 | `snapshotJsonValue` | [`packages/core/tools/src/pipeline.ts:210`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L210) | 参数无损快照；失败抛 TypeError |
+| 40 | `resolveCallEnvironment` | [`packages/core/tools/src/pipeline.ts:283`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L283) | 在 pre-execute 前绑定环境目标 |
+| 41 | `toolErrorResult` | [`packages/core/tools/src/pipeline.ts:840`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L840) | 任何错误 → `{ isError, content:[text], error:{message, info?} }` |
+| 42 | `toolAbortedBeforeDispatchResult` | [`packages/core/tools/src/pipeline.ts:902`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L902) | canonical 取消结果，code `ABORTED_BEFORE_DISPATCH` |
+| 43 | `scopeTarget` | [`packages/core/scope/src/index.ts:170`](../../../deepseek-harness/packages/core/scope/src/index.ts#L170) | 带 scope 过滤的 dispatch receiver，所有工具事件都用它 |
+| 44 | `serviceAsk` | [`packages/core/tools/src/pipeline.ts:568`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L568) | ask → approval 的分支解析，非事件 |
+| 45 | `request` | [`packages/interaction/user-approval/src/index.ts:243`](../../../deepseek-harness/packages/interaction/user-approval/src/index.ts#L243) | 审批服务入口，写 approval/asked + approval/decided |
+| 46 | `approvalDenial` | [`packages/core/tools/src/pipeline.ts:799`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L799) | 非 grant 统一包成 `{ kind:'deny', info:{ name:'ApprovalError', code } }` |
+| 47 | `checkGuards` | [`packages/core/tools/src/pipeline.ts:328`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L328) | 这一行三元表达式确定 approval 先于 guards |
+| 48 | `waterfall` | [`packages/core/tools/src/pipeline.ts:425`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L425) | `tools/execute` 派发点 |
+| 49 | `dispatchToolBody` | [`packages/core/tools/src/pipeline.ts:378`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L378) | 信号融合 + 定义复核 + body 调用 |
+| 50 | `fuseToolSignals` | [`packages/core/tools/src/pipeline.ts:858`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L858) | 调用方信号与 wrapper 信号的 dispatch 作用域融合 |
+| 51 | `createSuccessResult` | [`packages/core/tools/src/pipeline.ts:671`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L671) | 快照 → output.schema 校验 → render → presentationMeta |
+| 52 | `cancellationErrorResult` | [`packages/core/tools/src/pipeline.ts:819`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L819) | 未分类取消 → 保留 message 但打 ABORTED 身份 |
+| 53 | `normalizeDispatchResult` | [`packages/core/tools/src/pipeline.ts:704`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L704) | wrapper 自造结果重新过 output 契约 |
+| 54 | `contentProjectors` | [`packages/core/tools/src/pipeline.ts:160`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L160) | projectContent 的 WeakMap，跑一次即删 |
+| 55 | `tools/post-execute` | [`packages/core/tools/src/pipeline.ts:624`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L624) | post-execute 的 waterfall 派发行（carrier + 事件名），契约中的 exit 派发点 |
+| 56 | `applyFinalContent` | [`packages/core/tools/src/pipeline.ts:527`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L527) | finalizeContent 的唯一调用点 |
+| 57 | `finish` | [`packages/core/tools/src/pipeline.ts:509`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L509) | 两次 materialize + finalizeContent + notify |
+| 58 | `notifyResult` | [`packages/core/tools/src/pipeline.ts:535`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L535) | freeze exec、emit tools/result、逐个隔离 observer 失败 |
+| 59 | `BatchSettlement` | [`packages/core/tools/src/batch.ts:237`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L237) | 结果与 context 聚合，写 tool/call 与 tool/result |
+| 60 | `checkGuards` | [`packages/core/tools/src/index.ts:592`](../../../deepseek-harness/packages/core/tools/src/index.ts#L592) | 同步 for 循环，global 层 → scope 链，首个 denial 即返回 |
+| 61 | `ToolGuard` | [`packages/core/tools/src/contracts.ts:517`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L517) | 返回 string/denial/undefined，类型上无 allow 分支 |
+| 62 | `checkGuards` | [`packages/core/tools/src/pipeline.ts:328`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L328) | （同上，三元表达式）guard 只在 allow 后运行 |
+| 63 | `executeToolBatch` | [`packages/core/tools/src/batch.ts:54`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L54) | 批量调度唯一入口 |
+| 64 | `executionMode` | [`packages/core/tools/src/pipeline.ts:170`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L170) | 并发分类，只有严格 true 为 parallel，其余 fail-closed |
+| 65 | `runGroup` | [`packages/core/tools/src/batch.ts:117`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L117) | exclusive barrier 或 bounded rolling pool |
+| 66 | `executionMode` | [`packages/core/tools/src/batch.ts:192`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L192) | 懒重分类：排队期间变 exclusive 就 break 形成 barrier |
+| 67 | `DEFAULT_MAX_PARALLEL_TOOL_CALLS` | [`packages/core/tools/src/batch.ts:24`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L24) | 默认 10 |
+| 68 | `skip` | [`packages/core/tools/src/batch.ts:271`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L271) | abort 后为未启动 call 合成 ABORTED_BEFORE_DISPATCH 结果 |
+| 69 | `start` | [`packages/core/tools/src/batch.ts:243`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L243) | 写 `tool/call`，返回 seq 供 result 引用 |
+| 70 | `allSettled` | [`packages/core/tools/src/batch.ts:221`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L221) | 调度失败后排空 in-flight 再抛 |
+| 71 | `ToolBatchExecutionError` | [`packages/core/tools/src/registry.ts:98`](../../../deepseek-harness/packages/core/tools/src/registry.ts#L98) | 携带 partial 结果与 context 的内部失败 |
+| 72 | `result` | [`packages/core/tools/src/batch.ts:282`](../../../deepseek-harness/packages/core/tools/src/batch.ts#L282) | 返回 `{ results, additionalContexts, concluded }` |
+| 73 | `tools/post-execute` | [`packages/spill/spill-policy/src/index.ts:134`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L134) | spill 的介入点，`{ prepend: true }` |
+| 74 | `apply` | [`packages/spill/spill-policy/src/index.ts:49`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L49) | spill 插件入口 |
+| 75 | `maxInlineTokens` | [`packages/spill/spill-policy/src/index.ts:51`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L51) | 配置缺失则整个策略不生效 |
+| 76 | `read` | [`packages/spill/spill-policy/src/index.ts:136`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L136) | 跳过条件：非 accept / 有 value / 工具名是 read |
+| 77 | `parent` | [`packages/spill/spill-policy/src/index.ts:140`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L140) | 纯文本 PTC 子调用跳过（只处理图片子调用） |
+| 78 | `bound` | [`packages/spill/spill-policy/src/index.ts:92`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L92) | 裁剪主函数：估算 → 存盘 → 保留 head/tail → 拼 notice |
+| 79 | `reduce` | [`packages/spill/spill-policy/src/index.ts:99`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L99) | 总量不超 maxTokens 就不介入 |
+| 80 | `saveText` | [`packages/spill/spill-policy/src/index.ts:104`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L104) | 调后端持久化全文 |
+| 81 | `retainContent` | [`packages/spill/spill-policy/src/retention.ts:48`](../../../deepseek-harness/packages/spill/spill-policy/src/retention.ts#L48) | head/tail 各半预算，text 可切、image 整块 |
+| 82 | `formatSpillNotice` | [`packages/spill/spill-policy/src/notice.ts:21`](../../../deepseek-harness/packages/spill/spill-policy/src/notice.ts#L21) | 生成 omitted bytes + locator + retrievalHint 的 notice |
+| 83 | `logger.warn` | [`packages/spill/spill-policy/src/index.ts:129`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L129) | 恢复失败只警告，保留原内容 |
+| 84 | `tools/ptc-dispatch-log` | [`packages/spill/spill-policy/src/index.ts:153`](../../../deepseek-harness/packages/spill/spill-policy/src/index.ts#L153) | PTC 子调用日志副本的裁剪点 |
+| 85 | `SpillStore` | [`packages/spill/spill/src/index.ts:45`](../../../deepseek-harness/packages/spill/spill/src/index.ts#L45) | 能力 seam 的 Service Definition，只有 saveText |
+| 86 | `SpillRef` | [`packages/spill/spill/src/types.ts:76`](../../../deepseek-harness/packages/spill/spill/src/types.ts#L76) | locator + bytes + retrievalHint |
+| 87 | `HarnessError` | [`packages/util/error/src/index.ts:13`](../../../deepseek-harness/packages/util/error/src/index.ts#L13) | 稳定 code + cause 链的基类 |
+| 88 | `errorInfo` | [`packages/core/tools/src/pipeline.ts:790`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L790) | 只对 HarnessError 提取 `{ name, code }` |
+| 89 | `TOOL_ABORTED` | [`packages/core/tools/src/contracts.ts:370`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L370) | body 已启动的取消码 |
+| 90 | `TOOL_ABORTED_BEFORE_DISPATCH` | [`packages/core/tools/src/contracts.ts:373`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L373) | body 未启动的取消码 |
+| 91 | `APPROVAL_REJECTED` | [`packages/core/tools/src/error-codes.ts:12`](../../../deepseek-harness/packages/core/tools/src/error-codes.ts#L12) | 用户拒绝码（持久化契约） |
+| 92 | `NativeToolRegistry` | [`packages/core/tools/src/native-registry.ts:12`](../../../deepseek-harness/packages/core/tools/src/native-registry.ts#L12) | 每个可见工具都是一个 entry |
+| 93 | `PtcToolRegistry` | [`packages/core/tool-registry-ptc/src/index.ts:43`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/index.ts#L43) | 只有一个 program entry，其余是 binding |
+| 94 | `ToolEntries` | [`packages/core/tools/src/entries.ts:175`](../../../deepseek-harness/packages/core/tools/src/entries.ts#L175) | 无 scope 的注册/包含实现，native 与 ptc 共用 |
+| 95 | `bindings` | [`packages/core/tool-registry-ptc/src/index.ts:119`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/index.ts#L119) | 有 toolStep 时用 pin 住的快照，否则实时解析 |
+| 96 | `declaredBindings` | [`packages/core/tool-registry-ptc/src/index.ts:202`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/index.ts#L202) | `WeakMap<ToolStep, Map<name, definition>>` 的首次查询快照 |
+| 97 | `createRunCodeTransport` | [`packages/core/tool-registry-ptc/src/ptc.ts:285`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/ptc.ts#L285) | run_code 定义与子调用调度器 |
+| 98 | `tool/ptc-dispatch-start` | [`packages/core/tool-registry-ptc/src/ptc.ts:637`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/ptc.ts#L637) | 子调用开始事件 |
+| 99 | `tool/ptc-dispatch` | [`packages/core/tool-registry-ptc/src/ptc.ts:610`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/ptc.ts#L610) | 子调用落账事件（含裁剪后的日志副本） |
+| 100 | `disabled` | [`packages/bundle/base/cordis.patch.yml:547`](../../../deepseek-harness/packages/bundle/base/cordis.patch.yml#L547) | base 默认挂 native，ptc 行禁用 |
+| 101 | `AgentToolRegistry` | [`packages/core/tools/src/agent-tools.ts:16`](../../../deepseek-harness/packages/core/tools/src/agent-tools.ts#L16) | per-Agent 可见集合，WeakMap 存储 |
+| 102 | `bashTool` | [`packages/shell/tool-bash/src/index.ts:381`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L381) | 闭包工厂，schema 随 jobs 存在与否变化 |
+| 103 | `defineTool` | [`packages/shell/tool-bash/src/index.ts:489`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L489) | bash 的定义调用点 |
+| 104 | `oneOf` | [`packages/shell/tool-bash/src/index.ts:526`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L526) | output.schema 的三种结果形状 |
+| 105 | `environment` | [`packages/shell/tool-bash/src/index.ts:600`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L600) | `'bound'`，可在远端环境执行 |
+| 106 | `execute` | [`packages/shell/tool-bash/src/index.ts:601`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L601) | 本地/远端分派 + 前景/后台/job 三条路径 |
+| 107 | `register` | [`packages/shell/tool-bash/src/index.ts:665`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L665) | 无 jobs 时注册前景版并 return |
+| 108 | `systemPrompt.section` | [`packages/shell/tool-bash/src/index.ts:320`](../../../deepseek-harness/packages/shell/tool-bash/src/index.ts#L320) | bash 的提示词独立注册，不随 restrict 消失 |
+| 109 | `applyReadTool` | [`packages/fs/tool-fs/src/read.ts:70`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L70) | read 的注册函数 |
+| 110 | `guidance` | [`packages/fs/tool-fs/src/read.ts:73`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L73) | read 的 guidance（TOOL_READ order + retirement） |
+| 111 | `render` | [`packages/fs/tool-fs/src/read.ts:106`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L106) | 结构化输出 → `<path>` 信封文本 |
+| 112 | `presentationMeta` | [`packages/fs/tool-fs/src/read.ts:123`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L123) | 结构化窗口投影进持久化 meta |
+| 113 | `isConcurrencySafe` | [`packages/fs/tool-fs/src/read.ts:135`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L135) | 纯读，恒 true |
+| 114 | `environment` | [`packages/fs/tool-fs/src/read.ts:136`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L136) | `'bound'` |
+| 115 | `execute` | [`packages/fs/tool-fs/src/read.ts:137`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L137) | 单次 stat + 流式读 + 开窗 + fs/observed |
+| 116 | `presentResult` | [`packages/fs/tool-fs/src/read.ts:174`](../../../deepseek-harness/packages/fs/tool-fs/src/read.ts#L174) | 从 meta 反解，失败降级通用卡片 |
+| 117 | `inject` | [`packages/fs/tool-fs/src/index.ts:102`](../../../deepseek-harness/packages/fs/tool-fs/src/index.ts#L102) | read_image 只在有 attachments 时注册 |
+| 118 | `registerStrReplaceEditor` | [`packages/fs/tool-str-replace-editor/src/index.ts:432`](../../../deepseek-harness/packages/fs/tool-str-replace-editor/src/index.ts#L432) | 最小样板注册函数 |
+| 119 | `schema` | [`packages/fs/tool-str-replace-editor/src/index.ts:474`](../../../deepseek-harness/packages/fs/tool-str-replace-editor/src/index.ts#L474) | 输出 schema 是 `{ type: 'string' }` |
+| 120 | `execute` | [`packages/fs/tool-str-replace-editor/src/index.ts:477`](../../../deepseek-harness/packages/fs/tool-str-replace-editor/src/index.ts#L477) | 按 command 四分支 |
+| 121 | `presentCall` | [`packages/fs/tool-str-replace-editor/src/index.ts:503`](../../../deepseek-harness/packages/fs/tool-str-replace-editor/src/index.ts#L503) | 只有 call-time presenter |
+| 122 | `SystemPrompt` | [`packages/core/system-prompt/src/index.ts:488`](../../../deepseek-harness/packages/core/system-prompt/src/index.ts#L488) | 提示词装配服务（FLOW-07 入口） |
+| 123 | `orderTools` | [`packages/core/system-prompt/src/index.ts:284`](../../../deepseek-harness/packages/core/system-prompt/src/index.ts#L284) | 按 toolOrder 排序，校验未知名 |
+| 124 | `ApprovalService` | [`packages/interaction/user-approval/src/index.ts:168`](../../../deepseek-harness/packages/interaction/user-approval/src/index.ts#L168) | 审批服务（FLOW-13 入口） |
+| 125 | `ToolExecutionPipeline` | [`packages/core/tools/src/pipeline.ts:88`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L88) | 三段共享管道（FLOW-03 交接点） |
+| 126 | `ToolStep.capture` | [`packages/core/agent-loop/src/agent.ts:295`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L295) | AgentLoop 每步冻结条目集 |
+| 127 | `tools.execute` | [`packages/core/agent-loop/src/agent.ts:572`](../../../deepseek-harness/packages/core/agent-loop/src/agent.ts#L572) | 模型 tool_call 交给工具管道的调用点 |
+| 128 | `pre-execute` | [`packages/core/tools/src/events.ts:18`](../../../deepseek-harness/packages/core/tools/src/events.ts#L18) | 事件声明与 `@mode waterfall` |
+| 129 | `tools/execute` | [`packages/core/tools/src/events.ts:29`](../../../deepseek-harness/packages/core/tools/src/events.ts#L29) | around-dispatch 事件声明 |
+| 130 | `tools/post-execute` | [`packages/core/tools/src/events.ts:41`](../../../deepseek-harness/packages/core/tools/src/events.ts#L41) | 结果改写事件声明 |
+| 131 | `tools/result` | [`packages/core/tools/src/events.ts:49`](../../../deepseek-harness/packages/core/tools/src/events.ts#L49) | `@mode emit` 的终态观察点 |
+| 132 | `tools/change` | [`packages/core/tools/src/events.ts:64`](../../../deepseek-harness/packages/core/tools/src/events.ts#L64) | 注册/包含/限制/root 变更通知 |
+| 133 | `PreToolDecision` | [`packages/core/tools/src/contracts.ts:481`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L481) | allow/deny/cancel/ask 四分支 |
+| 134 | `PostToolDecision` | [`packages/core/tools/src/contracts.ts:492`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L492) | accept(content\|value)/block |
+| 135 | `ToolRestriction` | [`packages/core/tools/src/contracts.ts:502`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L502) | allow/deny 掩码 |
+| 136 | `ToolCallView` | [`packages/core/tools/src/presentation.ts:46`](../../../deepseek-harness/packages/core/tools/src/presentation.ts#L46) | generic/terminal/diff 三种调用卡 |
+| 137 | `ToolResultView` | [`packages/core/tools/src/presentation.ts:140`](../../../deepseek-harness/packages/core/tools/src/presentation.ts#L140) | 六种结果卡 |
+| 138 | `restrict` | [`packages/core/tools/src/index.ts:273`](../../../deepseek-harness/packages/core/tools/src/index.ts#L273) | 继承工具的 allow/deny 掩码，仅 scoped context 可调 |
+| 139 | `include` | [`packages/core/tools/src/index.ts:224`](../../../deepseek-harness/packages/core/tools/src/index.ts#L224) | 包含另一个 registry，注册冲突预检 |
+| 140 | `setEnvironments` | [`packages/core/tools/src/index.ts:512`](../../../deepseek-harness/packages/core/tools/src/index.ts#L512) | 选择环境 registry，让派生化 entry 参与查找 |
+| 141 | `mountRoot` | [`packages/core/tool-registry-ptc/src/index.ts:174`](../../../deepseek-harness/packages/core/tool-registry-ptc/src/index.ts#L174) | PTC root 挂载 + 两个 prompt section |
+| 142 | `apply` | [`packages/core/tool-registry-native/src/index.ts:18`](../../../deepseek-harness/packages/core/tool-registry-native/src/index.ts#L18) | native root 挂载：`ctx.tools.setRoot(new NativeToolRegistry())` |
+| 143 | `TOOL_TIMEOUT` | [`packages/guard/timeout-policy/src/index.ts:25`](../../../deepseek-harness/packages/guard/timeout-policy/src/index.ts#L25) | `tools/execute` wrapper 的超时码 |
+| 144 | `apply` | [`packages/guard/timeout-policy/src/index.ts:55`](../../../deepseek-harness/packages/guard/timeout-policy/src/index.ts#L55) | timeout wrapper：换 signal、next、按 code 判定 |
+| 145 | `deferContext` | [`packages/core/tools/src/contracts.ts:357`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L357) | 工具延迟上下文通道（ToolRunContext 成员） |
+| 146 | `concludeTurn` | [`packages/core/tools/src/contracts.ts:366`](../../../deepseek-harness/packages/core/tools/src/contracts.ts#L366) | 标记本 turn 结束，经 concluded 汇总 |
 
-> 注：锚点表中 #22 是 `postExecute()` 的入口签名行（front-matter 的 exit_anchor），#55 是同函数内 `tools/post-execute` 的实际派发行（契约点名的 `pipeline.ts:624`）；#60 是 `checkGuards` 的实现行。
+> 注：锚点表中 #22 是 `postExecute()` 的入口签名行（front-matter 的 exit_anchor），#55 是同函数内 `tools/post-execute` 的实际派发行（契约点名的 [`pipeline.ts:624`](../../../deepseek-harness/packages/core/tools/src/pipeline.ts#L624)）；#60 是 `checkGuards` 的实现行。
 >
 > #122–#146 是衔接点与配套符号（`SystemPrompt`、`ApprovalService`、`ToolExecutionPipeline`、事件声明、决策类型、PTC 子事件、timeout wrapper 等），供第 2/3.13/6 节的图与文字引用；未逐条编号进正文，避免重复。
 
@@ -760,14 +760,14 @@ base bundle 默认挂 native、ptc 行 `disabled: true`（锚点表 #100）。`A
 
 **H-TURN-TO-TOOL（FLOW-03 → 本流程，in）**：模型流结束后，AgentLoop 从 `message.content` 里 `filter(block => block.type === 'tool-call')`，把原始 `ToolCallBlock[]` 连同 `signal`、`agent`、`log: { turn, step }`、`maxParallelToolCalls`、`decision.toolStep` 一起交给 `ctx.tools.execute()`。这一步之后，工具管道不再回看模型消息——它只认 `ToolCallBlock` 与 `ToolStep`。拿到 `ToolBatchResult` 后，AgentLoop 把 `additionalContexts` splice 进下一步的 inbox，并按 `concluded` 决定是否提前结束 turn；`ToolBatchExecutionError` 则先取 `partial.additionalContexts` 再抛 `cause`。
 
-**H-TOOL-TO-PROMPT（本流程 → FLOW-07，out）**：`ToolsService` 在构造器里向 `SystemPrompt` 注册一个 tool provider，每次装配时返回 `{ schemas, knownNames }`。`schemas` 是白名单投影后的 `ToolSchema[]`；`knownNames` 是**限制前**的名字全集（`declared` 的名字 + `this.names(scope).known`），专门给 `toolOrder` 校验用——即使某个工具被 restrict 掉，`toolOrder` 里写它的名字也不该报错。`SystemPrompt` 侧负责 `structuredClone(parameters)`（`systemPrompt/src/index.ts:768`）与 `orderTools()` 排序，最后交给模型适配器；它**不去重同名 schema**，provider 返回什么就收什么。**衔接契约**：工具侧保证 `parameters` 是 lossless JSON（`projectToolSchema` 会 `snapshotJsonValue` 校验，失败直接抛）；prompt 侧保证不改写 schema 内容。
+**H-TOOL-TO-PROMPT（本流程 → FLOW-07，out）**：`ToolsService` 在构造器里向 `SystemPrompt` 注册一个 tool provider，每次装配时返回 `{ schemas, knownNames }`。`schemas` 是白名单投影后的 `ToolSchema[]`；`knownNames` 是**限制前**的名字全集（`declared` 的名字 + `this.names(scope).known`），专门给 `toolOrder` 校验用——即使某个工具被 restrict 掉，`toolOrder` 里写它的名字也不该报错。`SystemPrompt` 侧负责 `structuredClone(parameters)`（[`systemPrompt/src/index.ts:768`](../../../deepseek-harness/packages/core/system-prompt/src/index.ts#L768)）与 `orderTools()` 排序，最后交给模型适配器；它**不去重同名 schema**，provider 返回什么就收什么。**衔接契约**：工具侧保证 `parameters` 是 lossless JSON（`projectToolSchema` 会 `snapshotJsonValue` 校验，失败直接抛）；prompt 侧保证不改写 schema 内容。
 
 **H-TOOL-TO-APPROVAL（本流程 → FLOW-13，out）**：`tools/pre-execute` 的 listener 返回 `{ kind: 'ask', reason?, displayReason? }` 时，`serviceAsk()` 用 `ctx.get('approval')` **机会式**取服务（`ctx.get` 而非 `inject`，所以未组合时不会阻塞加载）。取不到、或 `exec.agent === undefined`，都降级为 `APPROVAL_UNAVAILABLE` 拒绝——**不是抛错，是让模型看到原因**。`approval.request()` 的入参是 `{ agent, toolName, callId, reason?, displayReason?, signal: exec.signal }`，出参是 `allowed-once`/`rejected`/`cancelled`/`unavailable` 四值，由 `serviceAsk` 一一映射成 allow 或三种带 `APPROVAL_*` code 的 deny。**衔接契约**：approval 不返回「允许并改写参数」，参数在 approval 之前已经快照并冻结；approval 也不负责审计之外的持久化，`approval/asked`+`approval/decided` 由 ApprovalService 自己写。
 
 ## 7. open_questions
 
-1. **`presentCall`/`presentResult` 的生产消费方未查实。** `defineTool` 会安装这两个回调，`presentation.ts` 定义了完整的 9 种卡片类型，`docs/subsystems/tools.md` 与包 README 都说有 host/client runtime 消费，但全仓 `grep` 只在 tests/ 与 `@deepseek-ai/dsh-tool-environment` 的 `parameter-style.ts:77-89`（转发包装）里找到调用点。`apps/web`、`apps/cli`、`packages/client` 全部零命中。`packages/core/tools/README.md:105` 反而说「The built-in Web Client does not consume those values」。这两个回调当前是否还有真实消费者，需要看本树之外的 host 实现或已删除的消费方。
+1. **`presentCall`/`presentResult` 的生产消费方未查实。** `defineTool` 会安装这两个回调，`presentation.ts` 定义了完整的 9 种卡片类型，`docs/subsystems/tools.md` 与包 README 都说有 host/client runtime 消费，但全仓 `grep` 只在 tests/ 与 `@deepseek-ai/dsh-tool-environment` 的 [`parameter-style.ts:77-89`](../../../deepseek-harness/packages/experimental/tool-environment/src/parameter-style.ts#L77-L89)（转发包装）里找到调用点。`apps/web`、`apps/cli`、`packages/client` 全部零命中。`packages/core/tools/README.md:105` 反而说「The built-in Web Client does not consume those values」。这两个回调当前是否还有真实消费者，需要看本树之外的 host 实现或已删除的消费方。
 2. **shipped 组合里谁会触发 `ask` 未查实。** 生产代码只有两个 experimental 插件（hooks-claude-code、auto-review）产生 `{ kind: 'ask' }`。base bundle 的 `tools/pre-execute` listener 集合里没有产生 ask 的。若默认组合确实没有 ask 来源，那么 `ApprovalService` 与整条 `serviceAsk` 路径在标准部署下是死代码，只有特定 patch 才激活。这一点会影响 FLOW-13 的结论范围。
-3. **`knownNames` 的「限制前名字全集」行为缺测试定位。** 代码有注释说明（`index.ts:151`、`system-prompt/src/index.ts:759`），逻辑也清晰（declared 的名字 ∪ `this.names(scope).known`），但我没有在本树内定位到断言该行为的测试文件与用例名，无法确认它被快照测试覆盖。
+3. **`knownNames` 的「限制前名字全集」行为缺测试定位。** 代码有注释说明（[`index.ts:151`](../../../deepseek-harness/packages/core/tools/src/index.ts#L151)、[`system-prompt/src/index.ts:759`](../../../deepseek-harness/packages/core/system-prompt/src/index.ts#L759)），逻辑也清晰（declared 的名字 ∪ `this.names(scope).known`），但我没有在本树内定位到断言该行为的测试文件与用例名，无法确认它被快照测试覆盖。
 4. **`tools/execute` wrapper 短路后 `normalizeDispatchResult` 的行为边界。** wrapper 直接返回 `isError: false` 的非 canonical 结果时，会被重新走 `createSuccessResult`（含 output.schema 校验）。但**如果 wrapper 返回一个 prepare 阶段构造的 canonical 结果**（`canonicalResults.get(result) === exec.token`），就原样通过。这条捷径是否被任何 wrapper 利用、是否有意为之，未在代码注释或 Note 中说明。
 5. **`PtcToolRegistry` 的 `get`/`getAll` 签名收窄是否影响 scope 过滤。** 两个方法都**不接受 scope 参数**（`get(name: string)` / `getAll()`），与 `ToolRegistry` 接口的 `scope?: ScopeKey` 不兼容但是合法实现（参数少可赋值给参数多的签名）。这意味着 root 层不做 scope 过滤，过滤完全由 `ctx.tools` 的 `registered`/`visible` 与 `ToolStep` 承担。是否有意省略（因为 PTC root 只有 `run_code`，不需要 per-scope 变化）未在 JSDoc 中说明。

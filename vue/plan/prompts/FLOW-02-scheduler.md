@@ -25,9 +25,9 @@
 
 - 调度器只有 **359 行**（`packages/runtime-core/src/scheduler.ts`），但被 reactivity 和 renderer 双向依赖
 - 有**三级队列**：pre（`flushPreFlushCbs`）/ main（`queue` + `flushJobs`）/ post（`queuePostFlushCb` + `flushPostFlushCbs`）
-- 还有 `flushOnAppMount`（`scheduler.ts:264`）—— 这是较新的 API，老文章里没有
-- job 有 `id` 字段，队列按 `id` **插入排序**（`findInsertionIndex`，`scheduler.ts:89`），保证父组件先于子组件更新
-- `nextTick` 基于 `currentFlushPromise || resolvedPromise`（`scheduler.ts:76`），不是简单的 `Promise.resolve().then()`
+- 还有 `flushOnAppMount`（[`scheduler.ts:264`](../../../../vue/packages/runtime-core/src/scheduler.ts#L264)）—— 这是较新的 API，老文章里没有
+- job 有 `id` 字段，队列按 `id` **插入排序**（`findInsertionIndex`，[`scheduler.ts:89`](../../../../vue/packages/runtime-core/src/scheduler.ts#L89)），保证父组件先于子组件更新
+- `nextTick` 基于 `currentFlushPromise || resolvedPromise`（[`scheduler.ts:76`](../../../../vue/packages/runtime-core/src/scheduler.ts#L76)），不是简单的 `Promise.resolve().then()`
 
 ---
 
@@ -64,7 +64,7 @@
 4. **`nextTick` 的语义**：`await nextTick()` 与 `Promise.resolve().then()` 有什么区别？
    flush 进行中调用 `nextTick` 会等到什么时候？
 5. **pre / main / post 三级队列的执行顺序与嵌套规则**：`flushPreFlushCbs` 里为什么要
-   `activePreFlushCbs` 快照 + `copies` 循环？post 队列的 `activePostFlushCbs` 为什么要 splice 插入 `id === -1` 的 cb（`scheduler.ts:138`）？
+   `activePreFlushCbs` 快照 + `copies` 循环？post 队列的 `activePostFlushCbs` 为什么要 splice 插入 `id === -1` 的 cb（[`scheduler.ts:138`](../../../../vue/packages/runtime-core/src/scheduler.ts#L138)）？
 6. **递归更新保护**：`checkRecursiveUpdates` 的阈值是多少、超了打什么警告、生产构建里还在吗？
 7. **`flushOnAppMount`** 是干什么的？`minUid` 参数什么语义？
 8. **一个完整例子**：`ref.value++` 之后，到 DOM 真正更新，中间经过几个微任务 tick？
@@ -76,20 +76,20 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export interface SchedulerJob` | `packages/runtime-core/src/scheduler.ts:37` |
-| `const queue` | `packages/runtime-core/src/scheduler.ts:54` |
-| `const resolvedPromise` | `packages/runtime-core/src/scheduler.ts:61` |
-| `currentFlushPromise` | `packages/runtime-core/src/scheduler.ts:62` |
-| `export function nextTick` | `packages/runtime-core/src/scheduler.ts:67` |
-| `function findInsertionIndex` | `packages/runtime-core/src/scheduler.ts:89` |
-| `export function queueJob` | `packages/runtime-core/src/scheduler.ts:110` |
-| `function queueFlush` | `packages/runtime-core/src/scheduler.ts:130` |
-| `export function queuePostFlushCb` | `packages/runtime-core/src/scheduler.ts:136` |
-| `export function flushPreFlushCbs` | `packages/runtime-core/src/scheduler.ts:158` |
-| `export function flushPostFlushCbs` | `packages/runtime-core/src/scheduler.ts:196` |
-| `export function flushOnAppMount` | `packages/runtime-core/src/scheduler.ts:264` |
-| `function flushJobs` | `packages/runtime-core/src/scheduler.ts:283` |
-| `function checkRecursiveUpdates` | `packages/runtime-core/src/scheduler.ts:339` |
+| `export interface SchedulerJob` | [`packages/runtime-core/src/scheduler.ts:37`](../../../../vue/packages/runtime-core/src/scheduler.ts#L37) |
+| `const queue` | [`packages/runtime-core/src/scheduler.ts:54`](../../../../vue/packages/runtime-core/src/scheduler.ts#L54) |
+| `const resolvedPromise` | [`packages/runtime-core/src/scheduler.ts:61`](../../../../vue/packages/runtime-core/src/scheduler.ts#L61) |
+| `currentFlushPromise` | [`packages/runtime-core/src/scheduler.ts:62`](../../../../vue/packages/runtime-core/src/scheduler.ts#L62) |
+| `export function nextTick` | [`packages/runtime-core/src/scheduler.ts:67`](../../../../vue/packages/runtime-core/src/scheduler.ts#L67) |
+| `function findInsertionIndex` | [`packages/runtime-core/src/scheduler.ts:89`](../../../../vue/packages/runtime-core/src/scheduler.ts#L89) |
+| `export function queueJob` | [`packages/runtime-core/src/scheduler.ts:110`](../../../../vue/packages/runtime-core/src/scheduler.ts#L110) |
+| `function queueFlush` | [`packages/runtime-core/src/scheduler.ts:130`](../../../../vue/packages/runtime-core/src/scheduler.ts#L130) |
+| `export function queuePostFlushCb` | [`packages/runtime-core/src/scheduler.ts:136`](../../../../vue/packages/runtime-core/src/scheduler.ts#L136) |
+| `export function flushPreFlushCbs` | [`packages/runtime-core/src/scheduler.ts:158`](../../../../vue/packages/runtime-core/src/scheduler.ts#L158) |
+| `export function flushPostFlushCbs` | [`packages/runtime-core/src/scheduler.ts:196`](../../../../vue/packages/runtime-core/src/scheduler.ts#L196) |
+| `export function flushOnAppMount` | [`packages/runtime-core/src/scheduler.ts:264`](../../../../vue/packages/runtime-core/src/scheduler.ts#L264) |
+| `function flushJobs` | [`packages/runtime-core/src/scheduler.ts:283`](../../../../vue/packages/runtime-core/src/scheduler.ts#L283) |
+| `function checkRecursiveUpdates` | [`packages/runtime-core/src/scheduler.ts:339`](../../../../vue/packages/runtime-core/src/scheduler.ts#L339) |
 
 ---
 

@@ -53,7 +53,7 @@ started_at: 2026-12-07
 | 9 | 无 Dart VM 源码 | `engine/src/flutter/third_party/dart` **不存在** |
 | 10 | 无构建缓存 | `bin/cache` 不存在；无引擎 `out/` |
 | 11 | `engine/ohos` 是 **337 字节 bash 脚本**（曾误判为空目录，见 R3） | `ls -la engine/ohos` → `-rwxrwxr-x 337`；`cat` 见 `python3 .../ohos.py` |
-| 12 | 渲染后端三值 | `ohos_main.cpp:156-169` 的 `OHOSRenderingAPI` switch |
+| 12 | 渲染后端三值 | [`ohos_main.cpp:156-169`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L156-L169) 的 `OHOSRenderingAPI` switch |
 | 13 | Surface 四实现 | `ohos_surface_{gl_skia,gl_impeller,vulkan_impeller,software}.cpp` |
 | 14 | system channels 19 个 | `ls .../systemchannels/ \| wc -l` = 19 |
 | 15 | 鸿蒙特有通道 3 个 | `SplitViewConfigSystemChannel`、`SensitiveContentChannel`、`StatusBarClickChannel` |
@@ -119,7 +119,7 @@ exit=1
 | 4 | 根目录无 `version` 文件 | ✅ 成立（见 R5） | 已改 2 处 |
 
 **重要新增事实（写进 INDEX）**：`is_ohos` 的 GN 定义在
-`engine/src/build/config/BUILDCONFIG.gn:281`（`current_os == "ohos"` 分支从 `:274` 起），
+[`engine/src/build/config/BUILDCONFIG.gn:281`](../../../flutter_ohos/engine/src/build/config/BUILDCONFIG.gn#L281)（`current_os == "ohos"` 分支从 `:274` 起），
 **不在** `engine/src/flutter/build/` 下 —— 这是「engine/src 与 engine/src/flutter 两棵 build 树」的关键区分。
 | flow-engine-init | 04-engine-init.md | **71** ✅ | **6 对** | 6 | 9 | 无 | **通过** |
 
@@ -134,23 +134,23 @@ exit=1
 **总控已独立复核的 3 条硬结论（逐条跑命令验证，不是照抄）**
 
 1. **`--enable-software-rendering` 在真机上不生效 —— 成立，是真实缺陷。**
-   复核 `ohos_main.cpp:150-161`：`if (settings.enable_software_rendering)` 块在 `:150` 写 `kSoftware`，
+   复核 [`ohos_main.cpp:150-161`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L150-L161)：`if (settings.enable_software_rendering)` 块在 `:150` 写 `kSoftware`，
    但它**不是 else-if**，紧随其后的 `:156 if (enable_impeller) ... else ...` 在 `:157`/`:159`
    **无条件覆盖**了该值。→ 走到 `:161` 的 switch 时 `kSoftware` 已不可达（单测除外）。
    这是一个**上游没有、鸿蒙独有的逻辑错误**（Android 侧是 if/else-if 链）。
 
 2. **`FML_CHECK` 在 OHOS 上不 abort —— 成立。**
-   复核 `fml/logging.cc:284-290`：`#ifdef FML_OS_OHOS` 分支只有 `HILOG_ERROR("FML KILL PROCESS")`，
-   `#else` 才 `abort()`；`fml/logging.h:71` 的声明是普通 `void KillProcess()`（非 `[[noreturn]]`）。
-   → 所以 `ohos_main.cpp:151` 那条互斥断言在本平台是**日志级**，不崩。
+   复核 [`fml/logging.cc:284-290`](../../../flutter_ohos/engine/src/flutter/fml/logging.cc#L284-L290)：`#ifdef FML_OS_OHOS` 分支只有 `HILOG_ERROR("FML KILL PROCESS")`，
+   `#else` 才 `abort()`；[`fml/logging.h:71`](../../../flutter_ohos/engine/src/flutter/fml/logging.h#L71) 的声明是普通 `void KillProcess()`（非 `[[noreturn]]`）。
+   → 所以 [`ohos_main.cpp:151`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L151) 那条互斥断言在本平台是**日志级**，不崩。
    **排障含义重大**：遇到后端异常时要搜 hilog，不能指望崩溃栈。
 
 3. **OHOS 默认合并 UI/Platform 线程 —— 成立。**
-   `merged_platform_ui_thread` 默认 `kEnabled`（`settings.h:388`），故 `thread_host_->ui_thread` 为 null，
+   `merged_platform_ui_thread` 默认 `kEnabled`（[`settings.h:388`](../../../flutter_ohos/engine/src/flutter/common/settings.h#L388)），故 `thread_host_->ui_thread` 为 null，
    ui_runner == platform_runner。这解释了为什么 `nativeSpawn` 里多处直接跑在 platform 线程。
 
 **FLOW-04 移交 FLOW-09 的线索（已登记到 FLOW-09 提示词）**：
-`OHOSShellHolder` 的第二个构造函数（`ohos_shell_holder.cpp:296`，派生引擎用）
+`OHOSShellHolder` 的第二个构造函数（[`ohos_shell_holder.cpp:296`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L296)，派生引擎用）
 **未调用** `napi_facade_->SetPlatformTaskRunner(...)`（全树仅 `:258` 一处调用）。
 派生引擎的平台消息回传走哪条 runner 需 FLOW-09 复核。
 | flow-a11y-test | 10-accessibility-and-ci.md | **91** ✅ | **7 对** | 7 | 12 | 见下 | **通过** |
@@ -168,17 +168,17 @@ exit=1
 
 1. **「语义树 C++ 直连 ArkUI、不过 ArkTS」成立**。复核证据：
    `grep -n "script:" .ci_ohos.yaml | grep -c ...` 之外，核心是
-   `OH_NativeXComponent_GetNativeAccessibilityProvider` 在 `ohos_xcomponent_adapter.cpp:582` 取 provider
+   `OH_NativeXComponent_GetNativeAccessibilityProvider` 在 [`ohos_xcomponent_adapter.cpp:582`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L582) 取 provider
    并注册 C 回调 —— 全程无 ArkTS 参与。
 2. **`ci/test.sh` / `compile.sh` / `prepare.sh` 在本仓库 CI 中是死链，成立**。
    复核：`.ci_ohos.yaml` 的 **55 处 `script:` 全部指向 `ci/scripts/*.sh` 或
    `engine/src/flutter/ci/*.sh`**，`grep -n "ci/test.sh\|ci/compile.sh\|ci/prepare.sh" .ci_ohos.yaml`
-   **返回 NONE**。这三个脚本唯一的出现是 `dev/bots/analyze.dart:2767` 的**可执行位白名单**。
+   **返回 NONE**。这三个脚本唯一的出现是 [`dev/bots/analyze.dart:2767`](../../../flutter_ohos/dev/bots/analyze.dart#L2767) 的**可执行位白名单**。
    → 结论：它们是外部厂商 CI 的 `preCompile/compileCMD/testCMD` 兼容壳，本仓库内无人调用。
    这是**规划期完全没预见到的重要事实**，已确认写入文档。
 3. **`25284` 行口径已对上**：35 个 `*_unittests.cpp` = 25083 行，
    加 `testing/ohos_unittests_entry.cc`(201) = 25284 ✅（与总控 §二 第 5 条一致）。
-4. **`platform_view_ohos.cpp:204` drain 行偏移**：实测 drain 循环在 **202-209**，
+4. **[`platform_view_ohos.cpp:204`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L204) drain 行偏移**：实测 drain 循环在 **202-209**，
    契约写「第 204 行附近」，属可接受近似，但已在文档中按实测 202-209 写。
 
 **FLOW-10 提出的契约不符（总控裁决）**
@@ -190,7 +190,7 @@ exit=1
 | 3 | 契约称 drain「第 204 行附近」，实测 202-209 | **接受**，同上 |
 
 **FLOW-10 证伪的通识（要写进 INDEX）**：
-`platform_view_ohos_unittests.cpp:2064` 的用例名 `UpdateSemanticsDrainsQueueWhenProviderSet`
+[`platform_view_ohos_unittests.cpp:2064`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos_unittests.cpp#L2064) 的用例名 `UpdateSemanticsDrainsQueueWhenProviderSet`
 与断言不符（末尾无断言）。→ **「从测试名反推行为」这条方法在本仓库并非普适**，
 `ohos_semantics_node_unittests.cpp`（166 个 TEST_F，自造 ArkUI setter 桩截获入参）才是可信契约源。
 这条要写进 INDEX §阅读须知，提醒后续读者别被测试名误导。
@@ -281,7 +281,7 @@ exit=1
    `SetDisplayWindow` 的同 handle 分支与离屏 `OH_NativeImage`。
 
 3. **`CreateSurface` 无判空 → 故障形态是 SIGSEGV 而非断言 —— 成立，是真缺陷。**
-   复核 `platform_view_ohos.cpp:122-135`：
+   复核 [`platform_view_ohos.cpp:122-135`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L122-L135)：
    `:122 ohos_surface_ = surface_factory_->CreateSurface();`
    `:129 task_runners_.GetRasterTaskRunner()->PostDelayedTask([surface = ohos_surface_]() { surface->PrepareGpuSurface(); }, ...)` —— **未判空就捕获进 lambda**；
    唯一防线 `:133 FML_CHECK(ohos_surface_ && ...)` 在 OHOS **不 abort**（R2 已证）。
@@ -293,8 +293,8 @@ exit=1
    → Vulkan 缺 `VK_OHOS_surface` 时可能**黑屏且静默**。
 
 5. **快照仅 GL 路径可用 —— 成立。**
-   复核 `surface/ohos_surface.cpp:23-25`：基类 `CreateSnapshotSurface()` 恒 `return nullptr;`，
-   Vulkan/Software 未覆写；而 `shell.cc:831` 无条件注入 producer。
+   复核 [`surface/ohos_surface.cpp:23-25`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/surface/ohos_surface.cpp#L23-L25)：基类 `CreateSnapshotSurface()` 恒 `return nullptr;`，
+   Vulkan/Software 未覆写；而 [`shell.cc:831`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L831) 无条件注入 producer。
 | flow-vsync | 07-vsync-and-frame.md | **163** ✅ | 5 对（+cpp↔dart 3 对） | 6 | 15 | 1 处（见下） | **通过** |
 
 **FLOW-07 核对结果（锚点最多的单篇）**
@@ -320,14 +320,14 @@ exit=1
 **总控已独立复核的 3 条实质发现**
 
 1. **`firstCall` 与合并线程交互 —— 推导成立。**
-   合并后 `ui_runner == platform_runner`（`ohos_shell_holder.cpp:225`），mask 不含 kUi，
+   合并后 `ui_runner == platform_runner`（[`ohos_shell_holder.cpp:225`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L225)），mask 不含 kUi，
    `ThreadHost` 不建 ui 线程 → `host_config.ui_config` 的 `kDisplay→QOS_USER_INTERACTIVE` **无线程可施**。
    → `OnVsyncFromOHOS:127-132` 的 `firstCall` 是合并配置下平台线程**唯一一次** QoS 提升。
    **这是「省一条线程」的隐性代价**，值得写进 INDEX。
 
 2. **`SetDvsyncSwitch` 末端未接线 —— 成立，我已复核。**
    `grep -rn "SetDvsyncSwitch"` 非单测只有：`.h:41` 声明、`.cpp:183` 定义、`:195/:204` 内部日志。
-   **零调用者**。而 `napi/platform_view_ohos_napi.cpp:2980-2991` 的 `nativeSetDVsyncSwitch`
+   **零调用者**。而 [`napi/platform_view_ohos_napi.cpp:2980-2991`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2980-L2991) 的 `nativeSetDVsyncSwitch`
    取到 waiter 后**只 `LOGD("EnableDVsync"/"DisableDVsync")`**，从未调用它。
    → 「两端就绪、中间断一节」的典型。DVsync（动态 vsync 降频）配置在鸿蒙上**实际不生效**。
 
@@ -336,7 +336,7 @@ exit=1
    （同 key 不覆盖）→ 多引擎时第二个 handle 进不了表，任一引擎析构会删共享条目。
 
 **FLOW-07 自我更正一处（值得记录）**：FLOW-06 留给它的 `-2ms` 判断，
-它最初判为「与 vsync period 无关」，后据 `ohos_surface_gl_skia.cpp:258-260` 注释
+它最初判为「与 vsync period 无关」，后据 [`ohos_surface_gl_skia.cpp:258-260`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_surface_gl_skia.cpp#L258-L260) 注释
 （「vsync may get a perid of 7.1 ms when 120hz」）**自行推翻**，改为「与 vsync period 直接相关」。
 **这是本项目中子 Agent 主动纠错的第一个案例**，方法（读源码注释而非凭推理）值得肯定。
 
@@ -359,7 +359,7 @@ exit=1
 | # | 我写的 | 实测 | 复核 |
 | --- | --- | --- | --- |
 | 1 | `hdc_server.dart` 常量在 `:12-13` | 在 **`:11-12`** | ✅ `sed -n '9,16p'` 确认 |
-| 2 | 类名 `OhosDeviceDiscovery` | 实为 **`OhosDevices extends PollingDeviceDiscovery`**（`ohos_device_discovery.dart:18`） | ✅ 确认。**我用了文件名臆造类名** |
+| 2 | 类名 `OhosDeviceDiscovery` | 实为 **`OhosDevices extends PollingDeviceDiscovery`**（[`ohos_device_discovery.dart:18`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device_discovery.dart#L18)） | ✅ 确认。**我用了文件名臆造类名** |
 | 3 | 安装 cmd 列表 `:123-129`，`bm` 在 `:127` | 列表 `:122-129`，`bm` 在 `:127` | ✅ 确认 |
 
 > 第 2 条是典型错误：**由文件名反推类名**。`ohos_device_discovery.dart` 里没有
@@ -368,7 +368,7 @@ exit=1
 **总控已独立复核的 2 条高价值缺陷**
 
 1. **`takeScreenshot` 的 `file recv` 是笔误 → 截图功能实际不可用 —— 成立。**
-   复核 `ohos_device.dart:88-92`：
+   复核 [`ohos_device.dart:88-92`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L88-L92)：
    ```
    await _processUtils.run(
      hdcCommandForDevice(<String>['file recv', remotePath, outputFile.path]),  // ← 'file recv' 一个元素
@@ -401,7 +401,7 @@ exit=1
 
 | # | 我写的 | 实测 | 复核 |
 | --- | --- | --- | --- |
-| 1 | `getScaledTouchEventCoordinates` | **该函数不存在**（全树 grep 零命中）。真实是三个：`GetScreenToLayoutScale`（`.cpp:54` 匿名命名空间）、`PlatformViewOHOS::GetScreenToPlatformViewLayoutScale`（`platform_view_ohos.cpp:359`，= system_density/flutter_dpr）、`ScaleTouchEventCoordinates`（`.cpp:69` 静态） | ✅ 确认。**我凭空写了一个函数名** |
+| 1 | `getScaledTouchEventCoordinates` | **该函数不存在**（全树 grep 零命中）。真实是三个：`GetScreenToLayoutScale`（`.cpp:54` 匿名命名空间）、`PlatformViewOHOS::GetScreenToPlatformViewLayoutScale`（[`platform_view_ohos.cpp:359`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L359)，= system_density/flutter_dpr）、`ScaleTouchEventCoordinates`（`.cpp:69` 静态） | ✅ 确认。**我凭空写了一个函数名** |
 | 2 | XComponent 回调「三条链」 | **五条**：另加 `DispatchHoverEventCB`→`OnDispatchMouseLeaveEvent`（`:284`→`:296`）、`OnMouseWheel`→`OnDispatchMouseWheelEvent`（`:144`→`:833`，API<15 滚轮降级） | ✅ 确认（`:252/:262/:274/:284` + `:144`） |
 | 3 | 「NAPI 回调投递到 platform task runner」 | **并非投递**：napi 环境绑 ArkTS 主线程（`napi:632` 的 `napi_get_uv_event_loop`），`HandleTouchEvent` **同步跑完**；后续 `RunTask(kUI)` 因线程合并而**同线程立即执行** | ✅ 逻辑成立 |
 
@@ -410,10 +410,10 @@ exit=1
 
 **总控认定最有价值的 3 条发现**
 
-1. **「合并线程」的连锁后果比预期更深**：`settings.h:388` 默认 kEnabled →
-   `ohos_shell_holder.cpp:225` `ui_runner = platform_runner`，`:161` 的 ThreadHost mask 无 kUi（物理无 UI 线程）。
-   故 `shell.cc:1172` 的 `PostTask(GetUITaskRunner())` 是**同线程自我投递**；
-   `shell.cc:1170` 的 DCHECK 因 `FML_CHECK` 不 abort 而**形同虚设**。
+1. **「合并线程」的连锁后果比预期更深**：[`settings.h:388`](../../../flutter_ohos/engine/src/flutter/common/settings.h#L388) 默认 kEnabled →
+   [`ohos_shell_holder.cpp:225`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L225) `ui_runner = platform_runner`，`:161` 的 ThreadHost mask 无 kUi（物理无 UI 线程）。
+   故 [`shell.cc:1172`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L1172) 的 `PostTask(GetUITaskRunner())` 是**同线程自我投递**；
+   [`shell.cc:1170`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L1170) 的 DCHECK 因 `FML_CHECK` 不 abort 而**形同虚设**。
    → 这是「省一条线程」付出的**隐蔽代价**，三个流程（04/07/08）交叉印证。
 
 2. **OHOS 从不发 `kRemove`**（全树无写入点）→ `PointerDataPacketConverter` 的 `states_[device]` 永不清除，
@@ -468,7 +468,7 @@ exit=1
 
 | 轮次 | 触发 | 修订内容 | 影响文档 |
 | --- | --- | --- | --- |
-| R1 | S3 派出前，总控复核 FLOW-10/FLOW-02 前提时发现两处事实错误 | ① **`ci/ohos/` 目录不存在** —— 实际是 `ci/` 根下 4 个脚本 + `ci/scripts/` 顶层 37 个脚本（递归 66）。已修正 plan 三份文档中全部 10 处引用。② **FLOW-02 的 builder 判定条件补全**：原文只说「找到另一套实现在哪」，实测为 `OhosHvigorBuilder @ hvigor.dart:366`，判定链 `hvigor_utils.dart:211-220`（看 `hvigorfile.ts`/`include_flutter.ts` 是否含 `flutter-hvigor-plugin`），分派点 `:403/:479/:572`。 | 00 / 01 / 02 |
+| R1 | S3 派出前，总控复核 FLOW-10/FLOW-02 前提时发现两处事实错误 | ① **`ci/ohos/` 目录不存在** —— 实际是 `ci/` 根下 4 个脚本 + `ci/scripts/` 顶层 37 个脚本（递归 66）。已修正 plan 三份文档中全部 10 处引用。② **FLOW-02 的 builder 判定条件补全**：原文只说「找到另一套实现在哪」，实测为 [`OhosHvigorBuilder @ hvigor.dart:366`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L366)，判定链 [`hvigor_utils.dart:211-220`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor_utils.dart#L211-L220)（看 `hvigorfile.ts`/`include_flutter.ts` 是否含 `flutter-hvigor-plugin`），分派点 `:403/:479/:572`。 | 00 / 01 / 02 |
 
 ### R1 详细取证
 
@@ -491,14 +491,14 @@ ci/resources/  cipd_manifest.txt / cipd_manifest.versions / .gclient / pubspec_o
 
 | 证据 | 位置 |
 | --- | --- |
-| `abstract class OhosBuilder` | `ohos_builder.dart:32` |
-| `class OhosDartBuilder implements OhosBuilder`（旧版，无插件） | `ohos_builder.dart:66` |
-| `class OhosHvigorBuilder implements OhosBuilder`（鸿蒙化插件，直接依赖源码） | `hvigor.dart:366` |
-| `OhosHvigorBuilder` 持有 `final OhosDartBuilder _ohosDartBuilder` | `hvigor.dart:388` |
-| `bool useHvigorTsBuilder(p)`：`isModule ? include_flutter.ts : hvigorfile.ts`，内容含 `flutter-hvigor-plugin` | `hvigor_utils.dart:211` |
-| `bool useHvigorDartBuilder(p) => !useHvigorTsBuilder(p)` | `hvigor_utils.dart:218` |
-| 三个分派点 | `hvigor.dart:403` / `:479` / `:572` |
-| 两处调用者：命令入口 / run 自动构建 | `commands/build_hap.dart:86` / `ohos_device.dart:262` |
+| `abstract class OhosBuilder` | [`ohos_builder.dart:32`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L32) |
+| `class OhosDartBuilder implements OhosBuilder`（旧版，无插件） | [`ohos_builder.dart:66`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L66) |
+| `class OhosHvigorBuilder implements OhosBuilder`（鸿蒙化插件，直接依赖源码） | [`hvigor.dart:366`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L366) |
+| `OhosHvigorBuilder` 持有 `final OhosDartBuilder _ohosDartBuilder` | [`hvigor.dart:388`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L388) |
+| `bool useHvigorTsBuilder(p)`：`isModule ? include_flutter.ts : hvigorfile.ts`，内容含 `flutter-hvigor-plugin` | [`hvigor_utils.dart:211`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor_utils.dart#L211) |
+| `bool useHvigorDartBuilder(p) => !useHvigorTsBuilder(p)` | [`hvigor_utils.dart:218`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor_utils.dart#L218) |
+| 三个分派点 | [`hvigor.dart:403`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L403) / `:479` / `:572` |
+| 两处调用者：命令入口 / run 自动构建 | [`commands/build_hap.dart:86`](../../../flutter_ohos/packages/flutter_tools/lib/src/commands/build_hap.dart#L86) / [`ohos_device.dart:262`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L262) |
 
 **修订 ③ 渲染后端「四套实现」的口径修正（R2）**
 
@@ -506,8 +506,8 @@ ci/resources/  cipd_manifest.txt / cipd_manifest.versions / .gclient / pubspec_o
 
 | 事实 | 位置 |
 | --- | --- |
-| surface 工厂：kSoftware/kOpenGLES/kImpellerVulkan 三分支 + default `FML_DCHECK(false)` | `platform_view_ohos.cpp:51` |
-| context 工厂：同样三分支 | `platform_view_ohos.cpp:73`（switch `:77`） |
+| surface 工厂：kSoftware/kOpenGLES/kImpellerVulkan 三分支 + default `FML_DCHECK(false)` | [`platform_view_ohos.cpp:51`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L51) |
+| context 工厂：同样三分支 | [`platform_view_ohos.cpp:73`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L73)（switch `:77`） |
 | `ohos_surface_gl_impeller.*` / `ohos_context_gl_impeller.*` 四文件存在 | 目录可见 |
 | 但**非单测代码 grep `OHOSSurfaceGLImpeller|OHOSContextGLImpeller` 0 命中** | 实测 |
 
@@ -611,7 +611,7 @@ $ git describe --tags  → 3.35.7+ohos-1.0.7-13-gcf811c87cd6
 | # | 错误 | 病根 |
 | --- | --- | --- |
 | R1 | `ci/ohos/` 目录不存在（实为 `ci/` + `ci/scripts/`） | 从 yaml 里的命令字符串反推目录结构 |
-| R2 | builder 判据缺失（补全 `hvigor_utils.dart:211-220`） | 只写「找到它」不写判据 |
+| R2 | builder 判据缺失（补全 [`hvigor_utils.dart:211-220`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor_utils.dart#L211-L220)） | 只写「找到它」不写判据 |
 | R3 | `engine/ohos` 误判为空目录（实为 bash 脚本） | 用 `find` 输出行数反推目录类型 |
 | R4 | 两个数字错（27328 归属、`46` 凭空取整） | 未实测 / 取整凑数 |
 | R5 | 根 `version` 文件不存在 | 多命令串联，把 A 的输出记到 B 名下 |
@@ -635,7 +635,7 @@ $ git describe --tags  → 3.35.7+ohos-1.0.7-13-gcf811c87cd6
 `engine/src/build/`（Chromium 风格 build 配置）与 `engine/src/flutter/build/`（Flutter 自己的规则）。
 鸿蒙的 GN 开关在前者。
 
-**关键锚点**：`is_ohos` 由 `engine/src/build/config/BUILDCONFIG.gn:281` 定义
+**关键锚点**：`is_ohos` 由 [`engine/src/build/config/BUILDCONFIG.gn:281`](../../../flutter_ohos/engine/src/build/config/BUILDCONFIG.gn#L281) 定义
 （`current_os == "ohos"` 分支起于 `:274`）。
 
 ---
@@ -673,16 +673,16 @@ $ git describe --tags  → 3.35.7+ohos-1.0.7-13-gcf811c87cd6
 
 1. **`build_env.dart` 是死代码**：`grep -rn "build_env" packages/flutter_tools/lib --include=*.dart`
    **零命中**（只有定义文件本身）。13 行的文件，全仓无人引用。
-2. **`flutter build hsp` 必然崩溃**：`buildHsp` 已注册进 `commands/build.dart:73` 的子命令表，
-   但两套 builder 的实现都是 `throw UnimplementedError()`（`hvigor.dart:563` / `ohos_builder.dart:485`）。
+2. **`flutter build hsp` 必然崩溃**：`buildHsp` 已注册进 [`commands/build.dart:73`](../../../flutter_ohos/packages/flutter_tools/lib/src/commands/build.dart#L73) 的子命令表，
+   但两套 builder 的实现都是 `throw UnimplementedError()`（[`hvigor.dart:563`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L563) / [`ohos_builder.dart:485`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L485)）。
    → 这是个**用户可触达的未捕获异常**，建议上游加判据或移除子命令注册。
-3. **`initSdkVersionMap` 有两个同名不同义实现**：`ohos_sdk.dart:181`（`OhosSdk`，按目录名解析）
+3. **`initSdkVersionMap` 有两个同名不同义实现**：[`ohos_sdk.dart:181`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_sdk.dart#L181)（`OhosSdk`，按目录名解析）
    与 `:346`（`HmosSdk`，按 `sdk-pkg.json` 的 `apiVersion` 解析），
    两者**共用同一张全局 `sdkVersionMap`** —— 这是本模块最容易读错的地方。
 
 **FLOW-02 的核心结构结论（总控采纳）**：
-两套 builder 是**组合委托**而非继承：`context_runner.dart:124` 只注册 `OhosHvigorBuilder`，
-它内部持有 `OhosDartBuilder` 字段（`hvigor.dart:388`）。判据 `hvigor_utils.dart:218`
+两套 builder 是**组合委托**而非继承：[`context_runner.dart:124`](../../../flutter_ohos/packages/flutter_tools/lib/src/context_runner.dart#L124) 只注册 `OhosHvigorBuilder`，
+它内部持有 `OhosDartBuilder` 字段（[`hvigor.dart:388`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L388)）。判据 [`hvigor_utils.dart:218`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor_utils.dart#L218)
 （`!useHvigorTsBuilder`），`:211` 只看「工程级 `hvigorfile.ts`（module 取 `include_flutter.ts`）
 存在且 `contains('flutter-hvigor-plugin')`」。
 **控制权方向相反**：Dart 路线是工具自己跑 `flutter assemble`；TS 路线是 hvigor 插件
@@ -700,9 +700,9 @@ $ git describe --tags  → 3.35.7+ohos-1.0.7-13-gcf811c87cd6
 
 | 函数 | 位置 | 作用域 |
 | --- | --- | --- |
-| `GetScreenToLayoutScale(int64_t shellHolderID)` | `ohos_touch_processor.cpp:54` | 匿名命名空间（文件内） |
-| `PlatformViewOHOS::GetScreenToPlatformViewLayoutScale()` | `platform_view_ohos.cpp:359` | 成员函数，= `system_density / flutter_dpr` |
-| `OhosTouchProcessor::ScaleTouchEventCoordinates(...)` | `ohos_touch_processor.cpp:69` | 静态成员（为单测拆出） |
+| `GetScreenToLayoutScale(int64_t shellHolderID)` | [`ohos_touch_processor.cpp:54`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp#L54) | 匿名命名空间（文件内） |
+| `PlatformViewOHOS::GetScreenToPlatformViewLayoutScale()` | [`platform_view_ohos.cpp:359`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L359) | 成员函数，= `system_density / flutter_dpr` |
+| `OhosTouchProcessor::ScaleTouchEventCoordinates(...)` | [`ohos_touch_processor.cpp:69`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp#L69) | 静态成员（为单测拆出） |
 
 **为什么这比 R1~R8 更严重**：
 
@@ -747,8 +747,8 @@ R9 暴露的盲区：路径校验通过 ≠ 符号存在。已新增第 4 项检
 | --- | --- | --- | --- |
 | 1 | `SendableMethodChannel` | **不存在**。`plugin/common/` 下 28 个文件，只有 11 个 `Sendable*`，全是 Codec/Handler 类，无 Channel | `02` / `INDEX` |
 | 2 | `OhosContextVulkanImpeller` / `OhosSurfaceVulkanImpeller` / `OhosSurfaceGLImpeller` / `OhosContextGLImpeller` | 真实是 **`OHOS...` 全大写前缀**：`OHOSContextVulkanImpeller`、`OHOSSurfaceVulkanImpeller`、`OHOSSurfaceGLImpeller`、`OHOSContextGLImpeller`。**但 `OhosContextGLSkia` / `OhosSurfaceGLSkia` 确实是 `Ohos` 小写** —— 同一目录下大小写风格不统一 | `01` / `02` / `03` |
-| 3 | `g_fluent_main` | 拼写错误，真实 `g_flutter_main`（`ohos_main.cpp:68`） | `01` |
-| 4 | `OhosSemanticsNode` / `OhosSemanticsTree` | 真实是 `SemanticsNodeExtend`（`struct`，继承 `flutter::SemanticsNode`，`ohos_semantics_node.h:41`）与 `SemanticsTree`（`ohos_semantics_tree.h:17`）。**没有 `Ohos` 前缀** | `01` / `02` |
+| 3 | `g_fluent_main` | 拼写错误，真实 `g_flutter_main`（[`ohos_main.cpp:68`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L68)） | `01` |
+| 4 | `OhosSemanticsNode` / `OhosSemanticsTree` | 真实是 `SemanticsNodeExtend`（`struct`，继承 `flutter::SemanticsNode`，[`ohos_semantics_node.h:41`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_node.h#L41)）与 `SemanticsTree`（[`ohos_semantics_tree.h:17`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_tree.h#L17)）。**没有 `Ohos` 前缀** | `01` / `02` |
 | 5 | `OhosDeviceDiscovery`（第二次出现） | `OhosDevices`（FLOW-03 已指出过一次，我在另一处又写了） | `01` / `02` |
 
 **关键教训：大小写混用是本仓库的真实陷阱。**

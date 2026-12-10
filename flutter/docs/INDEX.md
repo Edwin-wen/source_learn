@@ -22,18 +22,18 @@ source_rev: b83ab5fcd42
 
 | ID | 流程 | 文档 | 行数 | 锚点 | 进入锚点 | 退出锚点 |
 | --- | --- | --- | ---: | ---: | --- | --- |
-| FLOW-01 | 工具链命令生命周期 | [01-tool-lifecycle.md](./01-tool-lifecycle.md) | 569 | 117 | `main` `packages/flutter_tools/lib/executable.dart:67` | `FlutterCommandRunner.run` `packages/flutter_tools/lib/src/runner/flutter_command_runner.dart:397` |
-| FLOW-02 | 项目创建与构建产物 | [02-build-pipeline.md](./02-build-pipeline.md) | 1171 | 233 | `CreateCommand.runCommand` `packages/flutter_tools/lib/src/commands/create.dart:321` | `AOTSnapshotter.build` `packages/flutter_tools/lib/src/base/build.dart:115` |
-| FLOW-03 | 编译、热重载与 Attach | [03-compile-hotreload.md](./03-compile-hotreload.md) | 550 | 112 | `HotRunner._reloadSources` `packages/flutter_tools/lib/src/run_hot.dart:958` | `RendererBinding.drawFrame` `packages/flutter/lib/src/rendering/binding.dart:701` |
-| FLOW-04 | 引擎启动与初始化 | [04-engine-init.md](./04-engine-init.md) | 882 | 157 | `FlutterJNI.nativeInit` `engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterJNI.java:194` | `void runApp` `packages/flutter/lib/src/widgets/binding.dart:1946` |
-| **FLOW-05** | **一帧的完整生命周期** | [05-frame-lifecycle.md](./05-frame-lifecycle.md) | 1166 | 264 | `SchedulerBinding.scheduleFrame` `packages/flutter/lib/src/scheduler/binding.dart:949` | `SurfaceFrame::Submit` `engine/src/flutter/flow/surface_frame.cc:63` |
-| FLOW-06 | 渲染管线：Widget→GPU | [06-render-pipeline.md](./06-render-pipeline.md) | 974 | 171 | `RenderView` `packages/flutter/lib/src/rendering/view.dart:134` | `CompositorContext::ScopedFrame::PaintLayerTreeSkia` `engine/src/flutter/flow/compositor_context.cc:157` |
-| FLOW-07 | 输入、手势与语义 | [07-input-and-semantics.md](./07-input-and-semantics.md) | 765 | 149 | `PlatformDispatcher.onPointerDataPacket` `engine/src/flutter/lib/ui/platform_dispatcher.dart:465` | `SemanticsOwner.sendSemanticsUpdate` `packages/flutter/lib/src/semantics/semantics.dart:5105` |
-| FLOW-08 | Widget/Element 树与状态 | [08-widget-element-tree.md](./08-widget-element-tree.md) | 867 | 185 | `void runApp` `packages/flutter/lib/src/widgets/binding.dart:1946` | `Element.updateChild` `packages/flutter/lib/src/widgets/framework.dart:4017` |
-| FLOW-09 | 文本排版与文字渲染 | [09-text-layout.md](./09-text-layout.md) | 642 | 148 | `RenderParagraph` `packages/flutter/lib/src/rendering/paragraph.dart:329` | `ParagraphBuilderSkia::Build` `engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc:82` |
-| FLOW-10 | Web 引擎 | [10-web-engine.md](./10-web-engine.md) | 474 | 166 | `FrameService` `engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart:21` | `EnginePlatformDispatcher` `engine/src/flutter/lib/web_ui/lib/src/engine/platform_dispatcher.dart:30` |
-| FLOW-11 | 平台通道与宿主嵌入 | [11-platform-embedding.md](./11-platform-embedding.md) | 518 | 122 | `MethodChannel` `packages/flutter/lib/src/services/platform_channel.dart:291` | `FlutterViewHandlePlatformMessage` `engine/src/flutter/shell/platform/android/platform_view_android_jni_impl.cc:1376` |
-| FLOW-12 | 测试体系与 CI 产物 | [12-test-and-ci.md](./12-test-and-ci.md) | 612 | 98 | `TestWidgetsFlutterBinding` `packages/flutter_test/lib/src/binding.dart:1157` | `_selectWeightedToolTests` `dev/bots/test.dart:247` |
+| FLOW-01 | 工具链命令生命周期 | [01-tool-lifecycle.md](./01-tool-lifecycle.md) | 569 | 117 | `main` [`packages/flutter_tools/lib/executable.dart:67`](../../../flutter/packages/flutter_tools/lib/executable.dart#L67) | `FlutterCommandRunner.run` [`packages/flutter_tools/lib/src/runner/flutter_command_runner.dart:397`](../../../flutter/packages/flutter_tools/lib/src/runner/flutter_command_runner.dart#L397) |
+| FLOW-02 | 项目创建与构建产物 | [02-build-pipeline.md](./02-build-pipeline.md) | 1171 | 233 | `CreateCommand.runCommand` [`packages/flutter_tools/lib/src/commands/create.dart:321`](../../../flutter/packages/flutter_tools/lib/src/commands/create.dart#L321) | `AOTSnapshotter.build` [`packages/flutter_tools/lib/src/base/build.dart:115`](../../../flutter/packages/flutter_tools/lib/src/base/build.dart#L115) |
+| FLOW-03 | 编译、热重载与 Attach | [03-compile-hotreload.md](./03-compile-hotreload.md) | 550 | 112 | `HotRunner._reloadSources` [`packages/flutter_tools/lib/src/run_hot.dart:958`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L958) | `RendererBinding.drawFrame` [`packages/flutter/lib/src/rendering/binding.dart:701`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L701) |
+| FLOW-04 | 引擎启动与初始化 | [04-engine-init.md](./04-engine-init.md) | 882 | 157 | `FlutterJNI.nativeInit` [`engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterJNI.java:194`](../../../flutter/engine/src/flutter/shell/platform/android/io/flutter/embedding/engine/FlutterJNI.java#L194) | `void runApp` [`packages/flutter/lib/src/widgets/binding.dart:1946`](../../../flutter/packages/flutter/lib/src/widgets/binding.dart#L1946) |
+| **FLOW-05** | **一帧的完整生命周期** | [05-frame-lifecycle.md](./05-frame-lifecycle.md) | 1166 | 264 | `SchedulerBinding.scheduleFrame` [`packages/flutter/lib/src/scheduler/binding.dart:949`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L949) | `SurfaceFrame::Submit` [`engine/src/flutter/flow/surface_frame.cc:63`](../../../flutter/engine/src/flutter/flow/surface_frame.cc#L63) |
+| FLOW-06 | 渲染管线：Widget→GPU | [06-render-pipeline.md](./06-render-pipeline.md) | 974 | 171 | `RenderView` [`packages/flutter/lib/src/rendering/view.dart:134`](../../../flutter/packages/flutter/lib/src/rendering/view.dart#L134) | `CompositorContext::ScopedFrame::PaintLayerTreeSkia` [`engine/src/flutter/flow/compositor_context.cc:157`](../../../flutter/engine/src/flutter/flow/compositor_context.cc#L157) |
+| FLOW-07 | 输入、手势与语义 | [07-input-and-semantics.md](./07-input-and-semantics.md) | 765 | 149 | `PlatformDispatcher.onPointerDataPacket` [`engine/src/flutter/lib/ui/platform_dispatcher.dart:465`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L465) | `SemanticsOwner.sendSemanticsUpdate` [`packages/flutter/lib/src/semantics/semantics.dart:5105`](../../../flutter/packages/flutter/lib/src/semantics/semantics.dart#L5105) |
+| FLOW-08 | Widget/Element 树与状态 | [08-widget-element-tree.md](./08-widget-element-tree.md) | 867 | 185 | `void runApp` [`packages/flutter/lib/src/widgets/binding.dart:1946`](../../../flutter/packages/flutter/lib/src/widgets/binding.dart#L1946) | `Element.updateChild` [`packages/flutter/lib/src/widgets/framework.dart:4017`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L4017) |
+| FLOW-09 | 文本排版与文字渲染 | [09-text-layout.md](./09-text-layout.md) | 642 | 148 | `RenderParagraph` [`packages/flutter/lib/src/rendering/paragraph.dart:329`](../../../flutter/packages/flutter/lib/src/rendering/paragraph.dart#L329) | `ParagraphBuilderSkia::Build` [`engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc:82`](../../../flutter/engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc#L82) |
+| FLOW-10 | Web 引擎 | [10-web-engine.md](./10-web-engine.md) | 474 | 166 | `FrameService` [`engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart:21`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart#L21) | `EnginePlatformDispatcher` [`engine/src/flutter/lib/web_ui/lib/src/engine/platform_dispatcher.dart:30`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/platform_dispatcher.dart#L30) |
+| FLOW-11 | 平台通道与宿主嵌入 | [11-platform-embedding.md](./11-platform-embedding.md) | 518 | 122 | `MethodChannel` [`packages/flutter/lib/src/services/platform_channel.dart:291`](../../../flutter/packages/flutter/lib/src/services/platform_channel.dart#L291) | `FlutterViewHandlePlatformMessage` [`engine/src/flutter/shell/platform/android/platform_view_android_jni_impl.cc:1376`](../../../flutter/engine/src/flutter/shell/platform/android/platform_view_android_jni_impl.cc#L1376) |
+| FLOW-12 | 测试体系与 CI 产物 | [12-test-and-ci.md](./12-test-and-ci.md) | 612 | 98 | `TestWidgetsFlutterBinding` [`packages/flutter_test/lib/src/binding.dart:1157`](../../../flutter/packages/flutter_test/lib/src/binding.dart#L1157) | `_selectWeightedToolTests` [`dev/bots/test.dart:247`](../../../flutter/dev/bots/test.dart#L247) |
 
 **未查实的显式登记**：`unverifiable` 合计 **86 条**，`open_questions` 合计 **88 条**（分布见 §五）。
 
@@ -249,14 +249,14 @@ FLOW-02（create → assemble → kernel → AOT → 平台产物）
 
 | # | 流行说法 | 实测结论 | 出处 |
 | --- | --- | --- | --- |
-| 1 | `dart:ui` 通过 `Dart_InitializeApiDL` 绑定 native | ❌ 该符号全树只在 Fuchsia `zircon_ffi/dart_dl.cc:10`。实际走 `Dart_SetFfiNativeResolver`（`lib/ui/dart_ui.cc:360`）+ `FFI_FUNCTION_LIST` 宏表 | FLOW-04 |
-| 2 | Dart VM 在 `Engine::Run` 里启动 | ❌ 在 `Shell::Create` 内 `shell.dart` → `shell.cc:211` 的 `DartVMRef::Create` 就已启动，**早于** `Engine::Run` | FLOW-04 |
-| 3 | 构建系统把 `Target` 依赖图交给 ninja 做拓扑排序 | ❌ `build_system/` 全目录 `ninja` 零命中。实际是 `_BuildInstance.invokeTarget`（`build_system.dart:1000`）用 `Future.wait` + `AsyncMemoizer` 做并发后序 DFS。ninja 只出现在桌面宿主的 CMake 路径 | FLOW-02 |
+| 1 | `dart:ui` 通过 `Dart_InitializeApiDL` 绑定 native | ❌ 该符号全树只在 Fuchsia [`zircon_ffi/dart_dl.cc:10`](../../../flutter/engine/src/flutter/shell/platform/fuchsia/dart_pkg/zircon_ffi/dart_dl.cc#L10)。实际走 `Dart_SetFfiNativeResolver`（[`lib/ui/dart_ui.cc:360`](../../../flutter/engine/src/flutter/lib/ui/dart_ui.cc#L360)）+ `FFI_FUNCTION_LIST` 宏表 | FLOW-04 |
+| 2 | Dart VM 在 `Engine::Run` 里启动 | ❌ 在 `Shell::Create` 内 `shell.dart` → [`shell.cc:211`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L211) 的 `DartVMRef::Create` 就已启动，**早于** `Engine::Run` | FLOW-04 |
+| 3 | 构建系统把 `Target` 依赖图交给 ninja 做拓扑排序 | ❌ `build_system/` 全目录 `ninja` 零命中。实际是 `_BuildInstance.invokeTarget`（[`build_system.dart:1000`](../../../flutter/packages/flutter_tools/lib/src/build_system/build_system.dart#L1000)）用 `Future.wait` + `AsyncMemoizer` 做并发后序 DFS。ninja 只出现在桌面宿主的 CMake 路径 | FLOW-02 |
 | 4 | 热重载的 `reloadSources` 由引擎 C++ 实现 | ❌ 引擎侧**从未存在**该实现（`git log -S` 在 93080 commits 上零命中）。它是 **Dart VM Service 标准 RPC**，实现在 Dart SDK（不在本树） | FLOW-03 |
-| 5 | `SchedulerBinding` 会按优先级排序 transientCallbacks | ❌ 全文无 `sort()`。`_transientCallbacks` 是 Map，遍历序 = **注册序**（`scheduler/binding.dart:565`/`:1264`）。只有 `flushCompositingBits` 按 depth 排序 | FLOW-05 |
-| 6 | `dart:ui` 里还有 `Window` 类 | ❌ 本树已无 `Window` 类，只剩 `FlutterView`(`window.dart:87`)、`SingletonFlutterWindow`(:436)、`window` 单例(:1131) | FLOW-05/06 |
-| 7 | Flutter 自己做文本 shaping | ❌ 不做。`txt/src/txt/` 只是接口层（`paragraph_builder.cc` 全文 27 行），实现在 `txt/src/skia/`；「不可见边界」精确画在 `paragraph_skia.cc:297` 的 `paragraph_->layout(width)` | FLOW-09 |
-| 8 | Web 有 CanvasKit / skwasm / HTML 三种渲染后端 | ❌ HTML 后端已删除（提交 `6b5b468a601`）。本树 `configuration.dart` 无 `Renderer` 枚举，只有 `flutterWebUseSkwasm:194`、`useSkia:201` 两个环境变量开关；`enum Renderer` 只在测试工具 `engine/src/flutter/lib/web_ui/dev/felt_config.dart:11` | FLOW-10 |
+| 5 | `SchedulerBinding` 会按优先级排序 transientCallbacks | ❌ 全文无 `sort()`。`_transientCallbacks` 是 Map，遍历序 = **注册序**（[`scheduler/binding.dart:565`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L565)/`:1264`）。只有 `flushCompositingBits` 按 depth 排序 | FLOW-05 |
+| 6 | `dart:ui` 里还有 `Window` 类 | ❌ 本树已无 `Window` 类，只剩 `FlutterView`([`window.dart:87`](../../../flutter/engine/src/flutter/lib/ui/window.dart#L87))、`SingletonFlutterWindow`(:436)、`window` 单例(:1131) | FLOW-05/06 |
+| 7 | Flutter 自己做文本 shaping | ❌ 不做。`txt/src/txt/` 只是接口层（`paragraph_builder.cc` 全文 27 行），实现在 `txt/src/skia/`；「不可见边界」精确画在 [`paragraph_skia.cc:297`](../../../flutter/engine/src/flutter/txt/src/skia/paragraph_skia.cc#L297) 的 `paragraph_->layout(width)` | FLOW-09 |
+| 8 | Web 有 CanvasKit / skwasm / HTML 三种渲染后端 | ❌ HTML 后端已删除（提交 `6b5b468a601`）。本树 `configuration.dart` 无 `Renderer` 枚举，只有 `flutterWebUseSkwasm:194`、`useSkia:201` 两个环境变量开关；`enum Renderer` 只在测试工具 [`engine/src/flutter/lib/web_ui/dev/felt_config.dart:11`](../../../flutter/engine/src/flutter/lib/web_ui/dev/felt_config.dart#L11) | FLOW-10 |
 
 ---
 
@@ -274,11 +274,11 @@ FLOW-02（create → assemble → kernel → AOT → 平台产物）
 | `engine/src/flutter/impeller` | 906 文件 / 17.9 万行 |
 | 引擎版本机制 | **`bin/internal/engine.version` 在本树不存在**；改由 `content_aware_hash.sh` 对 (DEPS + engine/ + release-candidate-branch.version) 现算对象哈希 |
 | `last_engine_commit.sh` | **在本树已坏**（缺 `release-candidate-branch.version`，实测 exit 1） |
-| 增量编译产物 | `main.dart.incremental.dill`（**不是** `app.dill.incremental.dill`），`resident_runner.dart:1129` |
-| Web 请求首帧 | **不用 rAF**，用 `Timer.run`（`frame_service.dart:150`/`:166`）；稳态帧才用 `requestAnimationFrame`(:97) |
-| Web 刷新率 | `EngineFlutterDisplay.refreshRate` 硬编码 60（`display.dart:19`，带 TODO） |
+| 增量编译产物 | `main.dart.incremental.dill`（**不是** `app.dill.incremental.dill`），[`resident_runner.dart:1129`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1129) |
+| Web 请求首帧 | **不用 rAF**，用 `Timer.run`（[`frame_service.dart:150`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/frame_service.dart#L150)/`:166`）；稳态帧才用 `requestAnimationFrame`(:97) |
+| Web 刷新率 | `EngineFlutterDisplay.refreshRate` 硬编码 60（[`display.dart:19`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/display.dart#L19)，带 TODO） |
 | Impeller 分派粒度 | **整棵树**（`RenderToTarget` 里 Dispatch 给 `CanvasDlDispatcher`）；Skia 则是每个 DisplayList 立即回放 |
-| 语义树传输 | `updateSemantics`(`platform_dispatcher.dart:982`) → `UpdateSemantics`(`platform_configuration.cc:720`)；**不经** `sendPlatformMessage` |
+| 语义树传输 | `updateSemantics`([`platform_dispatcher.dart:982`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L982)) → `UpdateSemantics`([`platform_configuration.cc:720`](../../../flutter/engine/src/flutter/lib/ui/window/platform_configuration.cc#L720))；**不经** `sendPlatformMessage` |
 | `--fast-start` | 已由提交 `33edd494217`（2025-09-02）整体移除 |
 
 ---

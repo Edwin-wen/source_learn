@@ -21,6 +21,15 @@ import os
 import re
 import sys
 
+
+def _unwrap_md_links(text):
+    """Docs may wrap a source anchor in a markdown link for editor
+    click-through:  [`path:line`](rel/path#Lline).  Strip the wrapper so the
+    anchor text is read exactly as before the links were introduced."""
+    text = re.sub(r"\[([^\[\]\n|]*)\]\(([^()\s]*)\)", r"\1", text)
+    return text.replace("\\`", "`")
+
+
 # 文档始终位于本脚本所在目录
 DOCS = os.path.dirname(os.path.abspath(__file__))
 
@@ -276,7 +285,7 @@ def parse_doc(docpath):
     in_table = False
     try:
         with open(docpath, "r", encoding="utf-8", errors="replace") as f:
-            content = f.read()
+            content = _unwrap_md_links(f.read())
     except Exception:
         return anchors
 

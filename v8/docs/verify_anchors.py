@@ -33,6 +33,15 @@ import re
 import sys
 from pathlib import Path
 
+
+def _unwrap_md_links(text):
+    """Docs may wrap a source anchor in a markdown link for editor
+    click-through:  [`path:line`](rel/path#Lline).  Strip the wrapper so the
+    anchor text is read exactly as before the links were introduced."""
+    text = re.sub(r"\[([^\[\]\n|]*)\]\(([^()\s]*)\)", r"\1", text)
+    return text.replace("\\`", "`")
+
+
 DOCS_DIR = Path(__file__).resolve().parent
 SOURCE_ROOT = DOCS_DIR.parents[2] / "v8"
 
@@ -98,7 +107,7 @@ def parse_table_row(text: str) -> list[tuple[str, str, int, int]]:
 def iter_content_lines(path: Path):
     """Yield (lineno, text) skipping fenced code blocks."""
     in_fence = False
-    for lineno, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for lineno, text in enumerate(_unwrap_md_links(path.read_text(encoding="utf-8")).splitlines(), 1):
         if text.lstrip().startswith("```"):
             in_fence = not in_fence
             continue

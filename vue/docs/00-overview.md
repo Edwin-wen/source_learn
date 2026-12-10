@@ -89,34 +89,34 @@ flowchart TD
 
 `compileScript` 把 `<script setup>` 重写成 `setup()`，`compileTemplate` 把 `<template>` 交给
 `compiler-core` 的 `baseCompile`，`compileStyle` 处理 scoped 与 `v-bind()`。
-**详见 [FLOW-07](./07-sfc-compiler.md) 第 3 节**，入口 `parse`（`packages/compiler-sfc/src/parse.ts:107`）。
+**详见 [FLOW-07](./07-sfc-compiler.md) 第 3 节**，入口 `parse`（[`packages/compiler-sfc/src/parse.ts:107`](../../../vue/packages/compiler-sfc/src/parse.ts#L107)）。
 
 > 这一阶段在构建时完成，产物是 JS 字符串。浏览器里可能根本不存在 compiler
 > （`esm-bundler-runtime` 产物不含 compiler，见 [FLOW-09](./09-build-test-toolchain.md) 第 4 节产物矩阵）。
 
 ### 阶段 1 · 编译期：模板 → AST → render 函数
 
-`baseCompile`（`packages/compiler-core/src/compile.ts:67`）三段式：`baseParse` → `transform` → `generate`。
+`baseCompile`（[`packages/compiler-core/src/compile.ts:67`](../../../vue/packages/compiler-core/src/compile.ts#L67)）三段式：`baseParse` → `transform` → `generate`。
 核心产出不是「DOM 操作」，而是**带标注的 vnode 构造调用**：
 `_createElementBlock('div', {class:...}, [...], PatchFlags.CLASS)`。
 **详见 [FLOW-03](./03-compiler-pipeline.md) 第 3 节**。
 
 一个容易误解的点：`dynamicChildren` **不是编译器生成的**。编译器只产 `openBlock()`/`createBlock()`
 的调用形态，真正的 `dynamicChildren` 由运行时的 `blockStack` 在 vnode 创建时收集
-（`packages/runtime-core/src/vnode.ts:253`）。这条边界是 `H-COMPILE-TO-RENDER` 的实质。
+（[`packages/runtime-core/src/vnode.ts:253`](../../../vue/packages/runtime-core/src/vnode.ts#L253)）。这条边界是 `H-COMPILE-TO-RENDER` 的实质。
 
 ### 阶段 2 · 启动：`createApp().mount()`
 
-`app.mount`（`packages/runtime-dom/src/index.ts:104` 起）先做三件事：把 container 的 innerHTML
+`app.mount`（[`packages/runtime-dom/src/index.ts:104`](../../../vue/packages/runtime-dom/src/index.ts#L104) 起）先做三件事：把 container 的 innerHTML
 当作 template（若组件没给 render/template）、清空 container、再调 `mount(container, false, namespace)`。
-真正的渲染入口是 `render`（`packages/runtime-core/src/renderer.ts:2483`）。
-**详见 [FLOW-05](./05-component-lifecycle.md) 第 3 节**（`createAppAPI`，`apiCreateApp.ts:253`）。
+真正的渲染入口是 `render`（[`packages/runtime-core/src/renderer.ts:2483`](../../../vue/packages/runtime-core/src/renderer.ts#L2483)）。
+**详见 [FLOW-05](./05-component-lifecycle.md) 第 3 节**（`createAppAPI`，[`apiCreateApp.ts:253`](../../../vue/packages/runtime-core/src/apiCreateApp.ts#L253)）。
 
 ### 阶段 3 · 首次挂载：vnode 树 → DOM 树
 
 `patch(null, vnode)` 按 `shapeFlag` 分发；命中组件走 `processComponent` → `mountComponent` →
-`createComponentInstance`（`component.ts:618`）→ `setupComponent` → `setupRenderEffect`；
-元素走 `mountElement`（`renderer.ts:673`），递归 children，最后一次性 `hostInsert`。
+`createComponentInstance`（[`component.ts:618`](../../../vue/packages/runtime-core/src/component.ts#L618)）→ `setupComponent` → `setupRenderEffect`；
+元素走 `mountElement`（[`renderer.ts:673`](../../../vue/packages/runtime-core/src/renderer.ts#L673)），递归 children，最后一次性 `hostInsert`。
 **详见 [FLOW-04](./04-renderer-vnode.md) 第 3 节**与 [FLOW-05](./05-component-lifecycle.md)。
 
 DOM 操作不在 renderer 里写死，全部通过 `RendererOptions` 的 host 能力注入。
@@ -128,7 +128,7 @@ DOM 操作不在 renderer 里写死，全部通过 `RendererOptions` 的 host �
 `setupRenderEffect` 把 render 包进一个 `ReactiveEffect`。render 执行期间，
 每一次 `ref.value` 或 `reactive` 属性读取，都会走 `get` 拦截器 → `track` → `Dep.track`
 → 在 `(target, key)` 对应的 `Dep` 与该 effect 之间建一条 `Link`。
-**详见 [FLOW-01](./01-reactivity-system.md) 第 3 节**。入口 `reactive`（`reactive.ts:87`）。
+**详见 [FLOW-01](./01-reactivity-system.md) 第 3 节**。入口 `reactive`（[`reactive.ts:87`](../../../vue/packages/reactivity/src/reactive.ts#L87)）。
 
 ### 阶段 5 · 更新触发：写入 → 通知 → 入队
 
@@ -139,8 +139,8 @@ DOM 操作不在 renderer 里写死，全部通过 `RendererOptions` 的 host �
 
 ### 阶段 6 · 调度与批量：微任务里统一刷新
 
-`resolvedPromise.then(flushJobs)`（`scheduler.ts:132`）把整轮刷新排到**本轮同步代码结束后的第一个微任务**。
-`flushJobs`（`scheduler.ts:283`）按 `id` 升序（父先于子）执行 main 队列，前后各跑 pre / post 队列。
+`resolvedPromise.then(flushJobs)`（[`scheduler.ts:132`](../../../vue/packages/runtime-core/src/scheduler.ts#L132)）把整轮刷新排到**本轮同步代码结束后的第一个微任务**。
+`flushJobs`（[`scheduler.ts:283`](../../../vue/packages/runtime-core/src/scheduler.ts#L283)）按 `id` 升序（父先于子）执行 main 队列，前后各跑 pre / post 队列。
 出队时还要过第二道闸门 `effect.runIfDirty` → `isDirty`——同一个 tick 内被改多次，
 effect 只跑一次；已经不脏的直接空跑返回。**详见 [FLOW-02](./02-scheduler-nexttick.md) 第 3 节**。
 

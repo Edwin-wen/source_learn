@@ -59,8 +59,8 @@
 | 问题 | 谁发现 | 原契约 | 修订后 |
 | --- | --- | --- | --- |
 | `--experimental-strip-types` 跑不了 reactivity | FLOW-01 实测 | 契约第三节说可以直接跑 | 改用 `--experimental-transform-types`（本树用了 TS 参数属性）；并补充「无后缀 `./ref` 导入会 ERR_MODULE_NOT_FOUND」这个坑 |
-| `reactive` 的缓存 WeakMap 数量 | FLOW-01 实测 | 任务书写「三个」 | 实为**四个**（`reactive.ts:26/27/31/32`，多了 `shallowReactiveMap`） |
-| rollup format 数量 | FLOW-09 实测 | 任务书与契约写「8 种」 | 实为**7 种**（`rollup.config.js:24` 的 `PackageFormat` typedef 只有 7 个值，无 `iife`；`iife` 只是 `global` 系列的 `output.format`） |
+| `reactive` 的缓存 WeakMap 数量 | FLOW-01 实测 | 任务书写「三个」 | 实为**四个**（[`reactive.ts:26/27/31/32`](../../../vue/packages/reactivity/src/reactive.ts#L26)，多了 `shallowReactiveMap`） |
+| rollup format 数量 | FLOW-09 实测 | 任务书与契约写「8 种」 | 实为**7 种**（[`rollup.config.js:24`](../../../vue/rollup.config.js#L24) 的 `PackageFormat` typedef 只有 7 个值，无 `iife`；`iife` 只是 `global` 系列的 `output.format`） |
 
 > 这两条记在这里，是为了说明「契约不是圣旨，与代码冲突时以代码为准，但必须回到契约登记」。
 

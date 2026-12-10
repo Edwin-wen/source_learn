@@ -23,13 +23,13 @@
 
 ## ⚠️ 本树特有
 
-- `LifecycleHooks` 枚举有 **14 个值**（`enums.ts:1`），比文档上常见的 11 个多：
+- `LifecycleHooks` 枚举有 **14 个值**（[`enums.ts:1`](../../../../vue/packages/runtime-core/src/enums.ts#L1)），比文档上常见的 11 个多：
   `RENDER_TRIGGERED`('rtg') / `RENDER_TRACKED`('rtc') / `ERROR_CAPTURED`('ec') / `SERVER_PREFETCH`('sp')
 - `apiSetupHelpers.ts` 里除了 `defineProps`/`defineEmits`/`defineExpose`/`defineOptions`，
   还有 `defineModel` 相关的运行时辅助（需自己 grep 确认是否在本文件或别处）
-- `Suspense` 是**实验性**的，`__FEATURE_SUSPENSE__` 编译期开关（`Suspense.ts:165`）；
-  `KeepAlive` 也受 `__COMPAT__` 影响（`KeepAlive.ts:409`）
-- `instance.scope`（`EffectScope`）包住整个组件，`scope.on()`/`scope.off()` 在 `component.ts:780/782`
+- `Suspense` 是**实验性**的，`__FEATURE_SUSPENSE__` 编译期开关（[`Suspense.ts:165`](../../../../vue/packages/runtime-core/src/components/Suspense.ts#L165)）；
+  `KeepAlive` 也受 `__COMPAT__` 影响（[`KeepAlive.ts:409`](../../../../vue/packages/runtime-core/src/components/KeepAlive.ts#L409)）
+- `instance.scope`（`EffectScope`）包住整个组件，`scope.on()`/`scope.off()` 在 [`component.ts:780/782`](../../../../vue/packages/runtime-core/src/component.ts#L780)
 - 有 `flushOnAppMount`/`minUid` 的新调度语义（FLOW-02 会讲，你只需在挂载时序里引用）
 
 ---
@@ -38,24 +38,24 @@
 
 **scope_in**
 
-- `createComponentInstance`（`component.ts:618`）—— `ComponentInternalInstance` 的全部字段
-- `setupComponent`（`component.ts:813`）→ `setupStatefulComponent`（`833`）→ `finishComponentSetup`（`1005`）
+- `createComponentInstance`（[`component.ts:618`](../../../../vue/packages/runtime-core/src/component.ts#L618)）—— `ComponentInternalInstance` 的全部字段
+- `setupComponent`（[`component.ts:813`](../../../../vue/packages/runtime-core/src/component.ts#L813)）→ `setupStatefulComponent`（`833`）→ `finishComponentSetup`（`1005`）
 - `setup()` 的调用约定、返回值处理（对象 → `proxyRefs`，函数 → render）、`setup` 里 `this` 为什么是 undefined
-- `PublicInstanceProxyHandlers`（`componentPublicInstance.ts:449`）的取值优先级
+- `PublicInstanceProxyHandlers`（[`componentPublicInstance.ts:449`](../../../../vue/packages/runtime-core/src/componentPublicInstance.ts#L449)）的取值优先级
   （setupState → data → props → ctx → globalProperties）
-- props：`initProps`（`componentProps.ts:199`）/ `updateProps`（`246`）/ `normalizePropsOptions`（`515`）
+- props：`initProps`（[`componentProps.ts:199`](../../../../vue/packages/runtime-core/src/componentProps.ts#L199)）/ `updateProps`（`246`）/ `normalizePropsOptions`（`515`）
   的校验、默认值、`attrs` 分流
-- slots：`initSlots`（`componentSlots.ts:185`）、动态 slots、`$slots`/`$scopedSlots`
-- emits：`emit`（`componentEmits.ts:113`）/ `normalizeEmitsOptions`（`238`）、`v-on` 的 fallthrough
-- 生命周期：`injectHook`（`apiLifecycle.ts:20`）、14 个钩子的注册与触发点、`onErrorCaptured`
-- `provide`/`inject`（`apiInject.ts:10/37`）与 `appContext.provides`
-- `defineAsyncComponent`（`apiAsyncComponent.ts:47`）的加载/超时/错误/`Suspense` 集成
-- `renderComponentRoot`（`componentRenderUtils.ts:54`）：`render` 返回值的规整、`inheritAttrs`
-- 错误处理：`callWithErrorHandling`（`errorHandling.ts:70`）/ `handleError`（`112`）/ `ErrorCodes`
-- Options API 桥接：`applyOptions`（`componentOptions.ts:520`）/ `resolveMergedOptions`（`927`）
-- 四个内置组件：`BaseTransition`（`components/BaseTransition.ts:317`）、`KeepAlive`（`KeepAlive.ts:409`）、
-  `Teleport`（`Teleport.ts:551`）、`Suspense`（`Suspense.ts:165`）
-- `createAppAPI`（`apiCreateApp.ts:253`）：`app.mount`（`358`）/ `app.unmount`（`431`）/ `app.provide`（`449`）
+- slots：`initSlots`（[`componentSlots.ts:185`](../../../../vue/packages/runtime-core/src/componentSlots.ts#L185)）、动态 slots、`$slots`/`$scopedSlots`
+- emits：`emit`（[`componentEmits.ts:113`](../../../../vue/packages/runtime-core/src/componentEmits.ts#L113)）/ `normalizeEmitsOptions`（`238`）、`v-on` 的 fallthrough
+- 生命周期：`injectHook`（[`apiLifecycle.ts:20`](../../../../vue/packages/runtime-core/src/apiLifecycle.ts#L20)）、14 个钩子的注册与触发点、`onErrorCaptured`
+- `provide`/`inject`（[`apiInject.ts:10/37`](../../../../vue/packages/runtime-core/src/apiInject.ts#L10)）与 `appContext.provides`
+- `defineAsyncComponent`（[`apiAsyncComponent.ts:47`](../../../../vue/packages/runtime-core/src/apiAsyncComponent.ts#L47)）的加载/超时/错误/`Suspense` 集成
+- `renderComponentRoot`（[`componentRenderUtils.ts:54`](../../../../vue/packages/runtime-core/src/componentRenderUtils.ts#L54)）：`render` 返回值的规整、`inheritAttrs`
+- 错误处理：`callWithErrorHandling`（[`errorHandling.ts:70`](../../../../vue/packages/runtime-core/src/errorHandling.ts#L70)）/ `handleError`（`112`）/ `ErrorCodes`
+- Options API 桥接：`applyOptions`（[`componentOptions.ts:520`](../../../../vue/packages/runtime-core/src/componentOptions.ts#L520)）/ `resolveMergedOptions`（`927`）
+- 四个内置组件：`BaseTransition`（[`components/BaseTransition.ts:317`](../../../../vue/packages/runtime-core/src/components/BaseTransition.ts#L317)）、`KeepAlive`（[`KeepAlive.ts:409`](../../../../vue/packages/runtime-core/src/components/KeepAlive.ts#L409)）、
+  `Teleport`（[`Teleport.ts:551`](../../../../vue/packages/runtime-core/src/components/Teleport.ts#L551)）、`Suspense`（[`Suspense.ts:165`](../../../../vue/packages/runtime-core/src/components/Suspense.ts#L165)）
+- `createAppAPI`（[`apiCreateApp.ts:253`](../../../../vue/packages/runtime-core/src/apiCreateApp.ts#L253)）：`app.mount`（`358`）/ `app.unmount`（`431`）/ `app.provide`（`449`）
 
 **scope_out**
 
@@ -83,7 +83,7 @@
    给出每个钩子的触发点 `file:line`（**14 个枚举值都要覆盖，没有触发点的说明原因**）
 7. **`provide`/`inject` 的解析链**：`inject` 沿 `parent` 往上找的顺序，`appContext.provides` 在哪一层，
    `injectionKey` 的 Symbol 用法
-8. **`KeepAlive` 的缓存算法**：`cache: Map`（`KeepAlive.ts:112`）的 key 怎么算、
+8. **`KeepAlive` 的缓存算法**：`cache: Map`（[`KeepAlive.ts:112`](../../../../vue/packages/runtime-core/src/components/KeepAlive.ts#L112)）的 key 怎么算、
    `max` 的 LRU 淘汰（`pruneCache`，`215`）、`onActivated`/`onDeactivated` 在何时调用
 9. **`Teleport` 的 `target` 解析与 `disabled` 语义**；`Teleport` 在 SSR 下怎么处理（一句话，详见 08）
 10. **`Suspense` 的 resolve 流程**：`__FEATURE_SUSPENSE__` 关掉时是什么行为？
@@ -98,40 +98,40 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export enum LifecycleHooks` | `packages/runtime-core/src/enums.ts:1` |
-| `export function createComponentInstance` | `packages/runtime-core/src/component.ts:618` |
-| `instance.scope.on()` | `packages/runtime-core/src/component.ts:780` |
-| `export function setupComponent` | `packages/runtime-core/src/component.ts:813` |
-| `function setupStatefulComponent` | `packages/runtime-core/src/component.ts:833` |
-| `export function finishComponentSetup` | `packages/runtime-core/src/component.ts:1005` |
-| `export const PublicInstanceProxyHandlers` | `packages/runtime-core/src/componentPublicInstance.ts:449` |
-| `export function initProps` | `packages/runtime-core/src/componentProps.ts:199` |
-| `export function updateProps` | `packages/runtime-core/src/componentProps.ts:246` |
-| `export function normalizePropsOptions` | `packages/runtime-core/src/componentProps.ts:515` |
-| `export const initSlots` | `packages/runtime-core/src/componentSlots.ts:185` |
-| `export function emit` | `packages/runtime-core/src/componentEmits.ts:113` |
-| `export function normalizeEmitsOptions` | `packages/runtime-core/src/componentEmits.ts:238` |
-| `export function injectHook` | `packages/runtime-core/src/apiLifecycle.ts:20` |
-| `export const onMounted` | `packages/runtime-core/src/apiLifecycle.ts:86` |
-| `export function provide` | `packages/runtime-core/src/apiInject.ts:10` |
-| `export function inject` | `packages/runtime-core/src/apiInject.ts:37` |
-| `export function defineAsyncComponent` | `packages/runtime-core/src/apiAsyncComponent.ts:47` |
-| `export function renderComponentRoot` | `packages/runtime-core/src/componentRenderUtils.ts:54` |
-| `export function callWithErrorHandling` | `packages/runtime-core/src/errorHandling.ts:70` |
-| `export function handleError` | `packages/runtime-core/src/errorHandling.ts:112` |
-| `export function applyOptions` | `packages/runtime-core/src/componentOptions.ts:520` |
-| `export function resolveMergedOptions` | `packages/runtime-core/src/componentOptions.ts:927` |
-| `export const BaseTransition` | `packages/runtime-core/src/components/BaseTransition.ts:317` |
-| `export const KeepAlive` | `packages/runtime-core/src/components/KeepAlive.ts:409` |
-| `const cache` | `packages/runtime-core/src/components/KeepAlive.ts:112` |
-| `function pruneCache` | `packages/runtime-core/src/components/KeepAlive.ts:215` |
-| `export const Teleport` | `packages/runtime-core/src/components/Teleport.ts:551` |
-| `export const Suspense` | `packages/runtime-core/src/components/Suspense.ts:165` |
-| `export function createAppAPI` | `packages/runtime-core/src/apiCreateApp.ts:253` |
-| `export function defineProps`（运行时） | `packages/runtime-core/src/apiSetupHelpers.ts:92` |
-| `export function defineEmits`（运行时） | `packages/runtime-core/src/apiSetupHelpers.ts:150` |
-| `export function defineExpose` | `packages/runtime-core/src/apiSetupHelpers.ts:181` |
-| `export function defineOptions` | `packages/runtime-core/src/apiSetupHelpers.ts:196` |
+| `export enum LifecycleHooks` | [`packages/runtime-core/src/enums.ts:1`](../../../../vue/packages/runtime-core/src/enums.ts#L1) |
+| `export function createComponentInstance` | [`packages/runtime-core/src/component.ts:618`](../../../../vue/packages/runtime-core/src/component.ts#L618) |
+| `instance.scope.on()` | [`packages/runtime-core/src/component.ts:780`](../../../../vue/packages/runtime-core/src/component.ts#L780) |
+| `export function setupComponent` | [`packages/runtime-core/src/component.ts:813`](../../../../vue/packages/runtime-core/src/component.ts#L813) |
+| `function setupStatefulComponent` | [`packages/runtime-core/src/component.ts:833`](../../../../vue/packages/runtime-core/src/component.ts#L833) |
+| `export function finishComponentSetup` | [`packages/runtime-core/src/component.ts:1005`](../../../../vue/packages/runtime-core/src/component.ts#L1005) |
+| `export const PublicInstanceProxyHandlers` | [`packages/runtime-core/src/componentPublicInstance.ts:449`](../../../../vue/packages/runtime-core/src/componentPublicInstance.ts#L449) |
+| `export function initProps` | [`packages/runtime-core/src/componentProps.ts:199`](../../../../vue/packages/runtime-core/src/componentProps.ts#L199) |
+| `export function updateProps` | [`packages/runtime-core/src/componentProps.ts:246`](../../../../vue/packages/runtime-core/src/componentProps.ts#L246) |
+| `export function normalizePropsOptions` | [`packages/runtime-core/src/componentProps.ts:515`](../../../../vue/packages/runtime-core/src/componentProps.ts#L515) |
+| `export const initSlots` | [`packages/runtime-core/src/componentSlots.ts:185`](../../../../vue/packages/runtime-core/src/componentSlots.ts#L185) |
+| `export function emit` | [`packages/runtime-core/src/componentEmits.ts:113`](../../../../vue/packages/runtime-core/src/componentEmits.ts#L113) |
+| `export function normalizeEmitsOptions` | [`packages/runtime-core/src/componentEmits.ts:238`](../../../../vue/packages/runtime-core/src/componentEmits.ts#L238) |
+| `export function injectHook` | [`packages/runtime-core/src/apiLifecycle.ts:20`](../../../../vue/packages/runtime-core/src/apiLifecycle.ts#L20) |
+| `export const onMounted` | [`packages/runtime-core/src/apiLifecycle.ts:86`](../../../../vue/packages/runtime-core/src/apiLifecycle.ts#L86) |
+| `export function provide` | [`packages/runtime-core/src/apiInject.ts:10`](../../../../vue/packages/runtime-core/src/apiInject.ts#L10) |
+| `export function inject` | [`packages/runtime-core/src/apiInject.ts:37`](../../../../vue/packages/runtime-core/src/apiInject.ts#L37) |
+| `export function defineAsyncComponent` | [`packages/runtime-core/src/apiAsyncComponent.ts:47`](../../../../vue/packages/runtime-core/src/apiAsyncComponent.ts#L47) |
+| `export function renderComponentRoot` | [`packages/runtime-core/src/componentRenderUtils.ts:54`](../../../../vue/packages/runtime-core/src/componentRenderUtils.ts#L54) |
+| `export function callWithErrorHandling` | [`packages/runtime-core/src/errorHandling.ts:70`](../../../../vue/packages/runtime-core/src/errorHandling.ts#L70) |
+| `export function handleError` | [`packages/runtime-core/src/errorHandling.ts:112`](../../../../vue/packages/runtime-core/src/errorHandling.ts#L112) |
+| `export function applyOptions` | [`packages/runtime-core/src/componentOptions.ts:520`](../../../../vue/packages/runtime-core/src/componentOptions.ts#L520) |
+| `export function resolveMergedOptions` | [`packages/runtime-core/src/componentOptions.ts:927`](../../../../vue/packages/runtime-core/src/componentOptions.ts#L927) |
+| `export const BaseTransition` | [`packages/runtime-core/src/components/BaseTransition.ts:317`](../../../../vue/packages/runtime-core/src/components/BaseTransition.ts#L317) |
+| `export const KeepAlive` | [`packages/runtime-core/src/components/KeepAlive.ts:409`](../../../../vue/packages/runtime-core/src/components/KeepAlive.ts#L409) |
+| `const cache` | [`packages/runtime-core/src/components/KeepAlive.ts:112`](../../../../vue/packages/runtime-core/src/components/KeepAlive.ts#L112) |
+| `function pruneCache` | [`packages/runtime-core/src/components/KeepAlive.ts:215`](../../../../vue/packages/runtime-core/src/components/KeepAlive.ts#L215) |
+| `export const Teleport` | [`packages/runtime-core/src/components/Teleport.ts:551`](../../../../vue/packages/runtime-core/src/components/Teleport.ts#L551) |
+| `export const Suspense` | [`packages/runtime-core/src/components/Suspense.ts:165`](../../../../vue/packages/runtime-core/src/components/Suspense.ts#L165) |
+| `export function createAppAPI` | [`packages/runtime-core/src/apiCreateApp.ts:253`](../../../../vue/packages/runtime-core/src/apiCreateApp.ts#L253) |
+| `export function defineProps`（运行时） | [`packages/runtime-core/src/apiSetupHelpers.ts:92`](../../../../vue/packages/runtime-core/src/apiSetupHelpers.ts#L92) |
+| `export function defineEmits`（运行时） | [`packages/runtime-core/src/apiSetupHelpers.ts:150`](../../../../vue/packages/runtime-core/src/apiSetupHelpers.ts#L150) |
+| `export function defineExpose` | [`packages/runtime-core/src/apiSetupHelpers.ts:181`](../../../../vue/packages/runtime-core/src/apiSetupHelpers.ts#L181) |
+| `export function defineOptions` | [`packages/runtime-core/src/apiSetupHelpers.ts:196`](../../../../vue/packages/runtime-core/src/apiSetupHelpers.ts#L196) |
 
 ---
 

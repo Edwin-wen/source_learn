@@ -183,8 +183,8 @@ FLOW-11（3.x 四前端对比 / bridge vs remote）
 
 | # | 常见认知 | 实测结论 | 出处 |
 | --- | --- | --- | --- |
-| 1 | 入口是 `main.tsx` | 真入口是 `src/entrypoints/cli.tsx:302` 的 `void main()`；`main.tsx` 是被动态 import 的第二跳 | [01](01-bootstrap.md) |
-| 2 | IDE 桥接是启动分支之一 | 全树无以 IDE 为条件的启动判定；`--ide` 只是透传布尔；桥接是 `cli.tsx:112` 的独立快速路径，**不经过 main.tsx** | [01](01-bootstrap.md) / [11](11-bridge-headless.md) |
+| 1 | 入口是 `main.tsx` | 真入口是 [`src/entrypoints/cli.tsx:302`](../../../claude-code-main/src/entrypoints/cli.tsx#L302) 的 `void main()`；`main.tsx` 是被动态 import 的第二跳 | [01](01-bootstrap.md) |
+| 2 | IDE 桥接是启动分支之一 | 全树无以 IDE 为条件的启动判定；`--ide` 只是透传布尔；桥接是 [`cli.tsx:112`](../../../claude-code-main/src/entrypoints/cli.tsx#L112) 的独立快速路径，**不经过 main.tsx** | [01](01-bootstrap.md) / [11](11-bridge-headless.md) |
 | 3 | `SETTING_SOURCES` 的书写顺序 = 覆盖优先级 | 实际顺序来自 `getEnabledSettingSources()` 的 Set 构造，**flagSettings 恒在末尾即最高** | [02](02-config-auth.md) |
 | 4 | `bypassPermissions` 完全绕过权限 | 只跳过 2a 及其之后；`1a/1d/1e/1f/1g` 全部照常否决，**`.git/`、`.claude/`、`.vscode/` 免疫 bypass** | [04](04-permissions.md) |
 | 5 | `MAX_LINES_TO_READ=2000` 是读取硬上限 | 只用于文案与附件截断；真正限制是 256KB / 25000 token | [06](06-file-tools.md) |

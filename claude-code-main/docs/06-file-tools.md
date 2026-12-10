@@ -135,13 +135,13 @@ sequenceDiagram
 五个工具都通过 `buildTool` 注册为形状一致的 Tool 对象，声明 `name`、`maxResultSizeChars`、`getPath`、`checkPermissions`、`validateInput`、`call`、`mapToolResultToToolResultBlockParam` 等成员。`buildTool` 为可省略的方法（如 `isReadOnly`、`isConcurrencySafe`）补默认值，因此上层编排器不需要区分「哪个工具实现了什么」。
 
 **关键锚点**
-- `FileReadTool @ src/tools/FileReadTool/FileReadTool.ts:337`，`maxResultSizeChars: Infinity`（显式退出外置，见阶段 7）
-- `FileEditTool @ src/tools/FileEditTool/FileEditTool.ts:86`，`maxResultSizeChars: 100_000`
-- `FileWriteTool @ src/tools/FileWriteTool/FileWriteTool.ts:94`
-- `GlobTool @ src/tools/GlobTool/GlobTool.ts:57`
-- `GrepTool @ src/tools/GrepTool/GrepTool.ts:160`，`maxResultSizeChars: 20_000`
-- `buildTool @ src/Tool.ts:783`，`maxResultSizeChars @ src/Tool.ts:466`
-- `runToolUse @ src/services/tools/toolExecution.ts:337`（执行器统一调用 `validateInput` 与 `checkPermissions`）
+- [`FileReadTool @ src/tools/FileReadTool/FileReadTool.ts:337`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L337)，`maxResultSizeChars: Infinity`（显式退出外置，见阶段 7）
+- [`FileEditTool @ src/tools/FileEditTool/FileEditTool.ts:86`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L86)，`maxResultSizeChars: 100_000`
+- [`FileWriteTool @ src/tools/FileWriteTool/FileWriteTool.ts:94`](../../../claude-code-main/src/tools/FileWriteTool/FileWriteTool.ts#L94)
+- [`GlobTool @ src/tools/GlobTool/GlobTool.ts:57`](../../../claude-code-main/src/tools/GlobTool/GlobTool.ts#L57)
+- [`GrepTool @ src/tools/GrepTool/GrepTool.ts:160`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L160)，`maxResultSizeChars: 20_000`
+- [`buildTool @ src/Tool.ts:783`](../../../claude-code-main/src/Tool.ts#L783)，[`maxResultSizeChars @ src/Tool.ts:466`](../../../claude-code-main/src/Tool.ts#L466)
+- [`runToolUse @ src/services/tools/toolExecution.ts:337`](../../../claude-code-main/src/services/tools/toolExecution.ts#L337)（执行器统一调用 `validateInput` 与 `checkPermissions`）
 
 **为什么这么设计**
 执行器（`runToolUse`）只面对 `Tool` 接口，读、写、搜共享同一套「校验 → 权限 → 执行 → 结果映射」时序。`maxResultSizeChars` 被放在工具定义上而非全局常量，使「搜索类结果更该压缩、Read 结果不该外置」这种策略差异可以就近声明，同时仍被 `getPersistenceThreshold` 用全局 50_000 封顶。
@@ -156,13 +156,13 @@ sequenceDiagram
 所有工具第一步都把用户给的路径交给 `expandPath`：处理 `~`、`~/x`、相对路径（相对 `getCwd()`）、空串、NUL 字节、Windows 上的 POSIX 风格 `/c/Users/...`，最后 `normalize` + `normalize('NFC')`。此后权限层用 `getPathsForPermissionCheck` 把一个路径展开成**一组**路径逐一裁决；真正读文件时才用 `safeResolvePath` 拿 `realpath`。
 
 **关键锚点**
-- `expandPath @ src/utils/path.ts:32`；`toRelativePath @ src/utils/path.ts:95`（把 cwd 下路径改成相对，省 token）
-- `containsPathTraversal @ src/utils/path.ts:133` —— `..` 穿越的判定在这里，**不在** `safeResolvePath`
-- `safeResolvePath @ src/utils/fsOperations.ts:138`
-- `getPathsForPermissionCheck @ src/utils/fsOperations.ts:288`
-- `resolveDeepestExistingAncestorSync @ src/utils/fsOperations.ts:215`
-- `getFsImplementation @ src/utils/fsOperations.ts:621`，`NodeFsOperations @ src/utils/fsOperations.ts:384`
-- `hasSuspiciousWindowsPathPattern @ src/utils/permissions/filesystem.ts:537`
+- [`expandPath @ src/utils/path.ts:32`](../../../claude-code-main/src/utils/path.ts#L32)；[`toRelativePath @ src/utils/path.ts:95`](../../../claude-code-main/src/utils/path.ts#L95)（把 cwd 下路径改成相对，省 token）
+- [`containsPathTraversal @ src/utils/path.ts:133`](../../../claude-code-main/src/utils/path.ts#L133) —— `..` 穿越的判定在这里，**不在** `safeResolvePath`
+- [`safeResolvePath @ src/utils/fsOperations.ts:138`](../../../claude-code-main/src/utils/fsOperations.ts#L138)
+- [`getPathsForPermissionCheck @ src/utils/fsOperations.ts:288`](../../../claude-code-main/src/utils/fsOperations.ts#L288)
+- [`resolveDeepestExistingAncestorSync @ src/utils/fsOperations.ts:215`](../../../claude-code-main/src/utils/fsOperations.ts#L215)
+- [`getFsImplementation @ src/utils/fsOperations.ts:621`](../../../claude-code-main/src/utils/fsOperations.ts#L621)，[`NodeFsOperations @ src/utils/fsOperations.ts:384`](../../../claude-code-main/src/utils/fsOperations.ts#L384)
+- [`hasSuspiciousWindowsPathPattern @ src/utils/permissions/filesystem.ts:537`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L537)
 
 **为什么这么设计**
 `safeResolvePath` 的注释把它定位成「错误处理策略」而非安全边界：它做三件具体的事——
@@ -183,14 +183,14 @@ sequenceDiagram
 `callInner` 按固定顺序判断：`ipynb` → 图片（`png/jpg/jpeg/gif/webp`）→ PDF → 其余全部当文本。在进入 `callInner` 之前，`validateInput` 已用**后缀黑名单**把二进制挡掉，并挡住会挂死的设备文件。
 
 **关键锚点**
-- `callInner @ src/tools/FileReadTool/FileReadTool.ts:804`
-- 文本分支 `readFileInRange @ src/tools/FileReadTool/FileReadTool.ts:1022`
-- `BINARY_EXTENSIONS @ src/constants/files.ts:5`，`hasBinaryExtension @ src/constants/files.ts:117`
-- 二进制拒绝点：`src/tools/FileReadTool/FileReadTool.ts:473`，错误文案「This tool cannot read binary files…」
-- `isBlockedDevicePath @ src/tools/FileReadTool/FileReadTool.ts:117`（`/dev/zero`、`/dev/random` 等无限输出或阻塞输入）
-- `readImageWithTokenBudget @ src/tools/FileReadTool/FileReadTool.ts:1097`
-- `readPDF @ src/utils/pdf.ts:34`，`extractPDFPages @ src/utils/pdf.ts:179`，`isPDFExtension @ src/utils/pdfUtils.ts:67`
-- `readNotebook @ src/utils/notebook.ts:164`，`mapNotebookCellsToToolResult @ src/utils/notebook.ts:188`
+- [`callInner @ src/tools/FileReadTool/FileReadTool.ts:804`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L804)
+- 文本分支 [`readFileInRange @ src/tools/FileReadTool/FileReadTool.ts:1022`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L1022)
+- [`BINARY_EXTENSIONS @ src/constants/files.ts:5`](../../../claude-code-main/src/constants/files.ts#L5)，[`hasBinaryExtension @ src/constants/files.ts:117`](../../../claude-code-main/src/constants/files.ts#L117)
+- 二进制拒绝点：[`src/tools/FileReadTool/FileReadTool.ts:473`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L473)，错误文案「This tool cannot read binary files…」
+- [`isBlockedDevicePath @ src/tools/FileReadTool/FileReadTool.ts:117`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L117)（`/dev/zero`、`/dev/random` 等无限输出或阻塞输入）
+- [`readImageWithTokenBudget @ src/tools/FileReadTool/FileReadTool.ts:1097`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L1097)
+- [`readPDF @ src/utils/pdf.ts:34`](../../../claude-code-main/src/utils/pdf.ts#L34)，[`extractPDFPages @ src/utils/pdf.ts:179`](../../../claude-code-main/src/utils/pdf.ts#L179)，[`isPDFExtension @ src/utils/pdfUtils.ts:67`](../../../claude-code-main/src/utils/pdfUtils.ts#L67)
+- [`readNotebook @ src/utils/notebook.ts:164`](../../../claude-code-main/src/utils/notebook.ts#L164)，[`mapNotebookCellsToToolResult @ src/utils/notebook.ts:188`](../../../claude-code-main/src/utils/notebook.ts#L188)
 
 **为什么这么设计**
 - **后缀黑名单而非 MIME 嗅探**：`validateInput` 里明确「不做 I/O」——权限尚未授予时不能碰文件系统，所以只能用后缀字符串判断；真正的字节级 `isBinaryContent` 只被 `utils/git.ts` 使用，不在 Read 路径上。`.pdf` 虽然在 `BINARY_EXTENSIONS` 里，但被显式排除（`!isPDFExtension(ext)`），图片后缀同理。
@@ -209,13 +209,13 @@ sequenceDiagram
 每次 Read 成功，都往 `ToolUseContext.readFileState`（一个 `FileStateCache`）写一条 `{content, timestamp, offset, limit, isPartialView?}`。另一条完全独立的缓存 `fileReadCache` 只服务于工具内部的**同步读**（Edit 的等价性比较、`normalizeFileEditInput`），不参与任何模型可见状态。
 
 **关键锚点**
-- `FileState @ src/utils/fileStateCache.ts:4`，`isPartialView @ src/utils/fileStateCache.ts:14`
-- `FileStateCache @ src/utils/fileStateCache.ts:30`，`READ_FILE_STATE_CACHE_SIZE @ src/utils/fileStateCache.ts:18`
-- `readFileState` 挂在上下文上：`ToolUseContext @ src/Tool.ts:158`、`readFileState: FileStateCache @ src/Tool.ts:181`
-- 写状态：`src/tools/FileReadTool/FileReadTool.ts:1032`（文本）、`src/tools/FileReadTool/FileReadTool.ts:842`（notebook）
-- `fileReadCache @ src/utils/fileReadCache.ts:96`，`readFile @ src/utils/fileReadCache.ts:22`
-- 唯一消费者：`readFileSyncCached @ src/utils/file.ts:349`
-- `isPartialView` 的写入方：`src/utils/attachments.ts:1742`（自动注入的 CLAUDE.md 类记忆文件，内容与磁盘不一致时）
+- [`FileState @ src/utils/fileStateCache.ts:4`](../../../claude-code-main/src/utils/fileStateCache.ts#L4)，[`isPartialView @ src/utils/fileStateCache.ts:14`](../../../claude-code-main/src/utils/fileStateCache.ts#L14)
+- [`FileStateCache @ src/utils/fileStateCache.ts:30`](../../../claude-code-main/src/utils/fileStateCache.ts#L30)，[`READ_FILE_STATE_CACHE_SIZE @ src/utils/fileStateCache.ts:18`](../../../claude-code-main/src/utils/fileStateCache.ts#L18)
+- `readFileState` 挂在上下文上：[`ToolUseContext @ src/Tool.ts:158`](../../../claude-code-main/src/Tool.ts#L158)、[`readFileState: FileStateCache @ src/Tool.ts:181`](../../../claude-code-main/src/Tool.ts#L181)
+- 写状态：[`src/tools/FileReadTool/FileReadTool.ts:1032`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L1032)（文本）、[`src/tools/FileReadTool/FileReadTool.ts:842`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L842)（notebook）
+- [`fileReadCache @ src/utils/fileReadCache.ts:96`](../../../claude-code-main/src/utils/fileReadCache.ts#L96)，[`readFile @ src/utils/fileReadCache.ts:22`](../../../claude-code-main/src/utils/fileReadCache.ts#L22)
+- 唯一消费者：[`readFileSyncCached @ src/utils/file.ts:349`](../../../claude-code-main/src/utils/file.ts#L349)
+- `isPartialView` 的写入方：[`src/utils/attachments.ts:1742`](../../../claude-code-main/src/utils/attachments.ts#L1742)（自动注入的 CLAUDE.md 类记忆文件，内容与磁盘不一致时）
 
 **为什么这么设计**
 两者解决的问题**不同**：
@@ -244,13 +244,13 @@ sequenceDiagram
 Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFileState.get(path)`：没有条目、或条目被标 `isPartialView`，就直接返回 `result:false`；有条目但磁盘 mtime 更新，再走一次「整文件读 + 内容逐字相等」的兜底，仍不等就报「已被修改」。这一校验发生在**权限检查之前**（`validateInput` 早于 `checkPermissions`），因此失败时不会弹权限框。
 
 **关键锚点**
-- Edit 主强制点：`src/tools/FileEditTool/FileEditTool.ts:275`，条件 `!readTimestamp || readTimestamp.isPartialView`，`errorCode: 6`，文案「File has not been read yet. Read it first before writing to it.」
-- Write 主强制点：`src/tools/FileWriteTool/FileWriteTool.ts:198`，同文案，`errorCode: 2`
-- Notebook 主强制点：`src/tools/NotebookEditTool/NotebookEditTool.ts:221`，同文案，`errorCode: 9`（**未检查** `isPartialView`）
-- Edit 陈旧检测：`src/tools/FileEditTool/FileEditTool.ts:292`，`errorCode: 7`，文案「File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.」
-- call 期二次陈旧检测（抛异常）：`src/tools/FileEditTool/FileEditTool.ts:465` → `FILE_UNEXPECTEDLY_MODIFIED_ERROR @ src/tools/FileEditTool/constants.ts:10`
-- 校验调用方：`src/services/tools/toolExecution.ts:683`，失败被包成 `<tool_use_error>…</tool_use_error>` 且 `is_error: true`
-- 期望管理（提示词侧）：`src/tools/FileEditTool/prompt.ts:5`、`src/tools/FileWriteTool/prompt.ts:7`
+- Edit 主强制点：[`src/tools/FileEditTool/FileEditTool.ts:275`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L275)，条件 `!readTimestamp || readTimestamp.isPartialView`，`errorCode: 6`，文案「File has not been read yet. Read it first before writing to it.」
+- Write 主强制点：[`src/tools/FileWriteTool/FileWriteTool.ts:198`](../../../claude-code-main/src/tools/FileWriteTool/FileWriteTool.ts#L198)，同文案，`errorCode: 2`
+- Notebook 主强制点：[`src/tools/NotebookEditTool/NotebookEditTool.ts:221`](../../../claude-code-main/src/tools/NotebookEditTool/NotebookEditTool.ts#L221)，同文案，`errorCode: 9`（**未检查** `isPartialView`）
+- Edit 陈旧检测：[`src/tools/FileEditTool/FileEditTool.ts:292`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L292)，`errorCode: 7`，文案「File has been modified since read, either by the user or by a linter. Read it again before attempting to write it.」
+- call 期二次陈旧检测（抛异常）：[`src/tools/FileEditTool/FileEditTool.ts:465`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L465) → [`FILE_UNEXPECTEDLY_MODIFIED_ERROR @ src/tools/FileEditTool/constants.ts:10`](../../../claude-code-main/src/tools/FileEditTool/constants.ts#L10)
+- 校验调用方：[`src/services/tools/toolExecution.ts:683`](../../../claude-code-main/src/services/tools/toolExecution.ts#L683)，失败被包成 `<tool_use_error>…</tool_use_error>` 且 `is_error: true`
+- 期望管理（提示词侧）：[`src/tools/FileEditTool/prompt.ts:5`](../../../claude-code-main/src/tools/FileEditTool/prompt.ts#L5)、[`src/tools/FileWriteTool/prompt.ts:7`](../../../claude-code-main/src/tools/FileWriteTool/prompt.ts#L7)
 
 **为什么这么设计**
 `old_string` 替换是**盲替换**：模型若没见过文件当前内容，`old_string` 就可能匹配到它想象出来的文本，或匹配到一处它没打算改的地方。用「模型看到过的内容」当权威副本，等于把「编辑」变成「基于已知快照的补丁」——这也是 `FileState.content` 要存**完整内容**而不只是 mtime 的原因：仅仅比较 mtime 无法发现「文件被改写但 mtime 因文件系统精度未变」。
@@ -269,15 +269,15 @@ Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFi
 `old_string` 必须**唯一**（否则要求 `replace_all: true` 或提供更多上下文）；匹配前先做「弯引号 → 直引号」归一，命中后再把 `new_string` 恢复成文件的弯引号风格；替换用 `String.prototype.replace/replaceAll` 的**函数**形式以避免 `$&`/`$1` 被当替换模式；替换后的全文与旧全文交给 `structuredPatch` 生成 hunk，同时统计增删行数。
 
 **关键锚点**
-- 唯一性校验：`src/tools/FileEditTool/FileEditTool.ts:332`，`matches = file.split(actualOldString).length - 1`，`matches > 1 && !replace_all` → `errorCode: 9`，文案「Found N matches of the string to replace, but replace_all is false…」
-- 未命中：`src/tools/FileEditTool/FileEditTool.ts:321`，`errorCode: 8`，文案「String to replace not found in file.」
+- 唯一性校验：[`src/tools/FileEditTool/FileEditTool.ts:332`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L332)，`matches = file.split(actualOldString).length - 1`，`matches > 1 && !replace_all` → `errorCode: 9`，文案「Found N matches of the string to replace, but replace_all is false…」
+- 未命中：[`src/tools/FileEditTool/FileEditTool.ts:321`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L321)，`errorCode: 8`，文案「String to replace not found in file.」
 - 空 `old_string` 语义：新建文件（`:243`）、文件已存在则拒绝（`errorCode: 3`）、空文件可写（`:259`）
-- `.ipynb` 拦截：`src/tools/FileEditTool/FileEditTool.ts:270`，要求改用 NotebookEdit
-- `findActualString @ src/tools/FileEditTool/utils.ts:73`，`preserveQuoteStyle @ src/tools/FileEditTool/utils.ts:104`，`applyEditToFile @ src/tools/FileEditTool/utils.ts:206`
-- `getPatchForEdit @ src/tools/FileEditTool/utils.ts:234` → `getPatchForEdits @ src/tools/FileEditTool/utils.ts:262`
-- `getPatchFromContents @ src/utils/diff.ts:81`，`countLinesChanged @ src/utils/diff.ts:49`
-- 写盘：`src/tools/FileEditTool/FileEditTool.ts:491`（`writeTextContent` 会按原 `lineEndings` 还原 CRLF）
-- 可选 git diff：`src/tools/FileEditTool/FileEditTool.ts:551`（受 `CLAUDE_CODE_REMOTE` 与 `tengu_quartz_lantern` 双重门控，**非默认路径**）
+- `.ipynb` 拦截：[`src/tools/FileEditTool/FileEditTool.ts:270`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L270)，要求改用 NotebookEdit
+- [`findActualString @ src/tools/FileEditTool/utils.ts:73`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L73)，[`preserveQuoteStyle @ src/tools/FileEditTool/utils.ts:104`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L104)，[`applyEditToFile @ src/tools/FileEditTool/utils.ts:206`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L206)
+- [`getPatchForEdit @ src/tools/FileEditTool/utils.ts:234`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L234) → [`getPatchForEdits @ src/tools/FileEditTool/utils.ts:262`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L262)
+- [`getPatchFromContents @ src/utils/diff.ts:81`](../../../claude-code-main/src/utils/diff.ts#L81)，[`countLinesChanged @ src/utils/diff.ts:49`](../../../claude-code-main/src/utils/diff.ts#L49)
+- 写盘：[`src/tools/FileEditTool/FileEditTool.ts:491`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L491)（`writeTextContent` 会按原 `lineEndings` 还原 CRLF）
+- 可选 git diff：[`src/tools/FileEditTool/FileEditTool.ts:551`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L551)（受 `CLAUDE_CODE_REMOTE` 与 `tengu_quartz_lantern` 双重门控，**非默认路径**）
 
 **为什么这么设计**
 - **唯一性**把「模型表达意图」变成可机械验证的条件：只有一处能匹配时，「替换它」才等于「改我想改的地方」。`replace_all` 是显式的「我确实要改全部」声明，用于变量重命名。
@@ -297,12 +297,12 @@ Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFi
 `GrepTool` 把结构化入参翻译成 `rg` 参数（`-l`/`-c`/`-n`、`-A/-B/-C`、`--type`、`--glob`、`-U --multiline-dotall`…），`GlobTool` 则用 `rg --files --glob <pattern> --sort=modified` 列文件名。两者都只解析 rg 的**行输出**，之后的过滤、去重、相对化、分页全在 JS 侧做。
 
 **关键锚点**
-- `ripGrep @ src/utils/ripgrep.ts:345`（唯一执行入口），`ripgrepCommand @ src/utils/ripgrep.ts:67`
-- Grep 参数构造：`GrepTool @ src/tools/GrepTool/GrepTool.ts:160`，`call` 在 `src/tools/GrepTool/GrepTool.ts:310`，起始参数 `src/tools/GrepTool/GrepTool.ts:330`
-- `DEFAULT_HEAD_LIMIT = 250`：`src/tools/GrepTool/GrepTool.ts:108`
-- Glob 参数构造：`glob @ src/utils/glob.ts:66`，`src/utils/glob.ts:101`（`'--files'`）
-- `extractGlobBaseDirectory @ src/utils/glob.ts:17`（绝对 pattern 拆分基点，因为 `--glob` 只吃相对）
-- `GlobTool.call @ src/tools/GlobTool/GlobTool.ts:154`
+- [`ripGrep @ src/utils/ripgrep.ts:345`](../../../claude-code-main/src/utils/ripgrep.ts#L345)（唯一执行入口），[`ripgrepCommand @ src/utils/ripgrep.ts:67`](../../../claude-code-main/src/utils/ripgrep.ts#L67)
+- Grep 参数构造：[`GrepTool @ src/tools/GrepTool/GrepTool.ts:160`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L160)，`call` 在 [`src/tools/GrepTool/GrepTool.ts:310`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L310)，起始参数 [`src/tools/GrepTool/GrepTool.ts:330`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L330)
+- `DEFAULT_HEAD_LIMIT = 250`：[`src/tools/GrepTool/GrepTool.ts:108`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L108)
+- Glob 参数构造：[`glob @ src/utils/glob.ts:66`](../../../claude-code-main/src/utils/glob.ts#L66)，[`src/utils/glob.ts:101`](../../../claude-code-main/src/utils/glob.ts#L101)（`'--files'`）
+- [`extractGlobBaseDirectory @ src/utils/glob.ts:17`](../../../claude-code-main/src/utils/glob.ts#L17)（绝对 pattern 拆分基点，因为 `--glob` 只吃相对）
+- [`GlobTool.call @ src/tools/GlobTool/GlobTool.ts:154`](../../../claude-code-main/src/tools/GlobTool/GlobTool.ts#L154)
 
 **为什么这么设计**
 - **不自己遍历**：ripgrep 自带 .gitignore/ignore 语义、并行目录遍历、mmap 与 SIMD 正则，Node 侧 `fs.readdir` 递归在万级文件仓库上慢一个数量级；两个工具复用同一进程调用也意味着「忽略规则、超时、EAGAIN、缓冲上限」只有一份实现。
@@ -322,15 +322,15 @@ Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFi
 工具返回 `ToolResult<T>` 后，执行器调 `processToolResultBlock` 把它映射成 `ToolResultBlockParam`，再按该工具的阈值判断是否外置：超阈值就整块写到 `<projectDir>/<sessionId>/tool-results/<tool_use_id>.{txt,json}`，把消息体换成 `<persisted-output>` 包裹的「大小 + 路径 + 前 2000 字节预览」。下一轮模型用 Read 打开那个路径即可拿回全文（Read 工具对该目录有读取豁免）。
 
 **关键锚点**
-- `ToolResult @ src/Tool.ts:321`
-- `getPersistenceThreshold @ src/utils/toolResultStorage.ts:55`（`Infinity` 直接返回；否则 GrowthBook 覆盖 > `Math.min(declared, 全局)`）
-- `DEFAULT_MAX_RESULT_SIZE_CHARS @ src/constants/toolLimits.ts:13`（50_000）
-- `maybePersistLargeToolResult @ src/utils/toolResultStorage.ts:272`；图片跳过在 `src/utils/toolResultStorage.ts:302`；阈值比较在 `src/utils/toolResultStorage.ts:309`
-- `persistToolResult @ src/utils/toolResultStorage.ts:137`（`flag: 'wx'` 幂等，EEXIST 视为已落盘）
-- `buildLargeToolResultMessage @ src/utils/toolResultStorage.ts:189`，`PREVIEW_SIZE_BYTES = 2000`：`src/utils/toolResultStorage.ts:109`
-- `getToolResultsDir @ src/utils/toolResultStorage.ts:104`，`ensureToolResultsDir @ src/utils/toolResultStorage.ts:122`
-- 回读豁免：`src/utils/permissions/filesystem.ts:1656` → 「Tool result files are allowed for reading」
-- 聚合预算：`MAX_TOOL_RESULTS_PER_MESSAGE_CHARS @ src/constants/toolLimits.ts:49`（200_000），执行点 `applyToolResultBudget @ src/query.ts:379`
+- [`ToolResult @ src/Tool.ts:321`](../../../claude-code-main/src/Tool.ts#L321)
+- [`getPersistenceThreshold @ src/utils/toolResultStorage.ts:55`](../../../claude-code-main/src/utils/toolResultStorage.ts#L55)（`Infinity` 直接返回；否则 GrowthBook 覆盖 > `Math.min(declared, 全局)`）
+- [`DEFAULT_MAX_RESULT_SIZE_CHARS @ src/constants/toolLimits.ts:13`](../../../claude-code-main/src/constants/toolLimits.ts#L13)（50_000）
+- [`maybePersistLargeToolResult @ src/utils/toolResultStorage.ts:272`](../../../claude-code-main/src/utils/toolResultStorage.ts#L272)；图片跳过在 [`src/utils/toolResultStorage.ts:302`](../../../claude-code-main/src/utils/toolResultStorage.ts#L302)；阈值比较在 [`src/utils/toolResultStorage.ts:309`](../../../claude-code-main/src/utils/toolResultStorage.ts#L309)
+- [`persistToolResult @ src/utils/toolResultStorage.ts:137`](../../../claude-code-main/src/utils/toolResultStorage.ts#L137)（`flag: 'wx'` 幂等，EEXIST 视为已落盘）
+- [`buildLargeToolResultMessage @ src/utils/toolResultStorage.ts:189`](../../../claude-code-main/src/utils/toolResultStorage.ts#L189)，`PREVIEW_SIZE_BYTES = 2000`：[`src/utils/toolResultStorage.ts:109`](../../../claude-code-main/src/utils/toolResultStorage.ts#L109)
+- [`getToolResultsDir @ src/utils/toolResultStorage.ts:104`](../../../claude-code-main/src/utils/toolResultStorage.ts#L104)，[`ensureToolResultsDir @ src/utils/toolResultStorage.ts:122`](../../../claude-code-main/src/utils/toolResultStorage.ts#L122)
+- 回读豁免：[`src/utils/permissions/filesystem.ts:1656`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L1656) → 「Tool result files are allowed for reading」
+- 聚合预算：[`MAX_TOOL_RESULTS_PER_MESSAGE_CHARS @ src/constants/toolLimits.ts:49`](../../../claude-code-main/src/constants/toolLimits.ts#L49)（200_000），执行点 [`applyToolResultBudget @ src/query.ts:379`](../../../claude-code-main/src/query.ts#L379)
 
 **为什么这么设计**
 截断会**丢信息且不可恢复**，外置则把「省 token」和「保全数据」分开：模型只看到 2KB 预览 + 一句「Full output saved to: …」，需要细节时主动 Read。目录选在会话目录下（`<project>/<session>/tool-results`）而不是 /tmp，是为了让 `/resume`、审计和清理（`utils/cleanup.ts`）都能按会话定位。
@@ -349,14 +349,14 @@ Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFi
 三个写入工具在**真正写盘之前**调 `fileHistoryTrackEdit`，把该文件当前内容备份成 v1（key 为内容哈希）；每接受一条用户消息，`fileHistoryMakeSnapshot` 为这条消息的 `uuid` 建一个快照，把已跟踪文件中有变化的再备份成 v(n+1)。`/rewind` 只是打开消息选择器，真正回滚由 `fileHistoryRewind` 按选中消息的 `uuid` 找快照并还原/删除文件。
 
 **关键锚点**
-- `fileHistoryEnabled @ src/utils/fileHistory.ts:63`（交互式：`config.fileCheckpointingEnabled !== false` 且未设 `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`；非交互式：必须 `CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING`）
-- `fileHistoryTrackEdit @ src/utils/fileHistory.ts:86`
-- `fileHistoryMakeSnapshot @ src/utils/fileHistory.ts:198`（`MAX_SNAPSHOTS = 100`：`src/utils/fileHistory.ts:54`）
-- `fileHistoryRewind @ src/utils/fileHistory.ts:347`
-- 调用点（写入侧）：`src/tools/FileEditTool/FileEditTool.ts:435`、`src/tools/FileWriteTool/FileWriteTool.ts:259`、`src/tools/NotebookEditTool/NotebookEditTool.ts:312`
-- 调用点（快照侧）：`src/utils/handlePromptSubmit.ts:528`、`src/QueryEngine.ts:645`、`src/screens/REPL.tsx:3094`
-- 命令入口：`src/commands/rewind/index.ts:3`（`/rewind`，别名 `checkpoint`，`load` 懒加载 `./rewind.js`）
-- 回滚执行：`src/screens/REPL.tsx:4912`（MessageSelector 的 `onRestoreCode`）
+- [`fileHistoryEnabled @ src/utils/fileHistory.ts:63`](../../../claude-code-main/src/utils/fileHistory.ts#L63)（交互式：`config.fileCheckpointingEnabled !== false` 且未设 `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`；非交互式：必须 `CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING`）
+- [`fileHistoryTrackEdit @ src/utils/fileHistory.ts:86`](../../../claude-code-main/src/utils/fileHistory.ts#L86)
+- [`fileHistoryMakeSnapshot @ src/utils/fileHistory.ts:198`](../../../claude-code-main/src/utils/fileHistory.ts#L198)（`MAX_SNAPSHOTS = 100`：[`src/utils/fileHistory.ts:54`](../../../claude-code-main/src/utils/fileHistory.ts#L54)）
+- [`fileHistoryRewind @ src/utils/fileHistory.ts:347`](../../../claude-code-main/src/utils/fileHistory.ts#L347)
+- 调用点（写入侧）：[`src/tools/FileEditTool/FileEditTool.ts:435`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L435)、[`src/tools/FileWriteTool/FileWriteTool.ts:259`](../../../claude-code-main/src/tools/FileWriteTool/FileWriteTool.ts#L259)、[`src/tools/NotebookEditTool/NotebookEditTool.ts:312`](../../../claude-code-main/src/tools/NotebookEditTool/NotebookEditTool.ts#L312)
+- 调用点（快照侧）：[`src/utils/handlePromptSubmit.ts:528`](../../../claude-code-main/src/utils/handlePromptSubmit.ts#L528)、[`src/QueryEngine.ts:645`](../../../claude-code-main/src/QueryEngine.ts#L645)、[`src/screens/REPL.tsx:3094`](../../../claude-code-main/src/screens/REPL.tsx#L3094)
+- 命令入口：[`src/commands/rewind/index.ts:3`](../../../claude-code-main/src/commands/rewind/index.ts#L3)（`/rewind`，别名 `checkpoint`，`load` 懒加载 `./rewind.js`）
+- 回滚执行：[`src/screens/REPL.tsx:4912`](../../../claude-code-main/src/screens/REPL.tsx#L4912)（MessageSelector 的 `onRestoreCode`）
 
 **为什么这么设计**
 - **备份在写前**：注释强调 `fileHistoryTrackEdit` 必须「before the file is actually added or edited」，且在原子临界区**之前**调用是安全的（幂等、按内容哈希），这样即使后续陈旧检测失败，最多留一个没用的备份，而不是坏状态。
@@ -375,61 +375,61 @@ Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFi
 
 | # | 符号 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `FileReadTool` | `src/tools/FileReadTool/FileReadTool.ts:337` | Read 工具定义，`maxResultSizeChars: Infinity` 退出外置 |
-| 2 | `FileEditTool` | `src/tools/FileEditTool/FileEditTool.ts:86` | Edit 工具定义，`maxResultSizeChars: 100_000` |
-| 3 | `FileWriteTool` | `src/tools/FileWriteTool/FileWriteTool.ts:94` | Write 工具定义，整文件覆盖 |
-| 4 | `GlobTool` | `src/tools/GlobTool/GlobTool.ts:57` | Glob 工具定义，结果上限来自 `globLimits.maxResults ?? 100` |
-| 5 | `GrepTool` | `src/tools/GrepTool/GrepTool.ts:160` | Grep 工具定义，`maxResultSizeChars: 20_000` 最低阈值 |
-| 6 | `callInner` | `src/tools/FileReadTool/FileReadTool.ts:804` | 四路分派：ipynb → 图片 → PDF → 文本 |
-| 7 | `readImageWithTokenBudget` | `src/tools/FileReadTool/FileReadTool.ts:1097` | 单次读字节 → 标准压缩 → token 超限再激进压缩 |
-| 8 | `MaxFileReadTokenExceededError` | `src/tools/FileReadTool/FileReadTool.ts:175` | token 上限异常，文案含 offset/limit 指引 |
-| 9 | `validateContentTokens` | `src/tools/FileReadTool/FileReadTool.ts:755` | 粗估 > maxTokens/4 才调 API 精确计数 |
-| 10 | `getDefaultFileReadingLimits` | `src/tools/FileReadTool/limits.ts:53` | 记忆化读取上限：env > GrowthBook > 常量 |
-| 11 | `MAX_LINES_TO_READ` | `src/tools/FileReadTool/prompt.ts:10` | 2000，仅出现在提示词与 attachment 截断，非 call 强制 |
-| 12 | `FILE_UNCHANGED_STUB` | `src/tools/FileReadTool/prompt.ts:7` | 重复读去重时回给模型的桩文本 |
-| 13 | `safeResolvePath` | `src/utils/fsOperations.ts:138` | 拦 UNC、跳特殊文件、失败回退原路径的解链器 |
-| 14 | `getPathsForPermissionCheck` | `src/utils/fsOperations.ts:288` | 原始路径 + 每跳 symlink target + 最终 realpath |
-| 15 | `resolveDeepestExistingAncestorSync` | `src/utils/fsOperations.ts:215` | 新文件写入时解析「最深已存在祖先」，挡悬空链接越界 |
-| 16 | `isDuplicatePath` | `src/utils/fsOperations.ts:187` | 按解链后路径去重（插件加载用，不在五工具主路径） |
-| 17 | `NodeFsOperations` | `src/utils/fsOperations.ts:384` | 默认 FsOperations 实现，可被测试/沙箱替换 |
-| 18 | `getFsImplementation` | `src/utils/fsOperations.ts:621` | 取当前 FS 实现的唯一入口 |
-| 19 | `expandPath` | `src/utils/path.ts:32` | 唯一路径归一入口：`~`、相对、NUL、Windows POSIX 风格 |
-| 20 | `containsPathTraversal` | `src/utils/path.ts:133` | `..` 穿越判定，真正在权限层被调用 |
-| 21 | `toRelativePath` | `src/utils/path.ts:95` | cwd 内路径相对化，省 token |
-| 22 | `FileState` | `src/utils/fileStateCache.ts:4` | `{content, timestamp, offset, limit, isPartialView?}` |
-| 23 | `isPartialView` | `src/utils/fileStateCache.ts:14` | 自动注入内容与磁盘不一致的标记，Edit/Write 拒绝 |
-| 24 | `FileStateCache` | `src/utils/fileStateCache.ts:30` | LRU(100 条 / 25MB)，key 经 `path.normalize` |
-| 25 | `fileReadCache` | `src/utils/fileReadCache.ts:96` | 进程级单例，1000 条 FIFO，仅服务同步读 |
-| 26 | `readFileSyncWithMetadata` | `src/utils/fileRead.ts:75` | 一次 `safeResolvePath` + 读，返回内容/编码/行尾 |
-| 27 | `readFileInRange` | `src/utils/readFileInRange.ts:73` | <10MB 走 fast path，否则流式；行区间读取 |
-| 28 | `FileTooLargeError` | `src/utils/readFileInRange.ts:57` | 文件总字节超 `maxSizeBytes` 时**读前**抛出 |
-| 29 | `MAX_OUTPUT_SIZE` | `src/utils/file.ts:48` | 256KB，文本读取的默认 `maxSizeBytes` |
-| 30 | `addLineNumbers` | `src/utils/file.ts:290` | `cat -n` 风格行号；compact 开关改 `N\t` 或 `N→` |
-| 31 | `getPersistenceThreshold` | `src/utils/toolResultStorage.ts:55` | 工具声明值与 50_000 取小，`Infinity` 豁免 |
-| 32 | `persistToolResult` | `src/utils/toolResultStorage.ts:137` | 落盘到 `tool-results/<id>.{txt,json}`，`wx` 幂等 |
-| 33 | `buildLargeToolResultMessage` | `src/utils/toolResultStorage.ts:189` | `<persisted-output>` + 大小 + 路径 + 2KB 预览 |
-| 34 | `getToolResultsDir` | `src/utils/toolResultStorage.ts:104` | `<projectDir>/<sessionId>/tool-results`，Read 对该目录豁免 |
-| 35 | `readPDF` | `src/utils/pdf.ts:34` | 校验 `%PDF-` 魔数 + 20MB 上限后 base64 化 |
-| 36 | `extractPDFPages` | `src/utils/pdf.ts:179` | `pdftoppm -jpeg -r 100` 拆页到 tool-results 子目录 |
-| 37 | `readNotebook` | `src/utils/notebook.ts:164` | 整文件读 + JSON 解析 + cell 处理 |
-| 38 | `mapNotebookCellsToToolResult` | `src/utils/notebook.ts:188` | cell → text/image block，并合并相邻 text |
-| 39 | `maybeResizeAndDownsampleImageBuffer` | `src/utils/imageResizer.ts:169` | ≤3.75MB 且 ≤2000×2000 时原样返回 |
-| 40 | `getImageProcessor` | `src/tools/FileReadTool/imageProcessor.ts:37` | 懒加载 sharp / `image-processor-napi`，双形态 default 解包 |
-| 41 | `ripGrep` | `src/utils/ripgrep.ts:345` | 唯一 rg 执行器：超时、EAGAIN 重试、退出码 1 = 无匹配 |
-| 42 | `glob` | `src/utils/glob.ts:66` | `rg --files` + 忽略规则 + 结果绝对化与截断 |
-| 43 | `findActualString` | `src/tools/FileEditTool/utils.ts:73` | 字面匹配失败后按弯引号归一重试 |
-| 44 | `preserveQuoteStyle` | `src/tools/FileEditTool/utils.ts:104` | 把 `new_string` 恢复成文件原本的弯引号风格 |
-| 45 | `applyEditToFile` | `src/tools/FileEditTool/utils.ts:206` | 函数式 replace/replaceAll，避免 `$&` 被当模式 |
-| 46 | `getPatchForEdit` | `src/tools/FileEditTool/utils.ts:234` | 生成 hunk + 更新后全文，不落盘 |
-| 47 | `FILE_UNEXPECTEDLY_MODIFIED_ERROR` | `src/tools/FileEditTool/constants.ts:10` | call 期陈旧检测抛出的错误文本 |
-| 48 | `MAX_EDIT_FILE_SIZE` | `src/tools/FileEditTool/FileEditTool.ts:84` | 1 GiB，防 OOM 的 stat 级上限 |
-| 49 | `countLinesChanged` | `src/utils/diff.ts:49` | 从 hunk 统计增删行，写入 LOC 计数与埋点 |
-| 50 | `fileHistoryTrackEdit` | `src/utils/fileHistory.ts:86` | 写盘前备份 v1，按内容哈希幂等 |
-| 51 | `fileHistoryMakeSnapshot` | `src/utils/fileHistory.ts:198` | 每条用户消息一个快照，上限 100 |
-| 52 | `fileHistoryRewind` | `src/utils/fileHistory.ts:347` | 按 messageId 找快照，还原或删除文件 |
-| 53 | `checkWritePermissionForTool` | `src/utils/permissions/filesystem.ts:1205` | 写类工具统一权限入口，逐路径查 deny |
-| 54 | `hasSuspiciousWindowsPathPattern` | `src/utils/permissions/filesystem.ts:537` | ADS/8.3 短名/`\\?\`/设备名/`...` 的后置防线 |
-| 55 | `runToolUse` | `src/services/tools/toolExecution.ts:337` | 调用 validateInput → checkPermissions → call 的编排点 |
+| 1 | `FileReadTool` | [`src/tools/FileReadTool/FileReadTool.ts:337`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L337) | Read 工具定义，`maxResultSizeChars: Infinity` 退出外置 |
+| 2 | `FileEditTool` | [`src/tools/FileEditTool/FileEditTool.ts:86`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L86) | Edit 工具定义，`maxResultSizeChars: 100_000` |
+| 3 | `FileWriteTool` | [`src/tools/FileWriteTool/FileWriteTool.ts:94`](../../../claude-code-main/src/tools/FileWriteTool/FileWriteTool.ts#L94) | Write 工具定义，整文件覆盖 |
+| 4 | `GlobTool` | [`src/tools/GlobTool/GlobTool.ts:57`](../../../claude-code-main/src/tools/GlobTool/GlobTool.ts#L57) | Glob 工具定义，结果上限来自 `globLimits.maxResults ?? 100` |
+| 5 | `GrepTool` | [`src/tools/GrepTool/GrepTool.ts:160`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L160) | Grep 工具定义，`maxResultSizeChars: 20_000` 最低阈值 |
+| 6 | `callInner` | [`src/tools/FileReadTool/FileReadTool.ts:804`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L804) | 四路分派：ipynb → 图片 → PDF → 文本 |
+| 7 | `readImageWithTokenBudget` | [`src/tools/FileReadTool/FileReadTool.ts:1097`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L1097) | 单次读字节 → 标准压缩 → token 超限再激进压缩 |
+| 8 | `MaxFileReadTokenExceededError` | [`src/tools/FileReadTool/FileReadTool.ts:175`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L175) | token 上限异常，文案含 offset/limit 指引 |
+| 9 | `validateContentTokens` | [`src/tools/FileReadTool/FileReadTool.ts:755`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L755) | 粗估 > maxTokens/4 才调 API 精确计数 |
+| 10 | `getDefaultFileReadingLimits` | [`src/tools/FileReadTool/limits.ts:53`](../../../claude-code-main/src/tools/FileReadTool/limits.ts#L53) | 记忆化读取上限：env > GrowthBook > 常量 |
+| 11 | `MAX_LINES_TO_READ` | [`src/tools/FileReadTool/prompt.ts:10`](../../../claude-code-main/src/tools/FileReadTool/prompt.ts#L10) | 2000，仅出现在提示词与 attachment 截断，非 call 强制 |
+| 12 | `FILE_UNCHANGED_STUB` | [`src/tools/FileReadTool/prompt.ts:7`](../../../claude-code-main/src/tools/FileReadTool/prompt.ts#L7) | 重复读去重时回给模型的桩文本 |
+| 13 | `safeResolvePath` | [`src/utils/fsOperations.ts:138`](../../../claude-code-main/src/utils/fsOperations.ts#L138) | 拦 UNC、跳特殊文件、失败回退原路径的解链器 |
+| 14 | `getPathsForPermissionCheck` | [`src/utils/fsOperations.ts:288`](../../../claude-code-main/src/utils/fsOperations.ts#L288) | 原始路径 + 每跳 symlink target + 最终 realpath |
+| 15 | `resolveDeepestExistingAncestorSync` | [`src/utils/fsOperations.ts:215`](../../../claude-code-main/src/utils/fsOperations.ts#L215) | 新文件写入时解析「最深已存在祖先」，挡悬空链接越界 |
+| 16 | `isDuplicatePath` | [`src/utils/fsOperations.ts:187`](../../../claude-code-main/src/utils/fsOperations.ts#L187) | 按解链后路径去重（插件加载用，不在五工具主路径） |
+| 17 | `NodeFsOperations` | [`src/utils/fsOperations.ts:384`](../../../claude-code-main/src/utils/fsOperations.ts#L384) | 默认 FsOperations 实现，可被测试/沙箱替换 |
+| 18 | `getFsImplementation` | [`src/utils/fsOperations.ts:621`](../../../claude-code-main/src/utils/fsOperations.ts#L621) | 取当前 FS 实现的唯一入口 |
+| 19 | `expandPath` | [`src/utils/path.ts:32`](../../../claude-code-main/src/utils/path.ts#L32) | 唯一路径归一入口：`~`、相对、NUL、Windows POSIX 风格 |
+| 20 | `containsPathTraversal` | [`src/utils/path.ts:133`](../../../claude-code-main/src/utils/path.ts#L133) | `..` 穿越判定，真正在权限层被调用 |
+| 21 | `toRelativePath` | [`src/utils/path.ts:95`](../../../claude-code-main/src/utils/path.ts#L95) | cwd 内路径相对化，省 token |
+| 22 | `FileState` | [`src/utils/fileStateCache.ts:4`](../../../claude-code-main/src/utils/fileStateCache.ts#L4) | `{content, timestamp, offset, limit, isPartialView?}` |
+| 23 | `isPartialView` | [`src/utils/fileStateCache.ts:14`](../../../claude-code-main/src/utils/fileStateCache.ts#L14) | 自动注入内容与磁盘不一致的标记，Edit/Write 拒绝 |
+| 24 | `FileStateCache` | [`src/utils/fileStateCache.ts:30`](../../../claude-code-main/src/utils/fileStateCache.ts#L30) | LRU(100 条 / 25MB)，key 经 `path.normalize` |
+| 25 | `fileReadCache` | [`src/utils/fileReadCache.ts:96`](../../../claude-code-main/src/utils/fileReadCache.ts#L96) | 进程级单例，1000 条 FIFO，仅服务同步读 |
+| 26 | `readFileSyncWithMetadata` | [`src/utils/fileRead.ts:75`](../../../claude-code-main/src/utils/fileRead.ts#L75) | 一次 `safeResolvePath` + 读，返回内容/编码/行尾 |
+| 27 | `readFileInRange` | [`src/utils/readFileInRange.ts:73`](../../../claude-code-main/src/utils/readFileInRange.ts#L73) | <10MB 走 fast path，否则流式；行区间读取 |
+| 28 | `FileTooLargeError` | [`src/utils/readFileInRange.ts:57`](../../../claude-code-main/src/utils/readFileInRange.ts#L57) | 文件总字节超 `maxSizeBytes` 时**读前**抛出 |
+| 29 | `MAX_OUTPUT_SIZE` | [`src/utils/file.ts:48`](../../../claude-code-main/src/utils/file.ts#L48) | 256KB，文本读取的默认 `maxSizeBytes` |
+| 30 | `addLineNumbers` | [`src/utils/file.ts:290`](../../../claude-code-main/src/utils/file.ts#L290) | `cat -n` 风格行号；compact 开关改 `N\t` 或 `N→` |
+| 31 | `getPersistenceThreshold` | [`src/utils/toolResultStorage.ts:55`](../../../claude-code-main/src/utils/toolResultStorage.ts#L55) | 工具声明值与 50_000 取小，`Infinity` 豁免 |
+| 32 | `persistToolResult` | [`src/utils/toolResultStorage.ts:137`](../../../claude-code-main/src/utils/toolResultStorage.ts#L137) | 落盘到 `tool-results/<id>.{txt,json}`，`wx` 幂等 |
+| 33 | `buildLargeToolResultMessage` | [`src/utils/toolResultStorage.ts:189`](../../../claude-code-main/src/utils/toolResultStorage.ts#L189) | `<persisted-output>` + 大小 + 路径 + 2KB 预览 |
+| 34 | `getToolResultsDir` | [`src/utils/toolResultStorage.ts:104`](../../../claude-code-main/src/utils/toolResultStorage.ts#L104) | `<projectDir>/<sessionId>/tool-results`，Read 对该目录豁免 |
+| 35 | `readPDF` | [`src/utils/pdf.ts:34`](../../../claude-code-main/src/utils/pdf.ts#L34) | 校验 `%PDF-` 魔数 + 20MB 上限后 base64 化 |
+| 36 | `extractPDFPages` | [`src/utils/pdf.ts:179`](../../../claude-code-main/src/utils/pdf.ts#L179) | `pdftoppm -jpeg -r 100` 拆页到 tool-results 子目录 |
+| 37 | `readNotebook` | [`src/utils/notebook.ts:164`](../../../claude-code-main/src/utils/notebook.ts#L164) | 整文件读 + JSON 解析 + cell 处理 |
+| 38 | `mapNotebookCellsToToolResult` | [`src/utils/notebook.ts:188`](../../../claude-code-main/src/utils/notebook.ts#L188) | cell → text/image block，并合并相邻 text |
+| 39 | `maybeResizeAndDownsampleImageBuffer` | [`src/utils/imageResizer.ts:169`](../../../claude-code-main/src/utils/imageResizer.ts#L169) | ≤3.75MB 且 ≤2000×2000 时原样返回 |
+| 40 | `getImageProcessor` | [`src/tools/FileReadTool/imageProcessor.ts:37`](../../../claude-code-main/src/tools/FileReadTool/imageProcessor.ts#L37) | 懒加载 sharp / `image-processor-napi`，双形态 default 解包 |
+| 41 | `ripGrep` | [`src/utils/ripgrep.ts:345`](../../../claude-code-main/src/utils/ripgrep.ts#L345) | 唯一 rg 执行器：超时、EAGAIN 重试、退出码 1 = 无匹配 |
+| 42 | `glob` | [`src/utils/glob.ts:66`](../../../claude-code-main/src/utils/glob.ts#L66) | `rg --files` + 忽略规则 + 结果绝对化与截断 |
+| 43 | `findActualString` | [`src/tools/FileEditTool/utils.ts:73`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L73) | 字面匹配失败后按弯引号归一重试 |
+| 44 | `preserveQuoteStyle` | [`src/tools/FileEditTool/utils.ts:104`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L104) | 把 `new_string` 恢复成文件原本的弯引号风格 |
+| 45 | `applyEditToFile` | [`src/tools/FileEditTool/utils.ts:206`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L206) | 函数式 replace/replaceAll，避免 `$&` 被当模式 |
+| 46 | `getPatchForEdit` | [`src/tools/FileEditTool/utils.ts:234`](../../../claude-code-main/src/tools/FileEditTool/utils.ts#L234) | 生成 hunk + 更新后全文，不落盘 |
+| 47 | `FILE_UNEXPECTEDLY_MODIFIED_ERROR` | [`src/tools/FileEditTool/constants.ts:10`](../../../claude-code-main/src/tools/FileEditTool/constants.ts#L10) | call 期陈旧检测抛出的错误文本 |
+| 48 | `MAX_EDIT_FILE_SIZE` | [`src/tools/FileEditTool/FileEditTool.ts:84`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L84) | 1 GiB，防 OOM 的 stat 级上限 |
+| 49 | `countLinesChanged` | [`src/utils/diff.ts:49`](../../../claude-code-main/src/utils/diff.ts#L49) | 从 hunk 统计增删行，写入 LOC 计数与埋点 |
+| 50 | `fileHistoryTrackEdit` | [`src/utils/fileHistory.ts:86`](../../../claude-code-main/src/utils/fileHistory.ts#L86) | 写盘前备份 v1，按内容哈希幂等 |
+| 51 | `fileHistoryMakeSnapshot` | [`src/utils/fileHistory.ts:198`](../../../claude-code-main/src/utils/fileHistory.ts#L198) | 每条用户消息一个快照，上限 100 |
+| 52 | `fileHistoryRewind` | [`src/utils/fileHistory.ts:347`](../../../claude-code-main/src/utils/fileHistory.ts#L347) | 按 messageId 找快照，还原或删除文件 |
+| 53 | `checkWritePermissionForTool` | [`src/utils/permissions/filesystem.ts:1205`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L1205) | 写类工具统一权限入口，逐路径查 deny |
+| 54 | `hasSuspiciousWindowsPathPattern` | [`src/utils/permissions/filesystem.ts:537`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L537) | ADS/8.3 短名/`\\?\`/设备名/`...` 的后置防线 |
+| 55 | `runToolUse` | [`src/services/tools/toolExecution.ts:337`](../../../claude-code-main/src/services/tools/toolExecution.ts#L337) | 调用 validateInput → checkPermissions → call 的编排点 |
 
 ### 五工具 × 共享基础设施矩阵
 
@@ -466,7 +466,7 @@ Edit、Write、NotebookEdit 三个写入工具在 `validateInput` 里查 `readFi
 
 ## 5. 数据结构与消息形态
 
-### 5.1 `ToolResult<T>`（存在，`src/Tool.ts:321`）
+### 5.1 `ToolResult<T>`（存在，[`src/Tool.ts:321`](../../../claude-code-main/src/Tool.ts#L321)）
 
 ```ts
 export type ToolResult<T> = {
@@ -480,7 +480,7 @@ export type ToolResult<T> = {
 
 `newMessages` 是 Read 的关键出口：图片的尺寸元信息、PDF 拆页后的 image blocks、整份 PDF 的 document block 都从这里以 `isMeta: true` 的 user 消息插入，**不占** `tool_result` 的正文。
 
-### 5.2 `FileReadOutput`（Read 的实际返回，`src/tools/FileReadTool/FileReadTool.ts:248`）
+### 5.2 `FileReadOutput`（Read 的实际返回，[`src/tools/FileReadTool/FileReadTool.ts:248`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L248)）
 
 `outputSchema` 是 `z.discriminatedUnion('type', [...])`，六种形态：
 
@@ -529,7 +529,7 @@ type Output =
 
 `FileWriteOutput` 形状类似但用 `type: 'create' | 'update'` 与 `originalFile: string | null`（新文件为 null）。
 
-### 5.4 `FileState`（存在，`src/utils/fileStateCache.ts:4`）
+### 5.4 `FileState`（存在，[`src/utils/fileStateCache.ts:4`](../../../claude-code-main/src/utils/fileStateCache.ts#L4)）
 
 ```ts
 type FileState = {
@@ -567,7 +567,7 @@ type NotebookOutputImage = { image_data: string; media_type: 'image/png' | 'imag
 
 ### 5.6 `PermissionDecision` 与校验结果
 
-**校验结果** `ValidationResult`（存在，`src/Tool.ts:95`）：
+**校验结果** `ValidationResult`（存在，[`src/Tool.ts:95`](../../../claude-code-main/src/Tool.ts#L95)）：
 
 ```ts
 export type ValidationResult =
@@ -575,7 +575,7 @@ export type ValidationResult =
   | { result: false; message: string; errorCode: number }
 ```
 
-值得注意的一处**实现超出声明**：`FileEditTool.validateInput` 的失败返回值里额外带了 `behavior: 'ask'` 与 `meta`（如 `meta.isFilePathAbsolute`、`meta.actualOldString`），这两个字段不在 `ValidationResult` 的声明里——因为该方法没有写返回类型标注，靠推断通过 `satisfies ToolDef`。实际消费方 `runToolUse` 只读 `result` / `message` / `errorCode`，并把失败包成 `<tool_use_error>…</tool_use_error>` 且 `is_error: true`（`src/services/tools/toolExecution.ts:720`）。因此 `behavior` 在这里**不影响执行结果**，只是被顺带带出。
+值得注意的一处**实现超出声明**：`FileEditTool.validateInput` 的失败返回值里额外带了 `behavior: 'ask'` 与 `meta`（如 `meta.isFilePathAbsolute`、`meta.actualOldString`），这两个字段不在 `ValidationResult` 的声明里——因为该方法没有写返回类型标注，靠推断通过 `satisfies ToolDef`。实际消费方 `runToolUse` 只读 `result` / `message` / `errorCode`，并把失败包成 `<tool_use_error>…</tool_use_error>` 且 `is_error: true`（[`src/services/tools/toolExecution.ts:720`](../../../claude-code-main/src/services/tools/toolExecution.ts#L720)）。因此 `behavior` 在这里**不影响执行结果**，只是被顺带带出。
 
 **权限结果** `PermissionDecision`（存在，`src/types/permissions.ts`，非缺失模块）：
 
@@ -596,9 +596,9 @@ export type PermissionDecision<Input> =
       decisionReason: PermissionDecisionReason; toolUseID?: string }
 ```
 
-`PermissionResult = PermissionDecision | { behavior: 'passthrough'; … }`；`Tool.checkPermissions` 声明返回的是 `PermissionResult`（`src/Tool.ts:500`）。`PermissionDecisionReason` 是 11 元的判别联合（`rule` / `mode` / `subcommandResults` / `permissionPromptTool` / `hook` / `asyncAgent` / `sandboxOverride` / `classifier` / `workingDir` / `safetyCheck` / `other`）。
+`PermissionResult = PermissionDecision | { behavior: 'passthrough'; … }`；`Tool.checkPermissions` 声明返回的是 `PermissionResult`（[`src/Tool.ts:500`](../../../claude-code-main/src/Tool.ts#L500)）。`PermissionDecisionReason` 是 11 元的判别联合（`rule` / `mode` / `subcommandResults` / `permissionPromptTool` / `hook` / `asyncAgent` / `sandboxOverride` / `classifier` / `workingDir` / `safetyCheck` / `other`）。
 
-**顺序契约**：`Tool.ts` 的注释明确写着 `checkPermissions` 是「Only called after validateInput() passes」（`src/Tool.ts:495`）。这正是阶段 4 里「未读先改」不会弹权限框的原因。
+**顺序契约**：`Tool.ts` 的注释明确写着 `checkPermissions` 是「Only called after validateInput() passes」（[`src/Tool.ts:495`](../../../claude-code-main/src/Tool.ts#L495)）。这正是阶段 4 里「未读先改」不会弹权限框的原因。
 
 ### 5.7 外置结果的消息形态
 
@@ -622,31 +622,31 @@ Preview (first 2KB):
 
 ### H-LOOP-TO-FILE（FLOW-03 → 本流程，in）
 
-主循环通过 `runToolUse @ src/services/tools/toolExecution.ts:337` 驱动每个工具：`validateInput` → `checkPermissions` → `call` → `processToolResultBlock`。本流程贡献给主循环的三件事：
+主循环通过 [`runToolUse @ src/services/tools/toolExecution.ts:337`](../../../claude-code-main/src/services/tools/toolExecution.ts#L337) 驱动每个工具：`validateInput` → `checkPermissions` → `call` → `processToolResultBlock`。本流程贡献给主循环的三件事：
 
-1. **结果回灌形态**：`ToolResult<T>` → `ToolResultBlockParam`，超阈值时变成 `<persisted-output>` 预览（`processToolResultBlock @ src/utils/toolResultStorage.ts:205`）。
-2. **每消息聚合预算**：主循环在 `applyToolResultBudget @ src/query.ts:379` 处对单条 user 消息的全部 tool_result 施加 200_000 字符上限，替换决策写进 transcript 以保持 resume 后 prompt cache 前缀一致。
+1. **结果回灌形态**：`ToolResult<T>` → `ToolResultBlockParam`，超阈值时变成 `<persisted-output>` 预览（[`processToolResultBlock @ src/utils/toolResultStorage.ts:205`](../../../claude-code-main/src/utils/toolResultStorage.ts#L205)）。
+2. **每消息聚合预算**：主循环在 [`applyToolResultBudget @ src/query.ts:379`](../../../claude-code-main/src/query.ts#L379) 处对单条 user 消息的全部 tool_result 施加 200_000 字符上限，替换决策写进 transcript 以保持 resume 后 prompt cache 前缀一致。
 3. **重复读去重**：`FileReadTool.call` 在 `readFileState` 命中同文件同区间且 mtime 未变时返回 `file_unchanged` 桩，避免同一份内容在上下文里出现两次（注释给出约 18% 的 Read 调用属同文件重复的观测）。去重受 `tengu_read_dedup_killswitch` 控制，**flag 为 false 时才启用**，属默认路径但可被远端关掉。
 
 ### H-PERM-TO-FILE（FLOW-04 → 本流程，in）
 
 FLOW-04 提供三个决策入口，本流程只负责把路径交过去：
 
-- `checkReadPermissionForTool @ src/utils/permissions/filesystem.ts:1030`（Read/Glob/Grep）
-- `checkWritePermissionForTool @ src/utils/permissions/filesystem.ts:1205`（Edit/Write/NotebookEdit）
+- [`checkReadPermissionForTool @ src/utils/permissions/filesystem.ts:1030`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L1030)（Read/Glob/Grep）
+- [`checkWritePermissionForTool @ src/utils/permissions/filesystem.ts:1205`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L1205)（Edit/Write/NotebookEdit）
 - `matchingRuleForInput`（validateInput 阶段的 deny 预检，先于弹窗）
 
 **关键契约**：五个工具的 `checkPermissions` 都先调 `getPathsForPermissionCheck(tool.getPath(input))` 或让权限层内部调用它——即权限判定单位是「一组路径」而非一个路径。任何新增文件工具若绕过 `getPath`，`checkReadPermissionForTool` 会直接回 `ask` 并提示「tool didn't provide a path」。
 
-另有一条双向约定：Read 对 `tool-results/`、会话 plan 文件、scratchpad 目录有**内置放行**（`src/utils/permissions/filesystem.ts:1656`），这既是权限逻辑也是「外置结果能被自己读回」的前提。
+另有一条双向约定：Read 对 `tool-results/`、会话 plan 文件、scratchpad 目录有**内置放行**（[`src/utils/permissions/filesystem.ts:1656`](../../../claude-code-main/src/utils/permissions/filesystem.ts#L1656)），这既是权限逻辑也是「外置结果能被自己读回」的前提。
 
 ### 与其他流程
 
-- **FLOW-09（diff 渲染）**：本流程只产出 `structuredPatch` 与可选的 `gitDiff`（`ToolUseDiff @ src/utils/gitDiff.ts:386`），终端里怎么画由 UI 层决定。`getPatchForEdits` 明确「patch 仅供展示，tab 已换空格」，所以渲染层拿到的不是可直接写回的文本。
+- **FLOW-09（diff 渲染）**：本流程只产出 `structuredPatch` 与可选的 `gitDiff`（[`ToolUseDiff @ src/utils/gitDiff.ts:386`](../../../claude-code-main/src/utils/gitDiff.ts#L386)），终端里怎么画由 UI 层决定。`getPatchForEdits` 明确「patch 仅供展示，tab 已换空格」，所以渲染层拿到的不是可直接写回的文本。
 - **FLOW-11（TUI/REPL）**：`src/screens/REPL.tsx` 直接持有 `fileHistory` 状态并调用 `fileHistoryMakeSnapshot` / `fileHistoryRewind`，`/rewind` 的交互完全在 REPL 的 MessageSelector。
 - **FLOW-12（API/计费）**：`validateContentTokens` 的精确计数依赖 `countTokensWithAPI`；图片按 `ceil(base64长 * 0.125)` 估 token，PDF 按原生 document block 计入请求体。
-- **FLOW-05（Bash）**：共享 `expandPath`、`getFsImplementation`、`toolResultStorage`、`fileReadCache` 无关但共享 `ripgrep`；Bash 的结果外置走自己的 `<persisted-output>` 构造路径（`src/tools/BashTool/BashTool.tsx:589`），与本流程共用同一个目录与标签。
-- **FLOW-07（子 Agent）**：`readFileState` 在 fork 时被克隆（`src/utils/forkedAgent.ts:379`），意味着子 Agent 继承父会话的「已读」视图；`isolatedToolUseContext` 则会 `clear()`。
+- **FLOW-05（Bash）**：共享 `expandPath`、`getFsImplementation`、`toolResultStorage`、`fileReadCache` 无关但共享 `ripgrep`；Bash 的结果外置走自己的 `<persisted-output>` 构造路径（[`src/tools/BashTool/BashTool.tsx:589`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L589)），与本流程共用同一个目录与标签。
+- **FLOW-07（子 Agent）**：`readFileState` 在 fork 时被克隆（[`src/utils/forkedAgent.ts:379`](../../../claude-code-main/src/utils/forkedAgent.ts#L379)），意味着子 Agent 继承父会话的「已读」视图；`isolatedToolUseContext` 则会 `clear()`。
 
 ---
 
@@ -660,5 +660,5 @@ FLOW-04 提供三个决策入口，本流程只负责把路径交过去：
 6. **`types/notebook.ts` 缺失**：`NotebookCellSource` / `NotebookOutputImage` 只能从使用侧反推（见 5.5），字段可选性是推断而非契约。
 7. **`FileEditTool.validateInput` 的返回类型未标注**：它返回了 `behavior: 'ask'` 与 `meta` 等 `ValidationResult` 未声明的字段，靠推断 + `satisfies ToolDef` 通过。消费方只读 `result`/`message`/`errorCode`，所以这些字段当前是死数据；是否为将来「校验失败直接转成权限询问」预留，无 git/blame 无法判定。
 8. **`isPartialView` 在 NotebookEdit 缺位**：Edit/Write 都拒绝 `isPartialView` 条目，NotebookEdit 只判「有无条目」。自动注入的记忆文件若被标 partial，理论上可直接 NotebookEdit，但对 `.ipynb` 几乎不会命中——这是实际无影响还是待补齐的对称性，无法判定。
-9. **`validateInputForSettingsFileEdit` 的实现未展开**：Edit 对 settings 类文件额外调这个校验（`FileEditTool.ts:345` 附近），它会把「模拟后的最终内容」交出去；其规则内容属 FLOW-04/FLOW-08 交叉区，本文未读。
+9. **`validateInputForSettingsFileEdit` 的实现未展开**：Edit 对 settings 类文件额外调这个校验（[`FileEditTool.ts:345`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L345) 附近），它会把「模拟后的最终内容」交出去；其规则内容属 FLOW-04/FLOW-08 交叉区，本文未读。
 10. **`attachments.ts`（3997 行）只取了文件转附件的片段**：即 `MAX_LINES_TO_READ` 截断、`isPartialView` 写入、`getChangedFiles` 三处；其余附件形态（`compact_file_reference`、`edited_image_file` 等）未系统覆盖，可能遗漏与本流程相关的读取路径。

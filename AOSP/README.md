@@ -104,9 +104,9 @@ bash /path/to/AOSP_Learn/scripts/buildandinstall/installImage.sh
 ### 3.4 两个容易踩的坑
 
 1. **`ccache` 必须设 `CCACHE_EXEC`**。只设 `USE_CCACHE=1` 不生效，
-   `build/make/core/ccache.mk:31` 会先判断 `CCACHE_EXEC` 是否非空。脚本已包含。
+   [`build/make/core/ccache.mk:31`](../../../AOSP/aosp/build/make/core/ccache.mk#L31) 会先判断 `CCACHE_EXEC` 是否非空。脚本已包含。
 2. **`fastboot flashall -w` 只擦 3 个分区**：`userdata`、`cache`、`metadata`
-   （`fastboot.cpp:2607` 硬编码），不是擦全盘。
+   （[`fastboot.cpp:2607`](../../../AOSP/aosp/system/core/fastboot/fastboot.cpp#L2607) 硬编码），不是擦全盘。
 
 ---
 

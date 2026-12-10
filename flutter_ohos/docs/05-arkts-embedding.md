@@ -173,7 +173,7 @@ sequenceDiagram
 - `FlutterAbility`（ability 级，`FlutterAbility.ets:44`，实现 `Host`）
 - `FlutterEntry`（页面级，`FlutterEntry.ets:35`，同样 `implements Host`，用 `aboutToAppear` 驱动 `createView` + `onAttach`）
 
-`FlutterAbilityAndEntryDelegate`（`FlutterAbilityAndEntryDelegate.ets:46`，`implements ExclusiveAppComponent<UIAbility>`）把「找引擎 / 附着引擎 / 建 view / 分发生命周期 / 发 Dart 入口」全部收在一处，两种宿主只实现 `Host`（:657，`extends FlutterEngineProvider, FlutterEngineConfigurator, PlatformPluginDelegate`）的策略方法。这正是 Android `FlutterActivity`（`FlutterActivity.java:211`）与 `FlutterActivityAndFragmentDelegate`（`FlutterActivityAndFragmentDelegate.java:75`）的同一分工，鸿蒙版只是把 Activity/Fragment 换成 Ability/Entry。
+`FlutterAbilityAndEntryDelegate`（`FlutterAbilityAndEntryDelegate.ets:46`，`implements ExclusiveAppComponent<UIAbility>`）把「找引擎 / 附着引擎 / 建 view / 分发生命周期 / 发 Dart 入口」全部收在一处，两种宿主只实现 `Host`（:657，`extends FlutterEngineProvider, FlutterEngineConfigurator, PlatformPluginDelegate`）的策略方法。这正是 Android `FlutterActivity`（[`FlutterActivity.java:211`](../../../flutter_ohos/engine/src/flutter/shell/platform/android/io/flutter/embedding/android/FlutterActivity.java#L211)）与 `FlutterActivityAndFragmentDelegate`（[`FlutterActivityAndFragmentDelegate.java:75`](../../../flutter_ohos/engine/src/flutter/shell/platform/android/io/flutter/embedding/android/FlutterActivityAndFragmentDelegate.java#L75)）的同一分工，鸿蒙版只是把 Activity/Fragment 换成 Ability/Entry。
 
 `FlutterAbilityLaunchConfigs`（`FlutterAbilityLaunchConfigs.ets:21`）则是这套机制对外的**字符串契约**：`io.flutter.Entrypoint`、`route`、`cached_engine_id`、`cached_engine_group_id`、`dart_entrypoint_args`、`destroy_engine_with_activity`、`background_mode`、`viewport_metrics`。`FlutterAbility.getInitialRoute()`（:394）、`getDartEntrypointArgs()`、`getCachedEngineId()`（:456）都直接读 `launchWant.parameters![...]`。
 
@@ -242,14 +242,14 @@ C++ PlatformViewOHOSNapi::FlutterViewOnPreEngineRestart (platform_view_ohos_napi
 | 预热队列 | `nextSpawnNapi`（:77 声明、:436/:488 消费） | `preSpawn` 预先建好挂在 `nextSpawnNapi`，下一次 `spawn` 直接取走不再原生调用 |
 | 上行消息（ArkTS→Dart） | `dispatchEmptyPlatformMessage` :288 / `dispatchPlatformMessage` :313 / `invokePlatformMessageEmptyResponseCallback` :335 / `invokePlatformMessageResponseCallback` :356 | 都先 `ensureRunningOnMainThread()` + `isAttached()` 双检 |
 | 下行消息（Dart→ArkTS） | `handlePlatformMessage` :540 / `handlePlatformMessageResponse` :526 | **由 C++ `InvokeJsMethod` 反向调用**，非 ArkTS 主动 |
-| 下行生命周期 | `onFirstFrame` :588 / `onPreEngineRestart` :610 | 同样是 C++ 反向调用（`platform_view_ohos_napi.cpp:394` / `:413`） |
+| 下行生命周期 | `onFirstFrame` :588 / `onPreEngineRestart` :610 | 同样是 C++ 反向调用（[`platform_view_ohos_napi.cpp:394`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L394) / `:413`） |
 | 视口 | `setViewportMetrics` :394（19 实参 → `nativeSetViewportMetrics`） | 每帧尺寸变化的唯一出口 |
 | 视图绑定 | `xComponentAttachFlutterEngine` :770 / `xComponentPreDraw` :780 / `xComponentDetachFlutterEngine` :788 / `xComponentDisPatchMouseWheel` :798 | 传 `(xcomponentId, nativeShellHolderId)` |
 | 纹理 | `registerTexture` / `unregisterTexture` / `setTextureBufferSize` / `notifyTextureResizing` / `registerPixelMap` / `setTextureBackGroundPixelMap` / `setTextureBackGroundColor` / `getTextureWindowId` / `getTextureWindowPtr` / `setExternalNativeImage{,Ptr}` / `resetExternalTexture` / `enableFrameCache` | 外部纹理与帧缓存 |
 | 无障碍 | `setSemanticsEnabled` :647 / `accessibilityStateChange` :728 / `setAccessibilityFeatures` :663 / `dispatchSemanticsAction` :688 | 见 §4 bug 线索 |
 | 系统 | `setFontWeightScale` :1149 / `getSystemLanguages` :752 / `setPipVisible` :1059 / `SetQosOnLowMemory` :1228 / `SetAnimationStatus` :1232 / `NotifyPageChanged` :1236 / LTPO 五连（`LTPODispatchHighFrameRate` :1246 等） | |
 
-`nativeShellHolderId`（:63）的作用是**跨语言句柄**：它是 `nativeAttach` 返回的 int64，本质是 C++ 侧 `OHOSShellHolder*` 的地址。证据在 `ohos_xcomponent_adapter.cpp:494`，`XComponentBase::AttachFlutterEngine` 收到的是**字符串**形式的 id，然后 `shellholder_ptr_ = reinterpret_cast<OHOSShellHolder*>(std::stoll(shellholderId_));`。因此 ArkTS 侧每个 `FlutterNapi` 实例 = 一个 native shell；`isAttached()`（:272）就是 `nativeShellHolderId != null`。
+`nativeShellHolderId`（:63）的作用是**跨语言句柄**：它是 `nativeAttach` 返回的 int64，本质是 C++ 侧 `OHOSShellHolder*` 的地址。证据在 [`ohos_xcomponent_adapter.cpp:494`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L494)，`XComponentBase::AttachFlutterEngine` 收到的是**字符串**形式的 id，然后 `shellholder_ptr_ = reinterpret_cast<OHOSShellHolder*>(std::stoll(shellholderId_));`。因此 ArkTS 侧每个 `FlutterNapi` 实例 = 一个 native shell；`isAttached()`（:272）就是 `nativeShellHolderId != null`。
 
 **它是不是唯一通道？不是。** 全树 `import flutter from 'libflutter.so'` 有 5 个文件：
 
@@ -265,8 +265,8 @@ embedding/ohos/FlutterPage.ets:13
 
 **线程模型（与第 1 批平台事实 3 结合）**
 
-- `PlatformMessageHandlerOHOS`（`platform_message_handler_ohos.h:21`）重写了 `DoesHandlePlatformMessageOnPlatformThread() { return true; }`，`HandlePlatformMessage`（`.cpp:19`）里 `platform_task_runner_->PostTask(...)` 再 `napi_facade->FlutterViewHandlePlatformMessage(...)`。
-- 那个 `platform_task_runner` 就是 `nativeAttach` 时 `napi_get_uv_event_loop(env, &platform_loop)` 拿到的 **ArkTS 线程**的事件循环（`platform_view_ohos_napi.cpp:610` 附近）。
+- `PlatformMessageHandlerOHOS`（[`platform_message_handler_ohos.h:21`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h#L21)）重写了 `DoesHandlePlatformMessageOnPlatformThread() { return true; }`，`HandlePlatformMessage`（`.cpp:19`）里 `platform_task_runner_->PostTask(...)` 再 `napi_facade->FlutterViewHandlePlatformMessage(...)`。
+- 那个 `platform_task_runner` 就是 `nativeAttach` 时 `napi_get_uv_event_loop(env, &platform_loop)` 拿到的 **ArkTS 线程**的事件循环（[`platform_view_ohos_napi.cpp:610`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L610) 附近）。
 - OHOS 默认 `merged_platform_ui_thread = kEnabled`（FLOW-04 已确认），ui_runner == platform_runner。所以 Dart 的 UI 任务与打回 ArkTS 的平台消息**共享同一个消息循环**：ArkTS 侧 `handlePlatformMessage` 里做长耗时同步工作，会直接顶住 Dart UI 线程出帧。这也是 `FlutterNapi` 到处 `ensureRunningOnMainThread()`（:279，本树为空实现）+ `isAttached()` 双检的原因——防的是 attach/detach 竞争，而不是防跨线程。
 
 **常见误解**
@@ -360,12 +360,12 @@ ArkUI 没有 Android `View.onSizeChanged` + `OnApplyWindowInsets` 那种单一�
 
 **`FlutterEngineGroup` 与 `accessibility/multi_instance_xcomp_accessibility` 的配合**
 
-`XComponentAdapter` 持有 `xcomponentMap_`（`ohos_xcomponent_adapter.h`，`std::recursive_mutex xcomponentMap_mutex_`），key 是 `xcomponentId`。`nativeXComponentAttachFlutterEngine(id, shellHolderId)` → `XComponentAdapter::AttachFlutterEngine`（`ohos_xcomponent_adapter.cpp:96`）在 map 里按 id 建/取 `XComponentBase`，再 `XComponentBase::AttachFlutterEngine(shellholderId)`（:494）把 **view id ↔ shell holder** 绑死，并 `SetAccessibilityProvider(provider_)`。
+`XComponentAdapter` 持有 `xcomponentMap_`（`ohos_xcomponent_adapter.h`，`std::recursive_mutex xcomponentMap_mutex_`），key 是 `xcomponentId`。`nativeXComponentAttachFlutterEngine(id, shellHolderId)` → `XComponentAdapter::AttachFlutterEngine`（[`ohos_xcomponent_adapter.cpp:96`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L96)）在 map 里按 id 建/取 `XComponentBase`，再 `XComponentBase::AttachFlutterEngine(shellholderId)`（:494）把 **view id ↔ shell holder** 绑死，并 `SetAccessibilityProvider(provider_)`。
 
 无障碍的多实例就在这一层：
 
-- `XComponentBase` 构造（`ohos_xcomponent_adapter.cpp:476` 起）在 `OHOS_API_VERSION >= 15` 时用 `dlsym` 加载 `OH_ArkUI_AccessibilityProviderRegisterCallbackWithInstance_` 并 `make_unique<MultiInstanceXCompAccessibility>()`（`accessibility/multi_instance_xcomp_accessibility.h:15`）。
-- `BindAccessibilityCallbackWithInstance()`（`.cpp:153`）装配 7 个带 `instanceId` 的回调；注册时（`ohos_xcomponent_adapter.cpp:631`）把 `id_.c_str()` 作为 instance 传进去。
+- `XComponentBase` 构造（[`ohos_xcomponent_adapter.cpp:476`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L476) 起）在 `OHOS_API_VERSION >= 15` 时用 `dlsym` 加载 `OH_ArkUI_AccessibilityProviderRegisterCallbackWithInstance_` 并 `make_unique<MultiInstanceXCompAccessibility>()`（[`accessibility/multi_instance_xcomp_accessibility.h:15`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.h#L15)）。
+- `BindAccessibilityCallbackWithInstance()`（`.cpp:153`）装配 7 个带 `instanceId` 的回调；注册时（[`ohos_xcomponent_adapter.cpp:631`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L631)）把 `id_.c_str()` 作为 instance 传进去。
 - 每个回调第一件事都是 `XComponentAdapter::GetInstance()->GetXcomponentBase(instanceId)`，即**用 xcomponent id 反查是哪个 FlutterView**。
 - API < 15 退化为单实例：`AttachFlutterEngine` 里 `if (OHOS_API_VERSION < 15) SetCurrentXcomponentId(id);`，配合 ArkTS 侧 `FlutterPage.ets:61` 的 `flutter.nativeUpdateCurrentXComponentId(this.viewId)` 在可视区变化时手动切「当前实例」。
 
@@ -427,20 +427,20 @@ ArkUI 没有 Android `View.onSizeChanged` + `OnApplyWindowInsets` 那种单一�
 | 50 | `createFlutterView` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/ohos/FlutterManager.ets:306` | ets | 生成 oh_flutter_N 并注册进 flutterViewList |
 | 51 | `FlutterAbility` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/index.ets:46` | ets | 公有导出面：`export *` 于宿主层 |
 | 52 | `FlutterView` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/index.ets:99` | ets | 公有导出面：连 ViewportMetrics/FirstFrameListener 一起导出 |
-| 53 | `nativeInit` | `engine/src/flutter/shell/platform/ohos/library_loader.cpp:20` | cpp | 导出表首条，`OhosMain::NativeInit` |
-| 54 | `nativeSetFontWeightScale` | `engine/src/flutter/shell/platform/ohos/library_loader.cpp:203` | cpp | 重复注册点（:160 已有一次），77 唯一名/78 条目 |
-| 55 | `OhosMain::NativeInit` | `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195` | cpp | nativeInit 的真实实现，7 参 |
-| 56 | `nativeAttach` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:610` | cpp | 以 argv[0] 建引用、取 uv loop、建第一个 OHOSShellHolder |
-| 57 | `nativeSetViewportMetrics` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:916` | cpp | argc=20，与 ArkTS 19 实参 + shellHolderId 对齐 |
-| 58 | `nativeXComponentAttachFlutterEngine` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2113` | cpp | 参数顺序 (xcomponentId, shellHolderId) |
-| 59 | `XComponentAdapter::AttachFlutterEngine` | `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:96` | cpp | 按 id 在 xcomponentMap_ 建/取节点，API<15 时 SetCurrentXcomponentId |
-| 60 | `XComponentBase::AttachFlutterEngine` | `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:494` | cpp | `std::stoll(shellholderId_)` → OHOSShellHolder*，绑定 view↔shell |
-| 61 | `FlutterViewHandlePlatformMessage` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:338` | cpp | InvokeJsMethod("handlePlatformMessage",4) 的发出者 |
-| 62 | `FlutterViewOnPreEngineRestart` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:413` | cpp | 热重载/引擎重启时反向调用 ArkTS |
-| 63 | `PlatformMessageHandlerOHOS` | `engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21` | cpp | DoesHandlePlatformMessageOnPlatformThread()=true，PostTask 到 ArkTS 线程 |
-| 64 | `MultiInstanceXCompAccessibility` | `engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.h:15` | cpp | API 15 起按 instanceId 路由无障碍回调 |
-| 65 | `BindAccessibilityCallbackWithInstance` | `engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.cpp:153` | cpp | 装配 7 个带 instanceId 的回调 |
-| 66 | `nativeInit` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/cpp/types/libflutter/index.d.ets:72` | ets | NAPI 类型声明（7 参，与 library_loader.cpp:20 对应） |
+| 53 | `nativeInit` | [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L20) | cpp | 导出表首条，`OhosMain::NativeInit` |
+| 54 | `nativeSetFontWeightScale` | [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:203`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L203) | cpp | 重复注册点（:160 已有一次），77 唯一名/78 条目 |
+| 55 | `OhosMain::NativeInit` | [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L195) | cpp | nativeInit 的真实实现，7 参 |
+| 56 | `nativeAttach` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:610`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L610) | cpp | 以 argv[0] 建引用、取 uv loop、建第一个 OHOSShellHolder |
+| 57 | `nativeSetViewportMetrics` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:916`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L916) | cpp | argc=20，与 ArkTS 19 实参 + shellHolderId 对齐 |
+| 58 | `nativeXComponentAttachFlutterEngine` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2113`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2113) | cpp | 参数顺序 (xcomponentId, shellHolderId) |
+| 59 | `XComponentAdapter::AttachFlutterEngine` | [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:96`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L96) | cpp | 按 id 在 xcomponentMap_ 建/取节点，API<15 时 SetCurrentXcomponentId |
+| 60 | `XComponentBase::AttachFlutterEngine` | [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:494`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L494) | cpp | `std::stoll(shellholderId_)` → OHOSShellHolder*，绑定 view↔shell |
+| 61 | `FlutterViewHandlePlatformMessage` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:338`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L338) | cpp | InvokeJsMethod("handlePlatformMessage",4) 的发出者 |
+| 62 | `FlutterViewOnPreEngineRestart` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:413`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L413) | cpp | 热重载/引擎重启时反向调用 ArkTS |
+| 63 | `PlatformMessageHandlerOHOS` | [`engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h#L21) | cpp | DoesHandlePlatformMessageOnPlatformThread()=true，PostTask 到 ArkTS 线程 |
+| 64 | `MultiInstanceXCompAccessibility` | [`engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.h:15`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.h#L15) | cpp | API 15 起按 instanceId 路由无障碍回调 |
+| 65 | `BindAccessibilityCallbackWithInstance` | [`engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.cpp:153`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/multi_instance_xcomp_accessibility.cpp#L153) | cpp | 装配 7 个带 instanceId 的回调 |
+| 66 | `nativeInit` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/cpp/types/libflutter/index.d.ets:72` | ets | NAPI 类型声明（7 参，与 [library_loader.cpp:20](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L20) 对应） |
 | 67 | `nativeSetViewportMetrics` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/cpp/types/libflutter/index.d.ets:202` | ets | 声明 20 参，与 cpp argc=20 一致 |
 | 68 | `nativeXComponentAttachFlutterEngine` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/cpp/types/libflutter/index.d.ets:222` | ets | 声明 (xcomponentId, nativeShellHolderId)，与 cpp 读参顺序一致 |
 
@@ -451,63 +451,63 @@ ArkUI 没有 Android `View.onSizeChanged` + `OnApplyWindowInsets` 那种单一�
 逐对列出（每对给 ets 与 cpp 两个锚点，均为完整相对路径）：
 
 **对 1 · init**　ets `FlutterNapi.init` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:117`
-→ cpp `OhosMain::NativeInit` @ `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195`（注册于 `engine/src/flutter/shell/platform/ohos/library_loader.cpp:20`）。
+→ cpp `OhosMain::NativeInit` @ [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L195)（注册于 [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L20)）。
 同步 NAPI 调用。ets 6 形参 + `deviceInfo.productModel` = 7 实参；cpp `napi_get_cb_info` 取 7，`param[0]`(context) 不读。
 
 **对 2 · attach**　ets `FlutterNapi.attachToNative` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:160`
-→ cpp `nativeAttach` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:610`。
+→ cpp `nativeAttach` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:610`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L610)。
 传 `this` 作 argv[0]，cpp `napi_create_reference` 持有该 ArkTS 对象，之后所有反向回调都打到它；返回 int64 shell 句柄。
 
 **对 3 · spawn**　ets `FlutterNapi.spawn` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:436`
-→ cpp `nativeSpawn` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:755`。
+→ cpp `nativeSpawn` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:755`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L755)。
 6 参，最后一个是新建的 ArkTS `FlutterNapi` 对象；cpp 同样对它建引用，实现「一个 shell 一个 JS 门面」。
 
 **对 4 · spawnAsync**　ets `FlutterNapi.spawnAsync` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:462`
-→ cpp `nativeSpawnAsync` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:3442`（argc=6，返回 Promise，ets `.then(shellHolderId => ...)` 回填句柄）。
+→ cpp `nativeSpawnAsync` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:3442`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L3442)（argc=6，返回 Promise，ets `.then(shellHolderId => ...)` 回填句柄）。
 
 **对 5 · 视口**　ets `FlutterNapi.setViewportMetrics` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:394`
-→ cpp `nativeSetViewportMetrics` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:916`。
+→ cpp `nativeSetViewportMetrics` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:916`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L916)。
 ets 19 实参（无 shellHolderId 形参，调用时前置 `this.nativeShellHolderId!`）= 20；cpp argc=20；`index.d.ets` 声明 20 参，三方一致。
 
 **对 6 · 视图绑定**　ets `FlutterNapi.xComponentAttachFlutterEngine` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:770`
-→ cpp `nativeXComponentAttachFlutterEngine` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2113`
-→ cpp `XComponentAdapter::AttachFlutterEngine` @ `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:96`。
+→ cpp `nativeXComponentAttachFlutterEngine` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2113`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2113)
+→ cpp `XComponentAdapter::AttachFlutterEngine` @ [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:96`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L96)。
 两者都是 `(xcomponentId, shellHolderId)` 顺序，`index.d.ets` 一致。
 
 **对 7 · 预绘**　ets `FlutterNapi.xComponentPreDraw` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:780`
-→ cpp `nativeXComponentPreDraw` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2159`。
+→ cpp `nativeXComponentPreDraw` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2159`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2159)。
 4 参 `(xcomponentId, shellHolderId, width, height)`；注意 cpp 函数头注释写「nativeShellHolderId 在前」是**错的注释**，代码读 args[0] 为 id。
 
 **对 8 · 下行平台消息**　ets `FlutterNapi.handlePlatformMessage` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:540`
-→ cpp `FlutterViewHandlePlatformMessage` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:338`。
+→ cpp `FlutterViewHandlePlatformMessage` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:338`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L338)。
 反向：cpp `InvokeJsMethod(ref_napi_obj_, "handlePlatformMessage", 4)`；经 `PlatformMessageHandlerOHOS` PostTask 到 ArkTS 线程。
 
 **对 9 · 首帧**　ets `FlutterNapi.onFirstFrame` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:588`
-→ cpp `FlutterViewOnFirstFrame` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:394`。
+→ cpp `FlutterViewOnFirstFrame` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:394`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L394)。
 反向，1 参 `is_preload`；ets 里据此置 `isPreloadedFlutterUi` / `isDisplayingFlutterUi` 并分发到各 FlutterView。
 
 **对 10 · 引擎重启**　ets `FlutterNapi.onPreEngineRestart` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:610`
-→ cpp `FlutterViewOnPreEngineRestart` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:413`。
+→ cpp `FlutterViewOnPreEngineRestart` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:413`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L413)。
 反向，0 参；ets → EngineLifecycleListener → PlatformViewsController。
 
 **对 11 · 触摸**　ets `FlutterNapi.onTouchEvent` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:1074`
-→ cpp `FlutterViewOnTouchEvent` @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:495`。
-反向，1 参 `Array<string>`（cpp 逐项 `napi_create_string_utf8` 拼数组）；实际触摸原始采集在 `XComponentBase::OnDispatchTouchEvent`（`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:753`），FLOW-08 接手。
+→ cpp `FlutterViewOnTouchEvent` @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:495`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L495)。
+反向，1 参 `Array<string>`（cpp 逐项 `napi_create_string_utf8` 拼数组）；实际触摸原始采集在 `XComponentBase::OnDispatchTouchEvent`（[`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:753`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L753)），FLOW-08 接手。
 
 **对 12 · 句柄语义对账**　ets `FlutterNapi.isAttached` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:272`
-→ cpp `XComponentBase::AttachFlutterEngine` @ `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:494`。
+→ cpp `XComponentBase::AttachFlutterEngine` @ [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:494`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L494)。
 ets 视为不透明 int64，cpp `std::stoll` + `reinterpret_cast<OHOSShellHolder*>` —— 这就是「句柄即指针」的硬证据。
 
 **对 13 · 无障碍四连（越轨）**　ets `AccessibilityChannel.announce` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/systemchannels/AccessibilityChannel.ets:194`
-→ cpp `nativeAccessibilityAnnounce` @ `engine/src/flutter/shell/platform/ohos/library_loader.cpp:188`。
-同族还有 onTap/onLongPress/onTooltip（ets `:203/:212/:221`，cpp `library_loader.cpp:191/194/197`）。**绕过 FlutterNapi** 直接调 `flutter.native*`，自己拼 shell 句柄。
+→ cpp `nativeAccessibilityAnnounce` @ [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:188`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L188)。
+同族还有 onTap/onLongPress/onTooltip（ets `:203/:212/:221`，cpp [`library_loader.cpp:191/194/197`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L191)）。**绕过 FlutterNapi** 直接调 `flutter.native*`，自己拼 shell 句柄。
 
 **对 14 · 当前实例切换（越轨）**　ets `flutter.nativeUpdateCurrentXComponentId` 调用点 @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/ohos/FlutterPage.ets:61`
-→ cpp 同名实现 @ `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2926`（导出注册于 `engine/src/flutter/shell/platform/ohos/library_loader.cpp:214`）。
+→ cpp 同名实现 @ [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:2926`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2926)（导出注册于 [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:214`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L214)）。
 UI 文件直接 import libflutter，用于 API<15 的可视区切换；`index.d.ets:539` 声明 `(xcomponent_id)` 1 参，一致。
 
 **对 15 · 无句柄纯函数**　ets `StringUtils` @ `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/util/StringUtils.ets:24`
-→ cpp `nativeEncodeUtf8` @ `engine/src/flutter/shell/platform/ohos/library_loader.cpp:149`（`nativeDecodeUtf8` 在 `:151`，ets 侧 `:36/:48`）。
+→ cpp `nativeEncodeUtf8` @ [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:149`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L149)（`nativeDecodeUtf8` 在 `:151`，ets 侧 `:36/:48`）。
 唯一**不需要 shell 句柄**的原生族，纯函数，供所有通道编解码用。
 
 **语言边界的三种形态**（这是本流程最值得记住的结构）：
@@ -520,7 +520,7 @@ UI 文件直接 import libflutter，用于 API<15 的可视区切换；`index.d.
 
 三方数据（脚本机械比对，非目测）：
 
-- **A = 实现导出表**：`library_loader.cpp:19` 的 `napi_property_descriptor desc[]`，78 条目 / **77 唯一名**（`nativeSetFontWeightScale` 在 :160 与 :203 各注册一次）。
+- **A = 实现导出表**：[`library_loader.cpp:19`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L19) 的 `napi_property_descriptor desc[]`，78 条目 / **77 唯一名**（`nativeSetFontWeightScale` 在 :160 与 :203 各注册一次）。
 - **B = 类型声明**：`flutter_embedding/flutter/src/main/cpp/types/libflutter/index.d.ets`（577 行），**64 条** `export const native*`。
 - **C = ArkTS 实际调用点**：全树 `grep flutter.native*`，**67 处 / 64 唯一名**。
 
@@ -538,37 +538,37 @@ UI 文件直接 import libflutter，用于 API<15 的可视区切换；`index.d.
 
 逐项（导出锚点均指 `engine/src/flutter/shell/platform/ohos/library_loader.cpp` 的对应行）：
 
-1. `nativeCleanupMessageData` — `library_loader.cpp:57`（cpp 有实现 `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:1157`，argc=1）
-2. `nativeDeferredComponentInstallFailure` — `library_loader.cpp:79`（argc=3，延迟组件失败通知）
-3. `nativeFlutterTextUtilsIsEmoji` — `library_loader.cpp:87`（与 `nativeUnicodeIsEmoji`（`:170`）功能重叠）
-4. `nativeFlutterTextUtilsIsEmojiModifier` — `library_loader.cpp:90`（重叠 `:173`）
-5. `nativeFlutterTextUtilsIsEmojiModifierBase` — `library_loader.cpp:92`（重叠 `:176`）
-6. `nativeFlutterTextUtilsIsVariationSelector` — `library_loader.cpp:95`（重叠 `:179`）
-7. `nativeFlutterTextUtilsIsRegionalIndicator` — `library_loader.cpp:98`（重叠 `:181`）
-8. `nativeGetIsSoftwareRenderingEnabled` — `library_loader.cpp:38`（无 ArkTS 消费者）
-9. `nativeGetPixelMap` — `library_loader.cpp:81`（cpp 实现直接 `return nullptr`，形同空壳）
-10. `nativeLoadDartDeferredLibrary` — `library_loader.cpp:73`（argc=3，动态库加载）
-11. `nativeMarkTextureFrameAvailable` — `library_loader.cpp:144`（argc=2，**外部纹理路径未见使用**，需 FLOW-09 确认）
-12. `nativeNotifyLowMemoryWarning` — `library_loader.cpp:84`（见 open_questions：ArkTS 侧同名方法体为空，内存压力断链）
-13. `nativeUpdateOhosAssetManager` — `library_loader.cpp:76`（无 ArkTS 消费者）
+1. `nativeCleanupMessageData` — [`library_loader.cpp:57`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L57)（cpp 有实现 [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:1157`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L1157)，argc=1）
+2. `nativeDeferredComponentInstallFailure` — [`library_loader.cpp:79`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L79)（argc=3，延迟组件失败通知）
+3. `nativeFlutterTextUtilsIsEmoji` — [`library_loader.cpp:87`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L87)（与 `nativeUnicodeIsEmoji`（`:170`）功能重叠）
+4. `nativeFlutterTextUtilsIsEmojiModifier` — [`library_loader.cpp:90`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L90)（重叠 `:173`）
+5. `nativeFlutterTextUtilsIsEmojiModifierBase` — [`library_loader.cpp:92`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L92)（重叠 `:176`）
+6. `nativeFlutterTextUtilsIsVariationSelector` — [`library_loader.cpp:95`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L95)（重叠 `:179`）
+7. `nativeFlutterTextUtilsIsRegionalIndicator` — [`library_loader.cpp:98`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L98)（重叠 `:181`）
+8. `nativeGetIsSoftwareRenderingEnabled` — [`library_loader.cpp:38`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L38)（无 ArkTS 消费者）
+9. `nativeGetPixelMap` — [`library_loader.cpp:81`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L81)（cpp 实现直接 `return nullptr`，形同空壳）
+10. `nativeLoadDartDeferredLibrary` — [`library_loader.cpp:73`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L73)（argc=3，动态库加载）
+11. `nativeMarkTextureFrameAvailable` — [`library_loader.cpp:144`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L144)（argc=2，**外部纹理路径未见使用**，需 FLOW-09 确认）
+12. `nativeNotifyLowMemoryWarning` — [`library_loader.cpp:84`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L84)（见 open_questions：ArkTS 侧同名方法体为空，内存压力断链）
+13. `nativeUpdateOhosAssetManager` — [`library_loader.cpp:76`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L76)（无 ArkTS 消费者）
 
 **为什么「C 有、B 无」是 0**：因为 `FlutterNapi.ets:7` 的 `import flutter from 'libflutter.so'` 走的是 `oh-package.json5` 里 `"@types/libflutter.so": "file:./src/main/cpp/types/libflutter"` 这条**类型桩**，ArkTS 编译器只认 `index.d.ets`。任何调用未声明成员的代码都过不了编译，所以这一项结构上必然为 0 —— 反过来也说明**那 13 个未声明项在 ArkTS 侧永远调不到**，只能用别的手段（比如 `AccessibilityChannel` 那样也走类型桩，同样调不到）。
 
 **另一类不一致（签名级，非名字级）**：
 
-- `nativeSetAccessibilityFeatures`：`index.d.ets:470` 声明 `(accessibilityFeatureFlags, responseId)`；`FlutterNapi.ets:663` 按此调用；但 cpp 实现（`platform_view_ohos_napi.cpp:1384`）argc=2 却把 `args[0]` 读成 `shell_holder`、`args[1]` 读成 `flags`。**名字对得上、语义对不上**，一旦有调用者就会把 flags 当指针 `reinterpret_cast`。目前 `AccessibilityChannel.onOhosAccessibilityFeatures`（:115）在本树无调用者，属于休眠 bug。
+- `nativeSetAccessibilityFeatures`：`index.d.ets:470` 声明 `(accessibilityFeatureFlags, responseId)`；`FlutterNapi.ets:663` 按此调用；但 cpp 实现（[`platform_view_ohos_napi.cpp:1384`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L1384)）argc=2 却把 `args[0]` 读成 `shell_holder`、`args[1]` 读成 `flags`。**名字对得上、语义对不上**，一旦有调用者就会把 flags 当指针 `reinterpret_cast`。目前 `AccessibilityChannel.onOhosAccessibilityFeatures`（:115）在本树无调用者，属于休眠 bug。
 - `nativeXComponentPreDraw`：cpp 函数头注释（`platform_view_ohos_napi.cpp` 内「@param nativeShellHolderId / @param xcomponentId」）与实现读参顺序（args[0]=id）相反；`index.d.ets:231` 与 ets 调用点都是 `(id, shellHolderId, w, h)`，**实现与声明一致、注释错**。
 
 ## 6. 与 Android/iOS 实现的差异
 
 | 维度 | Android | iOS | OHOS（本树） |
 |---|---|---|---|
-| 应用入口 | `FlutterActivity extends Activity` @ `engine/src/flutter/shell/platform/android/io/flutter/embedding/android/FlutterActivity.java:211` | `FlutterViewController` @ `engine/src/flutter/shell/platform/darwin/ios/framework/Source/FlutterViewController.mm:162`（`initWithEngine:` @ :178） | `FlutterAbility extends UIAbility` @ `.../ets/embedding/ohos/FlutterAbility.ets:44` |
+| 应用入口 | `FlutterActivity extends Activity` @ [`engine/src/flutter/shell/platform/android/io/flutter/embedding/android/FlutterActivity.java:211`](../../../flutter_ohos/engine/src/flutter/shell/platform/android/io/flutter/embedding/android/FlutterActivity.java#L211) | `FlutterViewController` @ [`engine/src/flutter/shell/platform/darwin/ios/framework/Source/FlutterViewController.mm:162`](../../../flutter_ohos/engine/src/flutter/shell/platform/darwin/ios/framework/Source/FlutterViewController.mm#L162)（`initWithEngine:` @ :178） | `FlutterAbility extends UIAbility` @ `.../ets/embedding/ohos/FlutterAbility.ets:44` |
 | 语言 | Java（部分 Kotlin） | Objective-C++ | **ArkTS**（`.ets`，TypeScript 方言 + ArkUI 装饰器） |
-| 缝合层 | `FlutterActivityAndFragmentDelegate` @ `FlutterActivityAndFragmentDelegate.java:75` | VC 自身承担（无独立 delegate） | `FlutterAbilityAndEntryDelegate` @ `.../FlutterAbilityAndEntryDelegate.ets:46`（Ability 与 Entry 两种宿主共用） |
+| 缝合层 | `FlutterActivityAndFragmentDelegate` @ [`FlutterActivityAndFragmentDelegate.java:75`](../../../flutter_ohos/engine/src/flutter/shell/platform/android/io/flutter/embedding/android/FlutterActivityAndFragmentDelegate.java#L75) | VC 自身承担（无独立 delegate） | `FlutterAbilityAndEntryDelegate` @ `.../FlutterAbilityAndEntryDelegate.ets:46`（Ability 与 Entry 两种宿主共用） |
 | 视图载体 | `FlutterView extends FrameLayout` @ `.../android/FlutterView.java:109`，内部选 SurfaceView/TextureView | `FlutterView`（UIView 子类）+ `FlutterMetalView`/`FlutterOpenGLView` | **`FlutterView` 是纯 class**（`view/FlutterView.ets:288`），实际像素由 ArkUI `XComponent({type: SURFACE\|TEXTURE, libraryname:'flutter'})`（`FlutterPage.ets:19` 的 `FlutterSurface`）承载 |
 | 跨语言机制 | JNI（`flutter/platform_view_android_jni_impl.cc` + `@JNI` 注解） | 直接 C++（同一进程同一语言，无 FFI 层） | **NAPI**（`library_loader.cpp` 导出 78 条 + `index.d.ets` 类型桩） |
-| 引擎句柄形态 | `long nativeShellHolderId`（JNI 里 `reinterpret_cast`） | 直接持有 C++ 对象指针 | `nativeShellHolderId: number`，cpp 侧 `std::stoll` 后 `reinterpret_cast<OHOSShellHolder*>`（`ohos_xcomponent_adapter.cpp:494`） |
+| 引擎句柄形态 | `long nativeShellHolderId`（JNI 里 `reinterpret_cast`） | 直接持有 C++ 对象指针 | `nativeShellHolderId: number`，cpp 侧 `std::stoll` 后 `reinterpret_cast<OHOSShellHolder*>`（[`ohos_xcomponent_adapter.cpp:494`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L494)） |
 | 视图尺寸/安全区 | `View.onSizeChanged` + `OnApplyWindowInsetsListener` 单一入口 | `viewDidLayoutSubviews` + safeAreaInsets | **9 个 `onAreaChange` 调用点**收敛到 `FlutterView.ets:1154`（ArkUI 把尺寸/安全区/键盘/折叠/DPI 拆成 6 个事件源） |
 | 线程模型 | UI 线程 + platform 线程 + raster/io（独立） | platform 线程即主线程，UI 线程独立 | **默认合并 UI/Platform**（`merged_platform_ui_thread`，FLOW-04 已确认），`PlatformMessageHandlerOHOS` 还显式声明在 platform 线程处理 |
 | 预热 | `FlutterEngineCache` + `FlutterEngineGroup` | `FlutterEngineGroup` | 同样两者，**外加 `FlutterEnginePreload`（静态、可 `xComponentPreDraw` 预绘到指定 viewId）** |
@@ -586,16 +586,16 @@ UI 文件直接 import libflutter，用于 API<15 的可视区切换；`index.d.
 | 方向 | anchor_id | 衔接内容 | 对端锚点 |
 |---|---|---|---|
 | in | `H-INIT-TO-ARKTS` | FLOW-04 建好 `g_flutter_main` 单例与第一个 `OHOSShellHolder`，本流程拿到 `nativeInit` 返回值 0 后置 `hasInit`，再由 `nativeAttach` 换取 shell 句柄 | `FlutterNapi.init` @ `.../embedding/engine/FlutterNapi.ets:117`；`attachToNative` @ `:160` |
-| out | `H-ARKTS-TO-SURFACE` | `FlutterSurface.onLoad` → `FlutterView.onSurfaceCreated`（:1112）→ `xComponentAttachFlutterEngine(viewId)`，把「哪个 XComponent」与「哪个 shell」绑定；此后 surface 的 `OHNativeWindow` 由 C++ 侧接走 | `nativeXComponentAttachFlutterEngine` @ `napi/platform_view_ohos_napi.cpp:2113` → `XComponentAdapter::AttachFlutterEngine` @ `ohos_xcomponent_adapter.cpp:96` → `XComponentBase::AttachFlutterEngine` @ `:494` |
-| out | `H-ARKTS-TO-INPUT` | C++ 用 `InvokeJsMethod("onTouchEvent"/"onMouseEvent"/"onAxisEvent")` 把原始事件打回 ArkTS，`FlutterNapi` 转 `TouchEventProcessor`，再按 `DVModel` 的 platform view 命中测试分发给 ArkUI 节点 | `FlutterNapi.onTouchEvent` @ `.../embedding/engine/FlutterNapi.ets:1074`；发出方 `FlutterViewOnTouchEvent` @ `napi/platform_view_ohos_napi.cpp:495`（采集在 `XComponentBase::OnDispatchTouchEvent` @ `ohos_xcomponent_adapter.cpp:753`） |
-| out | `H-ARKTS-TO-SURFACE`（补充，surface 生命周期回收侧） | `FlutterSurface.onDestroy` → `FlutterView.onSurfaceDestroyed(token)`（:1130）→ `xComponentDetachFlutterEngine` 与 `platformViewsController.detachFromView()`；generation token 防陈旧回调解绑新 surface | `nativeXComponentDetachFlutterEngine` @ `napi/platform_view_ohos_napi.cpp:2219` |
+| out | `H-ARKTS-TO-SURFACE` | `FlutterSurface.onLoad` → `FlutterView.onSurfaceCreated`（:1112）→ `xComponentAttachFlutterEngine(viewId)`，把「哪个 XComponent」与「哪个 shell」绑定；此后 surface 的 `OHNativeWindow` 由 C++ 侧接走 | `nativeXComponentAttachFlutterEngine` @ [`napi/platform_view_ohos_napi.cpp:2113`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2113) → `XComponentAdapter::AttachFlutterEngine` @ [`ohos_xcomponent_adapter.cpp:96`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L96) → `XComponentBase::AttachFlutterEngine` @ `:494` |
+| out | `H-ARKTS-TO-INPUT` | C++ 用 `InvokeJsMethod("onTouchEvent"/"onMouseEvent"/"onAxisEvent")` 把原始事件打回 ArkTS，`FlutterNapi` 转 `TouchEventProcessor`，再按 `DVModel` 的 platform view 命中测试分发给 ArkUI 节点 | `FlutterNapi.onTouchEvent` @ `.../embedding/engine/FlutterNapi.ets:1074`；发出方 `FlutterViewOnTouchEvent` @ [`napi/platform_view_ohos_napi.cpp:495`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L495)（采集在 `XComponentBase::OnDispatchTouchEvent` @ [`ohos_xcomponent_adapter.cpp:753`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L753)） |
+| out | `H-ARKTS-TO-SURFACE`（补充，surface 生命周期回收侧） | `FlutterSurface.onDestroy` → `FlutterView.onSurfaceDestroyed(token)`（:1130）→ `xComponentDetachFlutterEngine` 与 `platformViewsController.detachFromView()`；generation token 防陈旧回调解绑新 surface | `nativeXComponentDetachFlutterEngine` @ [`napi/platform_view_ohos_napi.cpp:2219`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L2219) |
 
 > 本流程与 `H-INIT-TO-RENDER` / `H-INIT-TO-VSYNC` / `H-INIT-TO-CHANNEL` 只是消费方（引擎对象由 FLOW-04 交出后，本层通过 `FlutterEngine.getFlutterRenderer()` / `getNativeVsyncChannel()` / 各 systemchannel 使用），不产生新的 handoff。`H-SURFACE-TO-PLATFORMVIEW` 属于 FLOW-06 → FLOW-09，本流程只在 `PlatformViewsController.getRootDvModel()`（`plugin/platform/PlatformViewsController.ets:875`）处被调用，不越界。
 
 ## 8. open_questions
 
 1. **`onAreaChange` 调用点数**：任务书说「10+ 次」，实测 `grep -n onAreaChange view/FlutterView.ets` = 10 行，其中 `:1154` 为定义，**9 个调用点**。已在 §3.4 按 9 点逐个解释。
-2. **低内存链路断开**：`FlutterNapi.notifyLowMemoryWarning`（:259）→ `this.nativeNotifyLowMemoryWarning`（:224，**空方法体**）；而 C++ 侧 `nativeNotifyLowMemoryWarning` 在 `library_loader.cpp:84` 确实导出、`index.d.ets` 却未声明。结果：`FlutterAbility.onMemoryLevel`（:510）→ delegate `onLowMemory`（:364）→ 只剩 `SystemChannel.sendMemoryPressureWarning()` 一条有效路径，native 侧的 `Dart_NotifyLowMemory` 永远收不到。是有意简化还是漏接线？
+2. **低内存链路断开**：`FlutterNapi.notifyLowMemoryWarning`（:259）→ `this.nativeNotifyLowMemoryWarning`（:224，**空方法体**）；而 C++ 侧 `nativeNotifyLowMemoryWarning` 在 [`library_loader.cpp:84`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L84) 确实导出、`index.d.ets` 却未声明。结果：`FlutterAbility.onMemoryLevel`（:510）→ delegate `onLowMemory`（:364）→ 只剩 `SystemChannel.sendMemoryPressureWarning()` 一条有效路径，native 侧的 `Dart_NotifyLowMemory` 永远收不到。是有意简化还是漏接线？
 3. **语义动作链路断开**：`FlutterNapi.dispatchSemanticsAction`（:688）→ `this.nativeDispatchSemanticsAction`（:705，**空方法体**），且该名字既不在导出表也不在 `index.d.ets`。是否已由 C++ 的 `ohos_semantics_bridge` 直接接管（需 FLOW-10 交叉确认）？若否，ArkUI 无障碍的点击动作永远到不了 Flutter。
 4. **`nativeSetAccessibilityFeatures` 三方签名不一致**：声明/调用是 `(flags, responseId)`，实现读 `args[0]=shell_holder, args[1]=flags`。当前无调用者（`AccessibilityChannel.onOhosAccessibilityFeatures` :115 无引用），属休眠 bug；一旦启用会 `reinterpret_cast` 一个 flags 值当指针。
 5. **Dart 入口早于窗口**：`FlutterAbility.ets:104` 在 `onCreate` 内调 `delegate.onWindowStageCreate()`，使 `doInitialFlutterViewRun`（delegate :117）在真正的 `onWindowStageCreate`（:165）之前执行 `executeDartEntrypoint`。此时尚无 `FlutterView`、无 surface。Dart 侧若在首帧前读 `MediaQuery`/`window` 会不会拿到零值？需真机验证。

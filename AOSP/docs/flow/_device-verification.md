@@ -63,7 +63,7 @@ zygote64_32
 
 交叉验证编译产物 `out/target/product/barbet/system/build.prop` 同样是 `ro.zygote=zygote64_32`，
 且该文件里有 `# Removed by post_process_props.py because overridden by ro.zygote=zygote64_32` 和
-`#ro.zygote?=zygote32`，说明 `core_64_bit.mk:35` 的默认值被正确覆盖。**未设 `ZYGOTE_FORCE_64`。**
+`#ro.zygote?=zygote32`，说明 [`core_64_bit.mk:35`](../../../../../AOSP/aosp/build/make/target/product/core_64_bit.mk#L35) 的默认值被正确覆盖。**未设 `ZYGOTE_FORCE_64`。**
 
 → 对应实机进程：`zygote64`（主）+ `zygote`（32 位 secondary）。
 
@@ -133,7 +133,7 @@ $ adb shell ls -la /data/anr/
 ```
 
 目录里**只有两个 `anr_*` 文件，没有任何 `app_slow*`**。
-这正是 `ActivityTaskManagerService.java:5598` 的 `if (true || Build.IS_USER) return;` 短路造成的。
+这正是 [`ActivityTaskManagerService.java:5598`](../../../../../AOSP/aosp/frameworks/base/services/core/java/com/android/server/wm/ActivityTaskManagerService.java#L5598) 的 `if (true || Build.IS_USER) return;` 短路造成的。
 
 → **文档结论完全正确**：排查启动慢不要再去 `/data/anr/app_slow*` 找。
 
@@ -149,7 +149,7 @@ $ ... | grep -c '^HwBinder:'
 ```
 
 **重要澄清**：文档写的「system_server 实调 31」指的是
-`SystemServer.java:481` 的 `private static final int sMaxBinderThreads = 31;` —— 这是**上限常量**，
+[`SystemServer.java:481`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L481) 的 `private static final int sMaxBinderThreads = 31;` —— 这是**上限常量**，
 不是当前线程数。实测当前活跃 **28 个 `binder:`** 线程（另有 5 个 `HwBinder:` 属 HIDL/AIDL 硬件服务，不占 binder 池）。
 
 → 文档表述需修正：应写成「**上限** `sMaxBinderThreads = 31`，实测活跃 28」。
@@ -248,12 +248,12 @@ androidboot.revision=MP1.0
 
 | 结构体 | 位置 | 字段数 |
 | --- | --- | --- |
-| `binder_proc` | `kernel/drivers/android/binder.c:503` | 含 4 棵红黑树 + todo + alloc |
-| `binder_thread` | `kernel/drivers/android/binder.c:581` | 含 transaction_stack |
-| `binder_node` | `kernel/drivers/android/binder.c:321` | 含三重引用计数 |
-| `binder_ref` | `kernel/drivers/android/binder.c:407` | 双红黑树节点 |
-| `binder_transaction` | `kernel/drivers/android/binder.c:600` | 含 buffer 指针 |
-| `binder_buffer` | `kernel/drivers/android/binder_alloc.h:48` | 含两棵树节点 |
+| `binder_proc` | [`kernel/drivers/android/binder.c:503`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L503) | 含 4 棵红黑树 + todo + alloc |
+| `binder_thread` | [`kernel/drivers/android/binder.c:581`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L581) | 含 transaction_stack |
+| `binder_node` | [`kernel/drivers/android/binder.c:321`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L321) | 含三重引用计数 |
+| `binder_ref` | [`kernel/drivers/android/binder.c:407`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L407) | 双红黑树节点 |
+| `binder_transaction` | [`kernel/drivers/android/binder.c:600`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L600) | 含 buffer 指针 |
+| `binder_buffer` | [`kernel/drivers/android/binder_alloc.h:48`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.h#L48) | 含两棵树节点 |
 
 → 详见 [04k1-binder-kernel-arch.md](./04k1-binder-kernel-arch.md) §3.3-3.8
 
@@ -278,7 +278,7 @@ while (n) {
 
 ### FLOW-04[3] `BR_SPAWN_LOOPER` 触发策略 → 四条件同时成立
 
-`kernel/drivers/android/binder.c:4537`：
+[`kernel/drivers/android/binder.c:4537`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4537)：
 ```c
 if (proc->requested_threads == 0 &&
     list_empty(&thread->proc->waiting_threads) &&
@@ -331,8 +331,8 @@ if (is_async && alloc->free_async_space < size)
 
 ### FLOW-02[3] `selinux_android_setcontext` 的 domain 选择算法
 
-**入口**：`android_device.c:90`
-**核心**：`android_seapp.c:814` 的 `seapp_context_lookup_internal`
+**入口**：[`android_device.c:90`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L90)
+**核心**：[`android_seapp.c:814`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L814) 的 `seapp_context_lookup_internal`
 
 算法是**顺序线性扫描** `plat_seapp_contexts`（本机 45 条），第一个全条件匹配的条目胜出：
 
@@ -356,7 +356,7 @@ if (kind == SEAPP_DOMAIN && i == nspec) {
 注释原话：`Fail to prevent staying in the zygote's context.`
 
 **另一个重要澄清**：**zygote 的域不走这条路**。zygote 的 `u:r:zygote:s0`
-是 init 通过 `ComputeContextFromExecutable`（`service.cpp:78`）用
+是 init 通过 `ComputeContextFromExecutable`（[`service.cpp:78`](../../../../../AOSP/aosp/system/core/init/service.cpp#L78)）用
 `security_compute_create(init域, app_process64的文件标签, process)` 推导出来的。
 `app_process64` 被标为 `u:object_r:zygote_exec:s0`，策略里有对应的 `type_transition`。
 
@@ -364,7 +364,7 @@ if (kind == SEAPP_DOMAIN && i == nspec) {
 
 ### FLOW-04[6] servicemanager 的 SELinux 检查
 
-`selinux_check_access`（`checkAccess.c:22`）完整实现已核实：
+`selinux_check_access`（[`checkAccess.c:22`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L22)）完整实现已核实：
 - `avc_context_to_sid` 把上下文字符串转成 SID（有 AVC 缓存）
 - `string_to_security_class` 把类名转成类 ID
 - `string_to_av_perm` 把权限名转成权限位
@@ -383,11 +383,11 @@ android.surfaceflinger.layers           /system/bin/surfaceflinger
 android.surfaceflinger.transactions     /system/bin/surfaceflinger
 ```
 
-**注册时机**：SF 进程启动时，成员 `LayerTracing mLayerTracing`（`SurfaceFlinger.h:1302`）
-构造函数调 `LayerDataSource::Initialize`（`LayerDataSource.cpp:27`）→ `perfetto::Tracing::Initialize`
+**注册时机**：SF 进程启动时，成员 `LayerTracing mLayerTracing`（[`SurfaceFlinger.h:1302`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/SurfaceFlinger.h#L1302)）
+构造函数调 `LayerDataSource::Initialize`（[`LayerDataSource.cpp:27`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L27)）→ `perfetto::Tracing::Initialize`
 → `Register`。**不需要 trace config 显式列出**。
 
-**顺带发现**：`LayerDataSource.cpp:32-35` 的注释揭示了一个真实故障——
+**顺带发现**：[`LayerDataSource.cpp:32-35`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L32-L35) 的注释揭示了一个真实故障——
 layer 条目约 50KB，默认 256KB shmem 会溢出，perfetto 判定死锁会**主动 abort surfaceflinger**。
 所以代码把 `shmem_size_hint_kb` 提到 1024。这解释了某些「SF 莫名重启」的现象。
 
@@ -416,8 +416,8 @@ layer 条目约 50KB，默认 256KB shmem 会溢出，perfetto 判定死锁会**
 原文位置：`04-binder-ipc.md` 第 6 节 / open_questions 相邻论述。
 建议改为：
 
-> `DEFAULT_MAX_BINDER_THREADS = 15`（`ProcessState.cpp:50`）是进程默认上限；
-> system_server 通过 `sMaxBinderThreads = 31`（`SystemServer.java:481`）覆盖。
+> `DEFAULT_MAX_BINDER_THREADS = 15`（[`ProcessState.cpp:50`](../../../../../AOSP/aosp/frameworks/native/libs/binder/ProcessState.cpp#L50)）是进程默认上限；
+> system_server 通过 `sMaxBinderThreads = 31`（[`SystemServer.java:481`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L481)）覆盖。
 > 本机实测：system_server 活跃 `binder:` 线程 **28** 个（另有 5 个 `HwBinder:` 属硬件服务，不计入）；
 > servicemanager 为 **0**（单线程 looper，不用 binder 线程池）。
 

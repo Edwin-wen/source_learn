@@ -90,7 +90,7 @@ sequenceDiagram
 
 ### 3.1 入口：`binder_ioctl` 的命令分发
 
-`kernel/drivers/android/binder.c:4986`
+[`kernel/drivers/android/binder.c:4986`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4986)
 
 ```c
 static long binder_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
@@ -115,7 +115,7 @@ static long binder_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 ### 3.2 `binder_ioctl_write_read`：双向缓冲的拆解
 
-`binder.c:4811`
+[`binder.c:4811`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4811)
 
 ```c
 static int binder_ioctl_write_read(struct file *filp,
@@ -149,7 +149,7 @@ static int binder_ioctl_write_read(struct file *filp,
 
 ### 3.3 `binder_thread_write`：命令流解析
 
-`binder.c:3648` 开始是一个 `while (ptr < end)` 循环，每次读出一个 `uint32_t cmd` 后 `switch`。
+[`binder.c:3648`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3648) 开始是一个 `while (ptr < end)` 循环，每次读出一个 `uint32_t cmd` 后 `switch`。
 
 关键分支：
 
@@ -199,7 +199,7 @@ if (thread->looper & BINDER_LOOPER_STATE_ENTERED) {
 
 ---
 
-### 3.4 `binder_transaction`：核心函数（`binder.c:2946`）
+### 3.4 `binder_transaction`：核心函数（[`binder.c:2946`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2946)）
 
 这个函数约 700 行，是理解 binder 的核心。按执行顺序分 7 个阶段：
 
@@ -335,7 +335,7 @@ case BINDER_TYPE_FD:
 }
 ```
 
-三个翻译函数（`binder.c:2529` / `:2582` / `:2651`）：
+三个翻译函数（[`binder.c:2529`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2529) / `:2582` / `:2651`）：
 
 | 函数 | 作用 |
 | --- | --- |
@@ -357,7 +357,7 @@ ret = binder_proc_transaction(t, target_proc, target_thread);  // :2851
 
 ### 3.5 `binder_thread_read`：接收方如何拿到 buffer
 
-`binder.c:4189`
+[`binder.c:4189`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4189)
 
 接收方（服务端）在 `binder_thread_read` 里从 `todo` 取出工作项，对 `BINDER_WORK_TRANSACTION` 类型：
 
@@ -431,7 +431,7 @@ Binder：             发送方用户态 → 目标进程 mmap 区           = 1
 | 错误 | 触发点 | 返回给用户态 |
 | --- | --- | --- |
 | `-EFAULT` | `copy_from_user` 失败（描述符或数据） | `BR_FAILED_REPLY` |
-| `-ENOSPC` | async 空间不足（`binder_alloc.c:431`） | `BR_FAILED_REPLY` |
+| `-ENOSPC` | async 空间不足（[`binder_alloc.c:431`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L431)） | `BR_FAILED_REPLY` |
 | `-ESRCH` | 目标 VMA 已销毁 | `BR_DEAD_REPLY` |
 | 空栈 reply | `transaction_stack == NULL` | `BR_FAILED_REPLY` |
 
@@ -487,7 +487,7 @@ adb shell cat /sys/kernel/tracing/trace_pipe | grep binder
 
 ### 6.1 H-BINDER-USED-BY-ACTIVITY（out → FLOW-04）
 
-本文档的出口是 `binder_thread_read`（`binder.c:4189`）——内核把 `BR_TRANSACTION` 和 buffer 用户态地址交给接收方。用户态 `04-binder-ipc.md` 里描述的 `IPCThreadState::executeCommand` 正是从这里接续。
+本文档的出口是 `binder_thread_read`（[`binder.c:4189`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4189)）——内核把 `BR_TRANSACTION` 和 buffer 用户态地址交给接收方。用户态 `04-binder-ipc.md` 里描述的 `IPCThreadState::executeCommand` 正是从这里接续。
 
 **对接细节**：
 - 内核返回的 `tr.data.ptr.buffer` → 用户态 `Parcel` 的 `mData` 指针
@@ -496,7 +496,7 @@ adb shell cat /sys/kernel/tracing/trace_pipe | grep binder
 
 ### 6.2 H-BINDER-USED-BY-ACTIVITY（in ← FLOW-04K）
 
-本文档的入口是 `binder_ioctl`（`binder.c:4986`）。它依赖 04k1 描述的所有数据结构已就绪：`binder_proc`（进程接入）、`binder_thread`（线程接入）、`binder_ref`（目标句柄可查）、`binder_alloc`（buffer 可分配）。
+本文档的入口是 `binder_ioctl`（[`binder.c:4986`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4986)）。它依赖 04k1 描述的所有数据结构已就绪：`binder_proc`（进程接入）、`binder_thread`（线程接入）、`binder_ref`（目标句柄可查）、`binder_alloc`（buffer 可分配）。
 
 **若 04k1 的任何一个前提不成立**，`binder_transaction` 都会在阶段 2 或阶段 4 失败——这就是为什么两份文档必须合起来读。
 
@@ -514,26 +514,26 @@ adb shell cat /sys/kernel/tracing/trace_pipe | grep binder
 
 | 符号 | 文件:行号 | 作用 |
 | --- | --- | --- |
-| `binder_ioctl` | `kernel/drivers/android/binder.c:4986` | ioctl 总入口 |
-| `BINDER_WRITE_READ` 分支 | `kernel/drivers/android/binder.c:5012` | 唯一热路径命令 |
-| `binder_ioctl_write_read` | `kernel/drivers/android/binder.c:4811` | 拆解双向缓冲 |
-| `copy_from_user(&bwr)` | `kernel/drivers/android/binder.c:4825` | 读 ioctl 参数 |
-| `binder_thread_write` | `kernel/drivers/android/binder.c:3648` | 命令流解析循环 |
-| `case BC_TRANSACTION` | `kernel/drivers/android/binder.c:3881` | 事务命令分支 |
-| `copy_from_user(&tr)` | `kernel/drivers/android/binder.c:3885` | 读事务描述符 |
-| `binder_transaction` | `kernel/drivers/android/binder.c:2946` | 核心事务函数 |
-| `binder_transaction_log_add` | `kernel/drivers/android/binder.c:2975` | 记录事务日志 |
-| `binder_get_ref_olocked` | `kernel/drivers/android/binder.c:1579` | 按句柄查引用 |
-| `binder_get_node_refs_for_txn` | `kernel/drivers/android/binder.c:2925` | 拿到目标 node |
-| `binder_select_thread_ilocked` | `kernel/drivers/android/binder.c:1039` | 选空闲线程 |
-| `binder_alloc_new_buf` | `kernel/drivers/android/binder_alloc.c:576` | 在目标进程切 buffer |
-| `binder_alloc_copy_user_to_buffer` | `kernel/drivers/android/binder.c:3279` | ★ 唯一一次数据拷贝 |
-| `binder_translate_binder` | `kernel/drivers/android/binder.c:2529` | BBinder 跨进程翻译 |
-| `binder_translate_handle` | `kernel/drivers/android/binder.c:2582` | 句柄跨进程翻译 |
-| `binder_translate_fd` | `kernel/drivers/android/binder.c:2651` | fd 跨进程翻译 |
-| `binder_proc_transaction` | `kernel/drivers/android/binder.c:2851` | 投递到 todo 队列 |
-| `binder_thread_read` | `kernel/drivers/android/binder.c:4189` | 接收方取出事务 |
-| `tr.data.ptr.buffer` 赋值 | `kernel/drivers/android/binder.c:4475` | 返回目标进程用户态地址 |
-| `binder_alloc_copy_from_buffer` | `kernel/drivers/android/binder_alloc.c:1240` | 从 buffer 读回（调试/反向） |
-| `BC_REGISTER_LOOPER` 校验 | `kernel/drivers/android/binder.c:3894` | 线程状态机检查 |
-| `BC_ENTER_LOOPER` 校验 | `kernel/drivers/android/binder.c:3910` | 线程状态机检查 |
+| `binder_ioctl` | [`kernel/drivers/android/binder.c:4986`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4986) | ioctl 总入口 |
+| `BINDER_WRITE_READ` 分支 | [`kernel/drivers/android/binder.c:5012`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L5012) | 唯一热路径命令 |
+| `binder_ioctl_write_read` | [`kernel/drivers/android/binder.c:4811`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4811) | 拆解双向缓冲 |
+| `copy_from_user(&bwr)` | [`kernel/drivers/android/binder.c:4825`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4825) | 读 ioctl 参数 |
+| `binder_thread_write` | [`kernel/drivers/android/binder.c:3648`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3648) | 命令流解析循环 |
+| `case BC_TRANSACTION` | [`kernel/drivers/android/binder.c:3881`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3881) | 事务命令分支 |
+| `copy_from_user(&tr)` | [`kernel/drivers/android/binder.c:3885`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3885) | 读事务描述符 |
+| `binder_transaction` | [`kernel/drivers/android/binder.c:2946`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2946) | 核心事务函数 |
+| `binder_transaction_log_add` | [`kernel/drivers/android/binder.c:2975`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2975) | 记录事务日志 |
+| `binder_get_ref_olocked` | [`kernel/drivers/android/binder.c:1579`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L1579) | 按句柄查引用 |
+| `binder_get_node_refs_for_txn` | [`kernel/drivers/android/binder.c:2925`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2925) | 拿到目标 node |
+| `binder_select_thread_ilocked` | [`kernel/drivers/android/binder.c:1039`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L1039) | 选空闲线程 |
+| `binder_alloc_new_buf` | [`kernel/drivers/android/binder_alloc.c:576`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L576) | 在目标进程切 buffer |
+| `binder_alloc_copy_user_to_buffer` | [`kernel/drivers/android/binder.c:3279`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3279) | ★ 唯一一次数据拷贝 |
+| `binder_translate_binder` | [`kernel/drivers/android/binder.c:2529`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2529) | BBinder 跨进程翻译 |
+| `binder_translate_handle` | [`kernel/drivers/android/binder.c:2582`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2582) | 句柄跨进程翻译 |
+| `binder_translate_fd` | [`kernel/drivers/android/binder.c:2651`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2651) | fd 跨进程翻译 |
+| `binder_proc_transaction` | [`kernel/drivers/android/binder.c:2851`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L2851) | 投递到 todo 队列 |
+| `binder_thread_read` | [`kernel/drivers/android/binder.c:4189`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4189) | 接收方取出事务 |
+| `tr.data.ptr.buffer` 赋值 | [`kernel/drivers/android/binder.c:4475`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4475) | 返回目标进程用户态地址 |
+| `binder_alloc_copy_from_buffer` | [`kernel/drivers/android/binder_alloc.c:1240`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L1240) | 从 buffer 读回（调试/反向） |
+| `BC_REGISTER_LOOPER` 校验 | [`kernel/drivers/android/binder.c:3894`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3894) | 线程状态机检查 |
+| `BC_ENTER_LOOPER` 校验 | [`kernel/drivers/android/binder.c:3910`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L3910) | 线程状态机检查 |

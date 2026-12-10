@@ -125,17 +125,17 @@ Android / iOS / ChromeOS / RISC-V / Loong64 会缩到 128GB 或 16GB），再用
 再挂上 `in_sandbox_allocator_` 与 `sandbox_page_allocator_`，然后调 `FinishInitialization`。
 
 **关键锚点**
-- `Sandbox::Initialize @ src/sandbox/sandbox.cc:436`（真正落地预留的那个 5 参数重载）
-- `Sandbox::Initialize @ src/sandbox/sandbox.cc:336`（2 参数包装：算尺寸、退化、重试）
-- `Sandbox::FinishInitialization @ src/sandbox/sandbox.cc:576`
-- `Sandbox::InitializeConstants @ src/sandbox/sandbox.cc:608`
-- `Sandbox::InitializeDefaultOncePerProcess @ src/sandbox/sandbox.cc:645`
-- `Sandbox::TearDown @ src/sandbox/sandbox.cc:614`
-- `Sandbox::Contains @ src/sandbox/sandbox.h:193`
-- `kSandboxSize @ include/v8-internal.h:251`
-- `kSandboxSizeLog2 @ include/v8-internal.h:249`（默认分支写 40，即 1TB）
-- `kSandboxGuardRegionSize @ include/v8-internal.h:301`
-- `kSandboxMinimumReservationSize @ include/v8-internal.h:276`（8GB 下限）
+- [`Sandbox::Initialize @ src/sandbox/sandbox.cc:436`](../../../v8/src/sandbox/sandbox.cc#L436)（真正落地预留的那个 5 参数重载）
+- [`Sandbox::Initialize @ src/sandbox/sandbox.cc:336`](../../../v8/src/sandbox/sandbox.cc#L336)（2 参数包装：算尺寸、退化、重试）
+- [`Sandbox::FinishInitialization @ src/sandbox/sandbox.cc:576`](../../../v8/src/sandbox/sandbox.cc#L576)
+- [`Sandbox::InitializeConstants @ src/sandbox/sandbox.cc:608`](../../../v8/src/sandbox/sandbox.cc#L608)
+- [`Sandbox::InitializeDefaultOncePerProcess @ src/sandbox/sandbox.cc:645`](../../../v8/src/sandbox/sandbox.cc#L645)
+- [`Sandbox::TearDown @ src/sandbox/sandbox.cc:614`](../../../v8/src/sandbox/sandbox.cc#L614)
+- [`Sandbox::Contains @ src/sandbox/sandbox.h:193`](../../../v8/src/sandbox/sandbox.h#L193)
+- [`kSandboxSize @ include/v8-internal.h:251`](../../../v8/include/v8-internal.h#L251)
+- [`kSandboxSizeLog2 @ include/v8-internal.h:249`](../../../v8/include/v8-internal.h#L249)（默认分支写 40，即 1TB）
+- [`kSandboxGuardRegionSize @ include/v8-internal.h:301`](../../../v8/include/v8-internal.h#L301)
+- [`kSandboxMinimumReservationSize @ include/v8-internal.h:276`](../../../v8/include/v8-internal.h#L276)（8GB 下限）
 
 **为什么这么设计**
 把沙箱做成**进程级单例**而不是 per-Isolate，原因写在 `Sandbox::InitializeDefaultOncePerProcess` 的写法里：
@@ -165,17 +165,17 @@ Android / iOS / ChromeOS / RISC-V / Loong64 会缩到 128GB 或 16GB），再用
 解压是 `DecompressTagged`：取 cage base，然后 `cage_base | static_cast<Address>(raw_value)`。
 
 **关键锚点**
-- `kPtrComprCageReservationSize @ include/v8-internal.h:167`（`size_t{1} << 32`）
-- `kPtrComprCageBaseAlignment @ include/v8-internal.h:168`（同上，4GB）
-- `V8HeapCompressionSchemeImpl<Cage>::CompressObject @ src/common/ptr-compr-inl.h:86`
-- `V8HeapCompressionSchemeImpl<Cage>::DecompressTagged @ src/common/ptr-compr-inl.h:115`
-- `V8HeapCompressionSchemeImpl<Cage>::base @ src/common/ptr-compr-inl.h:69`
-- `MainCage @ src/common/ptr-compr.h:60`
-- `TaggedMember @ src/objects/tagged-field.h:27`
-- `TaggedMember<T, CompressionScheme>::tagged_to_full @ src/objects/tagged-field-inl.h:24`
-- `kPtrComprCageBaseRegister @ src/codegen/x64/register-x64.h:471`
-- `MacroAssembler::DecompressTagged @ src/codegen/x64/macro-assembler-x64.cc:443`
-- `MacroAssembler::InitializeRootRegister @ src/codegen/x64/macro-assembler-x64.h:907`
+- [`kPtrComprCageReservationSize @ include/v8-internal.h:167`](../../../v8/include/v8-internal.h#L167)（`size_t{1} << 32`）
+- [`kPtrComprCageBaseAlignment @ include/v8-internal.h:168`](../../../v8/include/v8-internal.h#L168)（同上，4GB）
+- [`V8HeapCompressionSchemeImpl<Cage>::CompressObject @ src/common/ptr-compr-inl.h:86`](../../../v8/src/common/ptr-compr-inl.h#L86)
+- [`V8HeapCompressionSchemeImpl<Cage>::DecompressTagged @ src/common/ptr-compr-inl.h:115`](../../../v8/src/common/ptr-compr-inl.h#L115)
+- [`V8HeapCompressionSchemeImpl<Cage>::base @ src/common/ptr-compr-inl.h:69`](../../../v8/src/common/ptr-compr-inl.h#L69)
+- [`MainCage @ src/common/ptr-compr.h:60`](../../../v8/src/common/ptr-compr.h#L60)
+- [`TaggedMember @ src/objects/tagged-field.h:27`](../../../v8/src/objects/tagged-field.h#L27)
+- [`TaggedMember<T, CompressionScheme>::tagged_to_full @ src/objects/tagged-field-inl.h:24`](../../../v8/src/objects/tagged-field-inl.h#L24)
+- [`kPtrComprCageBaseRegister @ src/codegen/x64/register-x64.h:471`](../../../v8/src/codegen/x64/register-x64.h#L471)
+- [`MacroAssembler::DecompressTagged @ src/codegen/x64/macro-assembler-x64.cc:443`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L443)
+- [`MacroAssembler::InitializeRootRegister @ src/codegen/x64/macro-assembler-x64.h:907`](../../../v8/src/codegen/x64/macro-assembler-x64.h#L907)
 
 **为什么这么设计**
 **存的是「偏移」，不是「绝对地址的低 32 位」** —— 这两个说法在 cage 4GB 对齐时数值恰好相同，
@@ -188,7 +188,7 @@ Android / iOS / ChromeOS / RISC-V / Loong64 会缩到 128GB 或 16GB），再用
 cage base 有**两份存储**，这是容易漏的一层：
 
 - C++ 侧：`MainCage` 的静态成员 `base_`。shared cage 模式下是进程级全局变量，
-  multiple cages 模式下是 `thread_local`（`src/common/ptr-compr.h:69` 与 `:71` 两支）。
+  multiple cages 模式下是 `thread_local`（[`src/common/ptr-compr.h:69`](../../../v8/src/common/ptr-compr.h#L69) 与 `:71` 两支）。
 - 代码生成侧：x64 上 `kPtrComprCageBaseRegister = r14`（`kRootRegister = r13`）。
   `MacroAssembler::InitializeRootRegister` 里先 `Move(kRootRegister, isolate_root)`，
   再 `LoadRootRelative(kPtrComprCageBaseRegister, IsolateData::cage_base_offset())`，
@@ -260,21 +260,21 @@ write memory inside the sandbox address space due to a typical security bug in V
    托管资源析构时主动 zap 表项，使后续解引用得到不可用指针。
 
 **关键锚点**
-- `kSandboxedPointerShift @ include/v8-internal.h:264`
-- `ReadSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:18`
-- `WriteSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:32`
-- `kBoundedSizeShift @ include/v8-internal.h:288`
-- `kMaxSafeBufferSizeForSandbox @ include/v8-internal.h:286`
-- `ReadBoundedSizeField @ src/sandbox/bounded-size-inl.h:18`
-- `kMinZeroSegmentSize @ src/sandbox/sandbox-zero-segment.h:53`
-- `SBXCHECK @ src/sandbox/check.h:37`
-- `Sandbox::Contains @ src/sandbox/sandbox.h:193`
+- [`kSandboxedPointerShift @ include/v8-internal.h:264`](../../../v8/include/v8-internal.h#L264)
+- [`ReadSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:18`](../../../v8/src/sandbox/sandboxed-pointer-inl.h#L18)
+- [`WriteSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:32`](../../../v8/src/sandbox/sandboxed-pointer-inl.h#L32)
+- [`kBoundedSizeShift @ include/v8-internal.h:288`](../../../v8/include/v8-internal.h#L288)
+- [`kMaxSafeBufferSizeForSandbox @ include/v8-internal.h:286`](../../../v8/include/v8-internal.h#L286)
+- [`ReadBoundedSizeField @ src/sandbox/bounded-size-inl.h:18`](../../../v8/src/sandbox/bounded-size-inl.h#L18)
+- [`kMinZeroSegmentSize @ src/sandbox/sandbox-zero-segment.h:53`](../../../v8/src/sandbox/sandbox-zero-segment.h#L53)
+- [`SBXCHECK @ src/sandbox/check.h:37`](../../../v8/src/sandbox/check.h#L37)
+- [`Sandbox::Contains @ src/sandbox/sandbox.h:193`](../../../v8/src/sandbox/sandbox.h#L193)
 
 **为什么这么设计**
 这套设计的核心假设是「**读沙箱内数据 == 读用户输入**」。`SBXCHECK` 的注释把这个假设写得很直白：
 不能在 `SBXCHECK` 期间访问沙箱内存（因为检查的条件本身可能被并发改），所以要么先把值读进局部变量，
 要么把检查与使用放在同一个原子值上。`SBXCHECK` 在非 sandbox 构建里退化成普通 `CHECK`
-（`src/sandbox/check.h:64` 那一支），即**只在沙箱构建里才有安全含义**。
+（[`src/sandbox/check.h:64`](../../../v8/src/sandbox/check.h#L64) 那一支），即**只在沙箱构建里才有安全含义**。
 
 **常见误解**
 「开了沙箱就不能有 UAF / 类型混淆了」。能。沙箱只管**横向**（从沙箱内到沙箱外），
@@ -368,33 +368,33 @@ write memory inside the sandbox address space due to a typical security bug in V
 `ExternalPointerTable::SweepAndCompact` 把死表项放回 freelist，压缩时写 evacuation 条目。
 
 **关键锚点**
-- `ExternalPointerTable @ src/sandbox/external-pointer-table.h:260`（类声明，自找）
-- `ExternalPointerTableEntry @ src/sandbox/external-pointer-table.h:39`
-- `ExternalPointerTableEntry::GetExternalPointer @ src/sandbox/external-pointer-table-inl.h:36`（表项读，自找）
-- `ExternalPointerTableEntry::SetExternalPointer @ src/sandbox/external-pointer-table-inl.h:73`（表项写，自找）
-- `ExternalPointerTable::Get @ src/sandbox/external-pointer-table-inl.h:174`
-- `ExternalPointerTable::Set @ src/sandbox/external-pointer-table-inl.h:181`
-- `ExternalPointerTable::AllocateAndInitializeEntry @ src/sandbox/external-pointer-table-inl.h:214`
-- `ExternalPointerTable::HandleToIndex @ src/sandbox/external-pointer-table-inl.h:347`
-- `ExternalPointerTable::SweepAndCompact @ src/sandbox/external-pointer-table.cc:190`
-- `ExternalEntityTable<Entry, size>::AllocateEntry @ src/sandbox/external-entity-table-inl.h:125`
-- `ExternalEntityTable<Entry, size>::TryAllocateEntryFromFreelist @ src/sandbox/external-entity-table-inl.h:211`
-- `SegmentedTable<Entry, size>::at @ src/sandbox/segmented-table-inl.h:33`
-- `TaggedPayload @ src/sandbox/tagged-payload.h:22`
-- `TrustedPointerTable @ src/sandbox/trusted-pointer-table.h:138`
-- `TrustedPointerTable::Get @ src/sandbox/trusted-pointer-table-inl.h:141`
-- `CppHeapPointerTable @ src/sandbox/cppheap-pointer-table.h:194`
-- `CppHeapPointerTable::Get @ src/sandbox/cppheap-pointer-table-inl.h:185`
-- `JSDispatchTable @ src/sandbox/js-dispatch-table.h:225`
-- `ReadExternalPointerField @ src/sandbox/external-pointer-inl.h:209`
-- `ExternalPointerMember @ src/sandbox/external-pointer.h:32`
-- `IsolateForSandbox::GetExternalPointerTableFor @ src/sandbox/isolate-inl.h:21`
-- `kExternalPointerTableReservationSize @ include/v8-internal.h:356`（默认 512MB）
-- `kExternalPointerIndexShift @ include/v8-internal.h:357`（默认 6）
-- `ExternalPointerHandle @ include/v8-internal.h:402`（`using ExternalPointerHandle = uint32_t`）
-- `kExternalPointerMarkBit @ include/v8-internal.h:384`（非 LA57 构建为 `1ULL << 48`）
-- `ExternalPointerTable::ManagedResource @ src/sandbox/external-pointer-table.h:405`（托管资源基类）
-- `ExternalPointerTable::ManagedResource::ZapExternalPointerTableEntry @ src/sandbox/external-pointer-table-inl.h:391`（析构时把表项置为 zapped，UAF 变崩溃）
+- [`ExternalPointerTable @ src/sandbox/external-pointer-table.h:260`](../../../v8/src/sandbox/external-pointer-table.h#L260)（类声明，自找）
+- [`ExternalPointerTableEntry @ src/sandbox/external-pointer-table.h:39`](../../../v8/src/sandbox/external-pointer-table.h#L39)
+- [`ExternalPointerTableEntry::GetExternalPointer @ src/sandbox/external-pointer-table-inl.h:36`](../../../v8/src/sandbox/external-pointer-table-inl.h#L36)（表项读，自找）
+- [`ExternalPointerTableEntry::SetExternalPointer @ src/sandbox/external-pointer-table-inl.h:73`](../../../v8/src/sandbox/external-pointer-table-inl.h#L73)（表项写，自找）
+- [`ExternalPointerTable::Get @ src/sandbox/external-pointer-table-inl.h:174`](../../../v8/src/sandbox/external-pointer-table-inl.h#L174)
+- [`ExternalPointerTable::Set @ src/sandbox/external-pointer-table-inl.h:181`](../../../v8/src/sandbox/external-pointer-table-inl.h#L181)
+- [`ExternalPointerTable::AllocateAndInitializeEntry @ src/sandbox/external-pointer-table-inl.h:214`](../../../v8/src/sandbox/external-pointer-table-inl.h#L214)
+- [`ExternalPointerTable::HandleToIndex @ src/sandbox/external-pointer-table-inl.h:347`](../../../v8/src/sandbox/external-pointer-table-inl.h#L347)
+- [`ExternalPointerTable::SweepAndCompact @ src/sandbox/external-pointer-table.cc:190`](../../../v8/src/sandbox/external-pointer-table.cc#L190)
+- [`ExternalEntityTable<Entry, size>::AllocateEntry @ src/sandbox/external-entity-table-inl.h:125`](../../../v8/src/sandbox/external-entity-table-inl.h#L125)
+- [`ExternalEntityTable<Entry, size>::TryAllocateEntryFromFreelist @ src/sandbox/external-entity-table-inl.h:211`](../../../v8/src/sandbox/external-entity-table-inl.h#L211)
+- [`SegmentedTable<Entry, size>::at @ src/sandbox/segmented-table-inl.h:33`](../../../v8/src/sandbox/segmented-table-inl.h#L33)
+- [`TaggedPayload @ src/sandbox/tagged-payload.h:22`](../../../v8/src/sandbox/tagged-payload.h#L22)
+- [`TrustedPointerTable @ src/sandbox/trusted-pointer-table.h:138`](../../../v8/src/sandbox/trusted-pointer-table.h#L138)
+- [`TrustedPointerTable::Get @ src/sandbox/trusted-pointer-table-inl.h:141`](../../../v8/src/sandbox/trusted-pointer-table-inl.h#L141)
+- [`CppHeapPointerTable @ src/sandbox/cppheap-pointer-table.h:194`](../../../v8/src/sandbox/cppheap-pointer-table.h#L194)
+- [`CppHeapPointerTable::Get @ src/sandbox/cppheap-pointer-table-inl.h:185`](../../../v8/src/sandbox/cppheap-pointer-table-inl.h#L185)
+- [`JSDispatchTable @ src/sandbox/js-dispatch-table.h:225`](../../../v8/src/sandbox/js-dispatch-table.h#L225)
+- [`ReadExternalPointerField @ src/sandbox/external-pointer-inl.h:209`](../../../v8/src/sandbox/external-pointer-inl.h#L209)
+- [`ExternalPointerMember @ src/sandbox/external-pointer.h:32`](../../../v8/src/sandbox/external-pointer.h#L32)
+- [`IsolateForSandbox::GetExternalPointerTableFor @ src/sandbox/isolate-inl.h:21`](../../../v8/src/sandbox/isolate-inl.h#L21)
+- [`kExternalPointerTableReservationSize @ include/v8-internal.h:356`](../../../v8/include/v8-internal.h#L356)（默认 512MB）
+- [`kExternalPointerIndexShift @ include/v8-internal.h:357`](../../../v8/include/v8-internal.h#L357)（默认 6）
+- [`ExternalPointerHandle @ include/v8-internal.h:402`](../../../v8/include/v8-internal.h#L402)（`using ExternalPointerHandle = uint32_t`）
+- [`kExternalPointerMarkBit @ include/v8-internal.h:384`](../../../v8/include/v8-internal.h#L384)（非 LA57 构建为 `1ULL << 48`）
+- [`ExternalPointerTable::ManagedResource @ src/sandbox/external-pointer-table.h:405`](../../../v8/src/sandbox/external-pointer-table.h#L405)（托管资源基类）
+- [`ExternalPointerTable::ManagedResource::ZapExternalPointerTableEntry @ src/sandbox/external-pointer-table-inl.h:391`](../../../v8/src/sandbox/external-pointer-table-inl.h#L391)（析构时把表项置为 zapped，UAF 变崩溃）
 
 **为什么必须间接寻址**
 三个理由，代码里各自有痕迹：
@@ -462,12 +462,12 @@ movq scratch, kExternalPointerPayloadMask ; andq destination, scratch ; 去掉 t
 **额外 2 次间接**（表基址 + 表项）。tag 校验是纯 ALU。
 
 **关键锚点**
-- `ReadExternalPointerField @ src/sandbox/external-pointer-inl.h:209`
-- `WriteExternalPointerField @ src/sandbox/external-pointer-inl.h:235`
-- `MacroAssembler::LoadExternalPointerField @ src/codegen/x64/macro-assembler-x64.cc:725`
-- `MacroAssembler::ResolveTrustedPointerHandle @ src/codegen/x64/macro-assembler-x64.cc:857`
-- `MacroAssembler::InitializeRootRegister @ src/codegen/x64/macro-assembler-x64.h:907`
-- `kPtrComprCageBaseRegister @ src/codegen/x64/register-x64.h:471`
+- [`ReadExternalPointerField @ src/sandbox/external-pointer-inl.h:209`](../../../v8/src/sandbox/external-pointer-inl.h#L209)
+- [`WriteExternalPointerField @ src/sandbox/external-pointer-inl.h:235`](../../../v8/src/sandbox/external-pointer-inl.h#L235)
+- [`MacroAssembler::LoadExternalPointerField @ src/codegen/x64/macro-assembler-x64.cc:725`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L725)
+- [`MacroAssembler::ResolveTrustedPointerHandle @ src/codegen/x64/macro-assembler-x64.cc:857`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L857)
+- [`MacroAssembler::InitializeRootRegister @ src/codegen/x64/macro-assembler-x64.h:907`](../../../v8/src/codegen/x64/macro-assembler-x64.h#L907)
+- [`kPtrComprCageBaseRegister @ src/codegen/x64/register-x64.h:471`](../../../v8/src/codegen/x64/register-x64.h#L471)
 
 **为什么这么设计**
 JIT 路径把「表基址」藏在 `kRootRegister` 的固定偏移里，而不是每次从 `Isolate*` 解引用：
@@ -493,17 +493,17 @@ tag 校验用 `SbxCheck` 而不是普通分支 abort，是为了在 sandbox 构�
 整个 `HandleScope` 的释放在析构时把 `next`/`limit` 换回构造时保存的值。
 
 **关键锚点**
-- `HandleScope @ src/handles/handles.h:264`
-- `HandleScope::HandleScope @ src/handles/handles-inl.h:173`
-- `HandleScope::CreateHandleUnchecked @ src/handles/handles-inl.h:301`
-- `HandleScope::CloseScope @ src/handles/handles-inl.h:222`
-- `HandleScope::ExtendAndCreateHandle @ src/handles/handles.cc:223`
-- `HandleScope::Extend @ src/handles/handles.cc:185`
-- `kHandleBlockSize @ src/handles/handle-scope-implementer.h:128`
-- `HandleScopeData @ include/v8-internal.h:950`
-- `Handle @ src/handles/handles.h:151`
-- `DirectHandle @ src/handles/handles.h:500`
-- `IndirectHandle @ src/common/globals.h:1305`
+- [`HandleScope @ src/handles/handles.h:264`](../../../v8/src/handles/handles.h#L264)
+- [`HandleScope::HandleScope @ src/handles/handles-inl.h:173`](../../../v8/src/handles/handles-inl.h#L173)
+- [`HandleScope::CreateHandleUnchecked @ src/handles/handles-inl.h:301`](../../../v8/src/handles/handles-inl.h#L301)
+- [`HandleScope::CloseScope @ src/handles/handles-inl.h:222`](../../../v8/src/handles/handles-inl.h#L222)
+- [`HandleScope::ExtendAndCreateHandle @ src/handles/handles.cc:223`](../../../v8/src/handles/handles.cc#L223)
+- [`HandleScope::Extend @ src/handles/handles.cc:185`](../../../v8/src/handles/handles.cc#L185)
+- [`kHandleBlockSize @ src/handles/handle-scope-implementer.h:128`](../../../v8/src/handles/handle-scope-implementer.h#L128)
+- [`HandleScopeData @ include/v8-internal.h:950`](../../../v8/include/v8-internal.h#L950)
+- [`Handle @ src/handles/handles.h:151`](../../../v8/src/handles/handles.h#L151)
+- [`DirectHandle @ src/handles/handles.h:500`](../../../v8/src/handles/handles.h#L500)
+- [`IndirectHandle @ src/common/globals.h:1305`](../../../v8/src/common/globals.h#L1305)
 
 **为什么 O(1)**
 分配：`CreateHandleUnchecked` 里只有三步——`DCHECK_LT(result, data->limit)`、`data->next += sizeof(Address)`、`*result = value`。
@@ -545,29 +545,29 @@ tag 校验用 `SbxCheck` 而不是普通分支 abort，是为了在 sandbox 构�
 - **`PersistentHandles`**：把当前线程的句柄块「搬」到一个可跨线程传递的容器里，
   再配合 `PersistentHandlesScope` 让另一线程继续用。它保活的是**块**，不是单个句柄。
 - **`TracedHandles` / `TracedReference`**：embedder 侧的「GC 期间可被追踪」的引用。
-  公共类型是 `TracedReference<T>`，内部节点由 `TracedNode`（`src/handles/traced-handles.h:24`）与
-  `TracedNodeBlock`（`src/handles/traced-handles.h:113`）管理，释放的节点会被 zap
-  （`src/handles/traced-handles.cc:865` 的注释提到 `kTracedHandle*ZapValue`）。
+  公共类型是 `TracedReference<T>`，内部节点由 `TracedNode`（[`src/handles/traced-handles.h:24`](../../../v8/src/handles/traced-handles.h#L24)）与
+  `TracedNodeBlock`（[`src/handles/traced-handles.h:113`](../../../v8/src/handles/traced-handles.h#L113)）管理，释放的节点会被 zap
+  （[`src/handles/traced-handles.cc:865`](../../../v8/src/handles/traced-handles.cc#L865) 的注释提到 `kTracedHandle*ZapValue`）。
 - **CppHeap（Oilpan）**：`CppHeap` 同时继承 `cppgc::internal::HeapBase`、`v8::CppHeap`、
   `StatsCollector::AllocationObserver`、`GarbageCollector`，即**一个堆两个身份**：
   对 cppgc 它是堆实现，对 V8 它是「可以被统一标记的 C++ 堆」。JS 侧通过 `CppHeapPointerTable` 引用它，
   引用带 `CppHeapPointerTag`，所以「JS wrapper → C++ 对象」这一跳也受 tag 校验。
 
 **关键锚点**
-- `GlobalHandles @ src/handles/global-handles.h:31`
-- `GlobalHandles::Create @ src/handles/global-handles.cc:624`（自找）
-- `GlobalHandles::NodeSpace<NodeType>::Allocate @ src/handles/global-handles.cc:240`
-- `NodeBase::Publish @ src/handles/global-handles.cc:322`（`NodeBase` 在文件内的匿名 namespace 里，不在 `GlobalHandles::` 下）
-- `GlobalHandles::IterateStrongRoots @ src/handles/global-handles.cc:906`
-- `LocalHandles @ src/handles/local-handles.h:19`
-- `LocalHandles::Iterate @ src/handles/local-handles.cc:55`
-- `PersistentHandles @ src/handles/persistent-handles.h:25`
-- `TracedReference @ include/v8-traced-handle.h:166`
-- `TracedHandles @ src/handles/traced-handles.h:275`
-- `CppHeap @ src/heap/cppgc-js/cpp-heap.h:40`
-- `CppHeap::Create @ src/heap/cppgc-js/cpp-heap.cc:105`
-- `cppgc::Heap @ include/cppgc/heap.h:57`
-- `cppgc::Heap::Create @ src/heap/cppgc-internal/heap.cc:38`
+- [`GlobalHandles @ src/handles/global-handles.h:31`](../../../v8/src/handles/global-handles.h#L31)
+- [`GlobalHandles::Create @ src/handles/global-handles.cc:624`](../../../v8/src/handles/global-handles.cc#L624)（自找）
+- [`GlobalHandles::NodeSpace<NodeType>::Allocate @ src/handles/global-handles.cc:240`](../../../v8/src/handles/global-handles.cc#L240)
+- [`NodeBase::Publish @ src/handles/global-handles.cc:322`](../../../v8/src/handles/global-handles.cc#L322)（`NodeBase` 在文件内的匿名 namespace 里，不在 `GlobalHandles::` 下）
+- [`GlobalHandles::IterateStrongRoots @ src/handles/global-handles.cc:906`](../../../v8/src/handles/global-handles.cc#L906)
+- [`LocalHandles @ src/handles/local-handles.h:19`](../../../v8/src/handles/local-handles.h#L19)
+- [`LocalHandles::Iterate @ src/handles/local-handles.cc:55`](../../../v8/src/handles/local-handles.cc#L55)
+- [`PersistentHandles @ src/handles/persistent-handles.h:25`](../../../v8/src/handles/persistent-handles.h#L25)
+- [`TracedReference @ include/v8-traced-handle.h:166`](../../../v8/include/v8-traced-handle.h#L166)
+- [`TracedHandles @ src/handles/traced-handles.h:275`](../../../v8/src/handles/traced-handles.h#L275)
+- [`CppHeap @ src/heap/cppgc-js/cpp-heap.h:40`](../../../v8/src/heap/cppgc-js/cpp-heap.h#L40)
+- [`CppHeap::Create @ src/heap/cppgc-js/cpp-heap.cc:105`](../../../v8/src/heap/cppgc-js/cpp-heap.cc#L105)
+- [`cppgc::Heap @ include/cppgc/heap.h:57`](../../../v8/include/cppgc/heap.h#L57)
+- [`cppgc::Heap::Create @ src/heap/cppgc-internal/heap.cc:38`](../../../v8/src/heap/cppgc-internal/heap.cc#L38)
 
 **为什么这么设计**
 `GlobalHandles` 不能用 bump 分配，因为它的生命周期是**任意的**（embedder 可能持有任意久、任意顺序释放），
@@ -591,18 +591,18 @@ CppHeap 存在的理由：Blink 有大量 C++ DOM 对象，它们和 JS wrapper 
 
 **（1）guard region 尺寸错了一倍。**
 `docs/sandbox/architecture.md` 称 guard region 是 **32GB**，并画出 `32GB / 1TB / 32GB` 的布局。
-实测 `kSandboxGuardRegionSize @ include/v8-internal.h:301` 的定义是
+实测 [`kSandboxGuardRegionSize @ include/v8-internal.h:301`](../../../v8/include/v8-internal.h#L301) 的定义是
 `32ULL * GB + (kMaxSafeBufferSizeForSandbox + 1)`，因为 `kMaxSafeBufferSizeForSandbox` 是 32GB-1，
 所以它是 **64GB**。尾部还有 `kAdditionalTrailingGuardRegionSize`（同一文件 324 行），
 非移动 / 非 iOS / 非 Loong64 分支为 `288ULL * GB - kSandboxGuardRegionSize` = 224GB，
 加上前面的 64GB 共 288GB。文档把「32GB 索引 + 32GB bounded offset」的**分量**当成了总和。
 
-需要说明这个错误并非文档作者凭空编的：`Sandbox @ src/sandbox/sandbox.h:49` 的类注释里那张 ASCII 图
+需要说明这个错误并非文档作者凭空编的：[`Sandbox @ src/sandbox/sandbox.h:49`](../../../v8/src/sandbox/sandbox.h#L49) 的类注释里那张 ASCII 图
 （同文件 51-58 行）也画着 `|  32 GB  |  (Ideally) 1 TB  |  32 GB  |`。
 也就是说**源码注释本身已经过时**——注释停在 guard region 还是 32GB 的年代，
 而常量在 `327ecc410ec`「[sandbox] Increase guard region size to include bounded size offset」（2026-03-19）
 被加大到 64GB 后没有同步更新注释。这正是契约 §四.6「docs 与 src 冲突时以代码为准」需要延伸到
-「注释与常量冲突时以常量定义为准」的一个实例。本文 §4 锚点表第 7 行仍引用 `sandbox.h:49` 的类声明，
+「注释与常量冲突时以常量定义为准」的一个实例。本文 §4 锚点表第 7 行仍引用 [`sandbox.h:49`](../../../v8/src/sandbox/sandbox.h#L49) 的类声明，
 但请注意该行的注释内容是历史遗留。
 
 **（2）`CodePointerTable`（CPT）已整体删除。**
@@ -612,140 +612,140 @@ CppHeap 存在的理由：Blink 有大量 C++ DOM 对象，它们和 JS wrapper 
 且 `git merge-base --is-ancestor bafbb8a8025 HEAD` 为真。提交信息原文：
 「The CPT was a special version of the TPT that allowed for storing the instruction stream start in the entry itself.
 This is unused as of today and we may as well use the TPT for Code as well.」
-现在 `Code` 走 `TrustedPointerTable @ src/sandbox/trusted-pointer-table.h:138`，
-函数调用点走 `JSDispatchTable @ src/sandbox/js-dispatch-table.h:225`。
+现在 `Code` 走 [`TrustedPointerTable @ src/sandbox/trusted-pointer-table.h:138`](../../../v8/src/sandbox/trusted-pointer-table.h#L138)，
+函数调用点走 [`JSDispatchTable @ src/sandbox/js-dispatch-table.h:225`](../../../v8/src/sandbox/js-dispatch-table.h#L225)。
 
 **（3）`ExternalPointerTag` 的头文件路径错。**
 文档称 tag 在 `src/sandbox/external-pointer-tag.h`，该文件不存在。
-枚举实测在 `ExternalPointerTag @ include/v8-internal.h:688`。
+枚举实测在 [`ExternalPointerTag @ include/v8-internal.h:688`](../../../v8/include/v8-internal.h#L688)。
 
 **（4）`TrustedPointerMember` 的头文件路径错。**
 文档称在 `src/objects/trusted-pointer.h`，该文件不存在。
-实测在 `TrustedPointerMember @ src/sandbox/trusted-pointer.h:138`。
+实测在 [`TrustedPointerMember @ src/sandbox/trusted-pointer.h:138`](../../../v8/src/sandbox/trusted-pointer.h#L138)。
 
 **（5）`DirectHandle` 的头文件路径错。**
 `docs/heap/handles.md` 称 `DirectHandle` 定义在 `src/handles/direct-handles.h`，该文件不存在。
-实测 `DirectHandle @ src/handles/handles.h:500`，其基类 `DirectHandleBase @ src/handles/handles.h:392`。
+实测 [`DirectHandle @ src/handles/handles.h:500`](../../../v8/src/handles/handles.h#L500)，其基类 [`DirectHandleBase @ src/handles/handles.h:392`](../../../v8/src/handles/handles.h#L392)。
 
 **（6）解压是 OR 不是 ADD。**
 `docs/heap/pointer-compression.md` 称解压是「zero-extends 后 adds 64-bit cage base」，
 公式写成 `base + static_cast<Address>(static_cast<uint32_t>(raw_value))`。
-实测 `V8HeapCompressionSchemeImpl<Cage>::DecompressTagged @ src/common/ptr-compr-inl.h:115` 用的是 **按位或**：
+实测 [`V8HeapCompressionSchemeImpl<Cage>::DecompressTagged @ src/common/ptr-compr-inl.h:115`](../../../v8/src/common/ptr-compr-inl.h#L115) 用的是 **按位或**：
 `Address result = cage_base | static_cast<Address>(raw_value);`。
 只有 `ExternalCodeCompressionScheme` 用 `+`（同文件 236 行 `Address result = cage_base + diff;`），
 并且因为它不要求 4GB 对齐，还要处理 `diff` 为负时补 4GB 的绕回。
 
 **（7）contiguous RO space 默认不是 8MB。**
 `docs/heap/pointer-compression.md` 举例说「a power of two such as `8MB`」。
-gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（`gni/v8.gni:285`）。
+gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（[`gni/v8.gni:285`](../../../v8/gni/v8.gni#L285)）。
 
 **（8）`IndirectHandle` 的 alias 不在 handles.h。**
 `docs/heap/handles.md` 称 `using Handle = IndirectHandle<T>;` 在 `src/handles/handles.h`。
-方向对但位置错：`IndirectHandle @ src/common/globals.h:1305` 才是
+方向对但位置错：[`IndirectHandle @ src/common/globals.h:1305`](../../../v8/src/common/globals.h#L1305) 才是
 `template <typename T> using IndirectHandle = Handle<T>;` 的定义处，
-而 `Handle @ src/handles/handles.h:151` 是真正的类。
+而 [`Handle @ src/handles/handles.h:151`](../../../v8/src/handles/handles.h#L151) 是真正的类。
 
 ## 4. 锚点表
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 1 | `Sandbox::Initialize` | `src/sandbox/sandbox.cc:436` | entry：真正落地 1TB 预留的 5 参数重载 |
-| 2 | `Sandbox::Initialize` | `src/sandbox/sandbox.cc:336` | 2 参数包装：算尺寸、退化、重试 |
-| 3 | `Sandbox::FinishInitialization` | `src/sandbox/sandbox.cc:576` | zero segment 探测 + 封死最后一页 + 调 InitializeConstants |
-| 4 | `Sandbox::InitializeConstants` | `src/sandbox/sandbox.cc:608` | H-OBJECTS-TO-SANDBOX 的 to；只钉 empty backing store |
-| 5 | `Sandbox::InitializeDefaultOncePerProcess` | `src/sandbox/sandbox.cc:645` | exit：LeakyObject 固定进程默认沙箱 |
-| 6 | `Sandbox::TearDown` | `src/sandbox/sandbox.cc:614` | 释放地址空间、清 base/end/size |
-| 7 | `Sandbox` | `src/sandbox/sandbox.h:49` | 类声明，含 32GB/1TB 的 ASCII 布局注释 |
-| 8 | `Sandbox::Contains` | `src/sandbox/sandbox.h:193` | 沙箱内判定（ReservationContains 另算 guard） |
-| 9 | `kSandboxSize` | `include/v8-internal.h:251` | 1ULL << kSandboxSizeLog2 |
-| 10 | `kSandboxSizeLog2` | `include/v8-internal.h:249` | 默认分支 40 = 1TB；移动端退 37/34 |
-| 11 | `kSandboxGuardRegionSize` | `include/v8-internal.h:301` | 实测 64GB，不是文档说的 32GB |
-| 12 | `kSandboxMinimumReservationSize` | `include/v8-internal.h:276` | partially-reserved 下限 8GB |
-| 13 | `kMaxSafeBufferSizeForSandbox` | `include/v8-internal.h:286` | 32GB - 1 |
-| 14 | `kBoundedSizeShift` | `include/v8-internal.h:288` | 29；解码后长度必 < 32GB |
-| 15 | `kSandboxedPointerShift` | `include/v8-internal.h:264` | 64 - kSandboxSizeLog2（1TB 时 24） |
-| 16 | `kPtrComprCageReservationSize` | `include/v8-internal.h:167` | 4GB |
-| 17 | `kPtrComprCageBaseAlignment` | `include/v8-internal.h:168` | 4GB，与 reservation 同值 |
-| 18 | `ReadSandboxedPointerField` | `src/sandbox/sandboxed-pointer-inl.h:18` | 偏移解码：`cage_base + (raw >> shift)` |
-| 19 | `WriteSandboxedPointerField` | `src/sandbox/sandboxed-pointer-inl.h:32` | 编码 + CHECK 目标在沙箱内 |
-| 20 | `ReadBoundedSizeField` | `src/sandbox/bounded-size-inl.h:18` | `raw >> 29` |
-| 21 | `kMinZeroSegmentSize` | `src/sandbox/sandbox-zero-segment.h:53` | 4GB + JS/Wasm padding |
-| 22 | `SBXCHECK` | `src/sandbox/check.h:37` | 沙箱构建里才是安全检查 |
-| 23 | `ExternalPointerTable` | `src/sandbox/external-pointer-table.h:260` | 类声明（自找） |
-| 24 | `ExternalPointerTableEntry` | `src/sandbox/external-pointer-table.h:39` | 单字表项：指针 + tag + mark bit |
-| 25 | `ExternalPointerTableEntry::GetExternalPointer` | `src/sandbox/external-pointer-table-inl.h:36` | 表项读函数（自找） |
-| 26 | `ExternalPointerTableEntry::SetExternalPointer` | `src/sandbox/external-pointer-table-inl.h:73` | 表项写函数（自找），转发到 Exchange |
-| 27 | `ExternalPointerTable::Get` | `src/sandbox/external-pointer-table-inl.h:174` | handle→entry→untag 的入口 |
-| 28 | `ExternalPointerTable::Set` | `src/sandbox/external-pointer-table-inl.h:181` | 写表项，拒绝 managed 类型 |
-| 29 | `ExternalPointerTable::AllocateAndInitializeEntry` | `src/sandbox/external-pointer-table-inl.h:214` | 表项分配（自找） |
-| 30 | `ExternalPointerTable::HandleToIndex` | `src/sandbox/external-pointer-table-inl.h:347` | handle 右移 6 位得 index |
-| 31 | `ExternalPointerTable::SweepAndCompact` | `src/sandbox/external-pointer-table.cc:190` | 死表项回 freelist、压缩 |
-| 32 | `ExternalEntityTable<Entry, size>::AllocateEntry` | `src/sandbox/external-entity-table-inl.h:125` | freelist 优先，空了才要段 |
-| 33 | `ExternalEntityTable<Entry, size>::TryAllocateEntryFromFreelist` | `src/sandbox/external-entity-table-inl.h:211` | freelist 里存的是下一个 index |
-| 34 | `SegmentedTable<Entry, size>::at` | `src/sandbox/segmented-table-inl.h:33` | 无边界检查的 index 寻址 |
-| 35 | `TaggedPayload` | `src/sandbox/tagged-payload.h:22` | tag/mark/payload 的位布局与 Untag |
-| 36 | `ExternalPointerTable::ManagedResource` | `src/sandbox/external-pointer-table.h:405` | 析构时主动 zap 表项，把 UAF 变崩溃 |
-| 37 | `TrustedPointerTable` | `src/sandbox/trusted-pointer-table.h:138` | Code / BytecodeArray 等走这张表 |
-| 38 | `TrustedPointerTable::Get` | `src/sandbox/trusted-pointer-table-inl.h:141` | TPT 读入口 |
-| 39 | `CppHeapPointerTable` | `src/sandbox/cppheap-pointer-table.h:194` | JS wrapper → Oilpan 对象 |
-| 40 | `CppHeapPointerTable::Get` | `src/sandbox/cppheap-pointer-table-inl.h:185` | CppHeap 表读入口 |
-| 41 | `JSDispatchTable` | `src/sandbox/js-dispatch-table.h:225` | 调用点：entrypoint 与形参个数同源 |
-| 42 | `ReadExternalPointerField` | `src/sandbox/external-pointer-inl.h:209` | C++ 侧读外部指针的全部间接都在这 |
-| 43 | `WriteExternalPointerField` | `src/sandbox/external-pointer-inl.h:235` | C++ 侧写外部指针 |
-| 44 | `ExternalPointerMember` | `src/sandbox/external-pointer.h:32` | 对象里的 EP 字段模板 |
-| 45 | `IsolateForSandbox::GetExternalPointerTableFor` | `src/sandbox/isolate-inl.h:21` | 按 tag 范围在隔离表/共享表间分流 |
-| 46 | `ExternalPointerHandle` | `include/v8-internal.h:402` | uint32，就是沙箱内字段的内容 |
-| 47 | `ExternalPointerTag` | `include/v8-internal.h:688` | 7 位类型标签枚举（上限 128，预留 `V8_EXTERNAL_POINTER_TAG_COUNT`=40 个给 `v8::External`） |
-| 48 | `V8HeapCompressionSchemeImpl<Cage>::DecompressTagged` | `src/common/ptr-compr-inl.h:115` | 压缩指针解压（自找）：`cage_base \| raw` |
-| 49 | `V8HeapCompressionSchemeImpl<Cage>::CompressObject` | `src/common/ptr-compr-inl.h:86` | 压缩 = 截断，附 cage 归属 DCHECK |
-| 50 | `V8HeapCompressionSchemeImpl<Cage>::base` | `src/common/ptr-compr-inl.h:69` | 进程 cage base 读取 |
-| 51 | `MainCage` | `src/common/ptr-compr.h:60` | cage base 存在这里（shared 全局 / multiple thread_local） |
-| 52 | `TaggedMember` | `src/objects/tagged-field.h:27` | 压缩字段模板，默认 V8HeapCompressionScheme |
-| 53 | `TaggedMember<T, CompressionScheme>::tagged_to_full` | `src/objects/tagged-field-inl.h:24` | Smi 与指针两条解压分支 |
-| 54 | `kPtrComprCageBaseRegister` | `src/codegen/x64/register-x64.h:471` | x64：r14（kRootRegister 是 r13） |
-| 55 | `MacroAssembler::DecompressTagged` | `src/codegen/x64/macro-assembler-x64.cc:443` | x64 解压：`movl` + `orq r14` |
-| 56 | `MacroAssembler::LoadExternalPointerField` | `src/codegen/x64/macro-assembler-x64.cc:725` | x64 读外部指针的完整指令序列 |
-| 57 | `MacroAssembler::ResolveTrustedPointerHandle` | `src/codegen/x64/macro-assembler-x64.cc:857` | 快 tag 走掩码，慢 tag 走分支 |
-| 58 | `MacroAssembler::InitializeRootRegister` | `src/codegen/x64/macro-assembler-x64.h:907` | 把 cage base 装进 r14 的地方 |
-| 59 | `IsolateData` | `src/execution/isolate-data.h:95` | cage_base_ / trusted_cage_base_ / 各表都在这 |
-| 60 | `Isolate::handle_scope_data` | `src/execution/isolate.h:1424` | 返回 IsolateData 内 HandleScopeData 地址 |
-| 61 | `HandleScopeData` | `include/v8-internal.h:950` | 只有 next/limit/level/sealed_level 四个字段 |
-| 62 | `HandleScope` | `src/handles/handles.h:264` | 保存 prev_next_/prev_limit_ |
-| 63 | `HandleScope::HandleScope` | `src/handles/handles-inl.h:173` | 构造即快照 next/limit |
-| 64 | `HandleScope::CreateHandleUnchecked` | `src/handles/handles-inl.h:301` | O(1) 分配：bump + 写值 |
-| 65 | `HandleScope::CloseScope` | `src/handles/handles-inl.h:222` | O(1) 释放：swap 回 next/limit |
-| 66 | `HandleScope::ExtendAndCreateHandle` | `src/handles/handles.cc:223` | 块用完时的慢路径 |
-| 67 | `kHandleBlockSize` | `src/handles/handle-scope-implementer.h:128` | KB - 2，注释「fit in one page」 |
-| 68 | `Handle` | `src/handles/handles.h:151` | 间接句柄：只持 Address* location_ |
-| 69 | `DirectHandle` | `src/handles/handles.h:500` | 直持 tagged 值，依赖保守栈扫描 |
-| 70 | `IndirectHandle` | `src/common/globals.h:1305` | `using IndirectHandle = Handle<T>;` |
-| 71 | `GlobalHandles` | `src/handles/global-handles.h:31` | 持久句柄的宿主 |
-| 72 | `GlobalHandles::Create` | `src/handles/global-handles.cc:624` | 持久句柄创建（自找） |
-| 73 | `GlobalHandles::NodeSpace<NodeType>::Allocate` | `src/handles/global-handles.cc:240` | freelist 分配，块用尽才扩容 |
-| 74 | `NodeBase::Publish` | `src/handles/global-handles.cc:322` | release store，供其他线程消费；`NodeBase` 是匿名 namespace 内的模板类 |
-| 75 | `GlobalHandles::IterateStrongRoots` | `src/handles/global-handles.cc:906` | 持久句柄作为 GC 强根 |
-| 76 | `LocalHandles` | `src/handles/local-handles.h:19` | 后台线程/local isolate 的句柄表 |
-| 77 | `LocalHandles::Iterate` | `src/handles/local-handles.cc:55` | 块交给 RootVisitor |
-| 78 | `PersistentHandles` | `src/handles/persistent-handles.h:25` | 跨线程搬句柄块 |
-| 79 | `TracedReference` | `include/v8-traced-handle.h:166` | 公共 traced 句柄类型（非 TracedHandle） |
-| 80 | `TracedHandles` | `src/handles/traced-handles.h:275` | traced 句柄的内部节点管理 |
-| 81 | `CppHeap` | `src/heap/cppgc-js/cpp-heap.h:40` | 同时是 cppgc 堆与 V8 的 C++ 堆 |
-| 82 | `CppHeap::Create` | `src/heap/cppgc-js/cpp-heap.cc:105` | V8 侧创建 CppHeap |
-| 83 | `cppgc::Heap` | `include/cppgc/heap.h:57` | Oilpan 的公共堆接口 |
-| 84 | `cppgc::Heap::Create` | `src/heap/cppgc-internal/heap.cc:38` | 独立（非 unified）堆的创建 |
-| 85 | `SandboxTesting::InstallMemoryCorruptionApi` | `src/sandbox/testing.cc:929` | 测试设施，仅 memory corruption API 构建 |
-| 86 | `V8::InitializePlatform` | `src/init/v8.cc:116` | 必须先于 V8::Initialize |
-| 87 | `V8::Initialize` | `src/init/v8.cc:201` | 内部调 InitializeDefaultOncePerProcess |
-| 88 | `Heap::SetUp` | `src/heap/heap.cc:5276` | H-BOOT-TO-HEAP 的 to，句柄/表的 Space 在这前后建立 |
-| 89 | `Isolate::New` | `src/api/api.cc:10305` | H-ISOLATE-TO-API；每个 Isolate 一套 EPT/TPT/JDT |
-| 90 | `sandbox_testing` | `src/flags/flag-definitions.h:3686` | 运行期 flag，需编译期 memory corruption API |
-| 91 | `sandbox_fuzzing` | `src/flags/flag-definitions.h:3722` | 运行期 flag，同上 |
-| 92 | `sandbox_prohibit_insecure_mode` | `src/flags/flag-definitions.h:3779` | 拒绝不安全沙箱配置 |
-| 93 | `verify_bytecode_light` | `src/flags/flag-definitions.h:3753` | 字节码控制流/寄存器索引校验 |
-| 94 | `verify_bytecode_full` | `src/flags/flag-definitions.h:3756` | 轻量的严格超集，两者互斥 |
-| 95 | `direct_handle` | `src/flags/flag-definitions.h:528` | READONLY，取自 V8_ENABLE_DIRECT_HANDLE |
-| 96 | `conservative_stack_scanning` | `src/flags/flag-definitions.h:514` | direct handle 打开时强制 true |
-| 97 | `check_handle_count` | `src/flags/flag-definitions.h:3942` | 句柄数量断言，仅 DEBUG |
+| 1 | `Sandbox::Initialize` | [`src/sandbox/sandbox.cc:436`](../../../v8/src/sandbox/sandbox.cc#L436) | entry：真正落地 1TB 预留的 5 参数重载 |
+| 2 | `Sandbox::Initialize` | [`src/sandbox/sandbox.cc:336`](../../../v8/src/sandbox/sandbox.cc#L336) | 2 参数包装：算尺寸、退化、重试 |
+| 3 | `Sandbox::FinishInitialization` | [`src/sandbox/sandbox.cc:576`](../../../v8/src/sandbox/sandbox.cc#L576) | zero segment 探测 + 封死最后一页 + 调 InitializeConstants |
+| 4 | `Sandbox::InitializeConstants` | [`src/sandbox/sandbox.cc:608`](../../../v8/src/sandbox/sandbox.cc#L608) | H-OBJECTS-TO-SANDBOX 的 to；只钉 empty backing store |
+| 5 | `Sandbox::InitializeDefaultOncePerProcess` | [`src/sandbox/sandbox.cc:645`](../../../v8/src/sandbox/sandbox.cc#L645) | exit：LeakyObject 固定进程默认沙箱 |
+| 6 | `Sandbox::TearDown` | [`src/sandbox/sandbox.cc:614`](../../../v8/src/sandbox/sandbox.cc#L614) | 释放地址空间、清 base/end/size |
+| 7 | `Sandbox` | [`src/sandbox/sandbox.h:49`](../../../v8/src/sandbox/sandbox.h#L49) | 类声明，含 32GB/1TB 的 ASCII 布局注释 |
+| 8 | `Sandbox::Contains` | [`src/sandbox/sandbox.h:193`](../../../v8/src/sandbox/sandbox.h#L193) | 沙箱内判定（ReservationContains 另算 guard） |
+| 9 | `kSandboxSize` | [`include/v8-internal.h:251`](../../../v8/include/v8-internal.h#L251) | 1ULL << kSandboxSizeLog2 |
+| 10 | `kSandboxSizeLog2` | [`include/v8-internal.h:249`](../../../v8/include/v8-internal.h#L249) | 默认分支 40 = 1TB；移动端退 37/34 |
+| 11 | `kSandboxGuardRegionSize` | [`include/v8-internal.h:301`](../../../v8/include/v8-internal.h#L301) | 实测 64GB，不是文档说的 32GB |
+| 12 | `kSandboxMinimumReservationSize` | [`include/v8-internal.h:276`](../../../v8/include/v8-internal.h#L276) | partially-reserved 下限 8GB |
+| 13 | `kMaxSafeBufferSizeForSandbox` | [`include/v8-internal.h:286`](../../../v8/include/v8-internal.h#L286) | 32GB - 1 |
+| 14 | `kBoundedSizeShift` | [`include/v8-internal.h:288`](../../../v8/include/v8-internal.h#L288) | 29；解码后长度必 < 32GB |
+| 15 | `kSandboxedPointerShift` | [`include/v8-internal.h:264`](../../../v8/include/v8-internal.h#L264) | 64 - kSandboxSizeLog2（1TB 时 24） |
+| 16 | `kPtrComprCageReservationSize` | [`include/v8-internal.h:167`](../../../v8/include/v8-internal.h#L167) | 4GB |
+| 17 | `kPtrComprCageBaseAlignment` | [`include/v8-internal.h:168`](../../../v8/include/v8-internal.h#L168) | 4GB，与 reservation 同值 |
+| 18 | `ReadSandboxedPointerField` | [`src/sandbox/sandboxed-pointer-inl.h:18`](../../../v8/src/sandbox/sandboxed-pointer-inl.h#L18) | 偏移解码：`cage_base + (raw >> shift)` |
+| 19 | `WriteSandboxedPointerField` | [`src/sandbox/sandboxed-pointer-inl.h:32`](../../../v8/src/sandbox/sandboxed-pointer-inl.h#L32) | 编码 + CHECK 目标在沙箱内 |
+| 20 | `ReadBoundedSizeField` | [`src/sandbox/bounded-size-inl.h:18`](../../../v8/src/sandbox/bounded-size-inl.h#L18) | `raw >> 29` |
+| 21 | `kMinZeroSegmentSize` | [`src/sandbox/sandbox-zero-segment.h:53`](../../../v8/src/sandbox/sandbox-zero-segment.h#L53) | 4GB + JS/Wasm padding |
+| 22 | `SBXCHECK` | [`src/sandbox/check.h:37`](../../../v8/src/sandbox/check.h#L37) | 沙箱构建里才是安全检查 |
+| 23 | `ExternalPointerTable` | [`src/sandbox/external-pointer-table.h:260`](../../../v8/src/sandbox/external-pointer-table.h#L260) | 类声明（自找） |
+| 24 | `ExternalPointerTableEntry` | [`src/sandbox/external-pointer-table.h:39`](../../../v8/src/sandbox/external-pointer-table.h#L39) | 单字表项：指针 + tag + mark bit |
+| 25 | `ExternalPointerTableEntry::GetExternalPointer` | [`src/sandbox/external-pointer-table-inl.h:36`](../../../v8/src/sandbox/external-pointer-table-inl.h#L36) | 表项读函数（自找） |
+| 26 | `ExternalPointerTableEntry::SetExternalPointer` | [`src/sandbox/external-pointer-table-inl.h:73`](../../../v8/src/sandbox/external-pointer-table-inl.h#L73) | 表项写函数（自找），转发到 Exchange |
+| 27 | `ExternalPointerTable::Get` | [`src/sandbox/external-pointer-table-inl.h:174`](../../../v8/src/sandbox/external-pointer-table-inl.h#L174) | handle→entry→untag 的入口 |
+| 28 | `ExternalPointerTable::Set` | [`src/sandbox/external-pointer-table-inl.h:181`](../../../v8/src/sandbox/external-pointer-table-inl.h#L181) | 写表项，拒绝 managed 类型 |
+| 29 | `ExternalPointerTable::AllocateAndInitializeEntry` | [`src/sandbox/external-pointer-table-inl.h:214`](../../../v8/src/sandbox/external-pointer-table-inl.h#L214) | 表项分配（自找） |
+| 30 | `ExternalPointerTable::HandleToIndex` | [`src/sandbox/external-pointer-table-inl.h:347`](../../../v8/src/sandbox/external-pointer-table-inl.h#L347) | handle 右移 6 位得 index |
+| 31 | `ExternalPointerTable::SweepAndCompact` | [`src/sandbox/external-pointer-table.cc:190`](../../../v8/src/sandbox/external-pointer-table.cc#L190) | 死表项回 freelist、压缩 |
+| 32 | `ExternalEntityTable<Entry, size>::AllocateEntry` | [`src/sandbox/external-entity-table-inl.h:125`](../../../v8/src/sandbox/external-entity-table-inl.h#L125) | freelist 优先，空了才要段 |
+| 33 | `ExternalEntityTable<Entry, size>::TryAllocateEntryFromFreelist` | [`src/sandbox/external-entity-table-inl.h:211`](../../../v8/src/sandbox/external-entity-table-inl.h#L211) | freelist 里存的是下一个 index |
+| 34 | `SegmentedTable<Entry, size>::at` | [`src/sandbox/segmented-table-inl.h:33`](../../../v8/src/sandbox/segmented-table-inl.h#L33) | 无边界检查的 index 寻址 |
+| 35 | `TaggedPayload` | [`src/sandbox/tagged-payload.h:22`](../../../v8/src/sandbox/tagged-payload.h#L22) | tag/mark/payload 的位布局与 Untag |
+| 36 | `ExternalPointerTable::ManagedResource` | [`src/sandbox/external-pointer-table.h:405`](../../../v8/src/sandbox/external-pointer-table.h#L405) | 析构时主动 zap 表项，把 UAF 变崩溃 |
+| 37 | `TrustedPointerTable` | [`src/sandbox/trusted-pointer-table.h:138`](../../../v8/src/sandbox/trusted-pointer-table.h#L138) | Code / BytecodeArray 等走这张表 |
+| 38 | `TrustedPointerTable::Get` | [`src/sandbox/trusted-pointer-table-inl.h:141`](../../../v8/src/sandbox/trusted-pointer-table-inl.h#L141) | TPT 读入口 |
+| 39 | `CppHeapPointerTable` | [`src/sandbox/cppheap-pointer-table.h:194`](../../../v8/src/sandbox/cppheap-pointer-table.h#L194) | JS wrapper → Oilpan 对象 |
+| 40 | `CppHeapPointerTable::Get` | [`src/sandbox/cppheap-pointer-table-inl.h:185`](../../../v8/src/sandbox/cppheap-pointer-table-inl.h#L185) | CppHeap 表读入口 |
+| 41 | `JSDispatchTable` | [`src/sandbox/js-dispatch-table.h:225`](../../../v8/src/sandbox/js-dispatch-table.h#L225) | 调用点：entrypoint 与形参个数同源 |
+| 42 | `ReadExternalPointerField` | [`src/sandbox/external-pointer-inl.h:209`](../../../v8/src/sandbox/external-pointer-inl.h#L209) | C++ 侧读外部指针的全部间接都在这 |
+| 43 | `WriteExternalPointerField` | [`src/sandbox/external-pointer-inl.h:235`](../../../v8/src/sandbox/external-pointer-inl.h#L235) | C++ 侧写外部指针 |
+| 44 | `ExternalPointerMember` | [`src/sandbox/external-pointer.h:32`](../../../v8/src/sandbox/external-pointer.h#L32) | 对象里的 EP 字段模板 |
+| 45 | `IsolateForSandbox::GetExternalPointerTableFor` | [`src/sandbox/isolate-inl.h:21`](../../../v8/src/sandbox/isolate-inl.h#L21) | 按 tag 范围在隔离表/共享表间分流 |
+| 46 | `ExternalPointerHandle` | [`include/v8-internal.h:402`](../../../v8/include/v8-internal.h#L402) | uint32，就是沙箱内字段的内容 |
+| 47 | `ExternalPointerTag` | [`include/v8-internal.h:688`](../../../v8/include/v8-internal.h#L688) | 7 位类型标签枚举（上限 128，预留 `V8_EXTERNAL_POINTER_TAG_COUNT`=40 个给 `v8::External`） |
+| 48 | `V8HeapCompressionSchemeImpl<Cage>::DecompressTagged` | [`src/common/ptr-compr-inl.h:115`](../../../v8/src/common/ptr-compr-inl.h#L115) | 压缩指针解压（自找）：`cage_base \| raw` |
+| 49 | `V8HeapCompressionSchemeImpl<Cage>::CompressObject` | [`src/common/ptr-compr-inl.h:86`](../../../v8/src/common/ptr-compr-inl.h#L86) | 压缩 = 截断，附 cage 归属 DCHECK |
+| 50 | `V8HeapCompressionSchemeImpl<Cage>::base` | [`src/common/ptr-compr-inl.h:69`](../../../v8/src/common/ptr-compr-inl.h#L69) | 进程 cage base 读取 |
+| 51 | `MainCage` | [`src/common/ptr-compr.h:60`](../../../v8/src/common/ptr-compr.h#L60) | cage base 存在这里（shared 全局 / multiple thread_local） |
+| 52 | `TaggedMember` | [`src/objects/tagged-field.h:27`](../../../v8/src/objects/tagged-field.h#L27) | 压缩字段模板，默认 V8HeapCompressionScheme |
+| 53 | `TaggedMember<T, CompressionScheme>::tagged_to_full` | [`src/objects/tagged-field-inl.h:24`](../../../v8/src/objects/tagged-field-inl.h#L24) | Smi 与指针两条解压分支 |
+| 54 | `kPtrComprCageBaseRegister` | [`src/codegen/x64/register-x64.h:471`](../../../v8/src/codegen/x64/register-x64.h#L471) | x64：r14（kRootRegister 是 r13） |
+| 55 | `MacroAssembler::DecompressTagged` | [`src/codegen/x64/macro-assembler-x64.cc:443`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L443) | x64 解压：`movl` + `orq r14` |
+| 56 | `MacroAssembler::LoadExternalPointerField` | [`src/codegen/x64/macro-assembler-x64.cc:725`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L725) | x64 读外部指针的完整指令序列 |
+| 57 | `MacroAssembler::ResolveTrustedPointerHandle` | [`src/codegen/x64/macro-assembler-x64.cc:857`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L857) | 快 tag 走掩码，慢 tag 走分支 |
+| 58 | `MacroAssembler::InitializeRootRegister` | [`src/codegen/x64/macro-assembler-x64.h:907`](../../../v8/src/codegen/x64/macro-assembler-x64.h#L907) | 把 cage base 装进 r14 的地方 |
+| 59 | `IsolateData` | [`src/execution/isolate-data.h:95`](../../../v8/src/execution/isolate-data.h#L95) | cage_base_ / trusted_cage_base_ / 各表都在这 |
+| 60 | `Isolate::handle_scope_data` | [`src/execution/isolate.h:1424`](../../../v8/src/execution/isolate.h#L1424) | 返回 IsolateData 内 HandleScopeData 地址 |
+| 61 | `HandleScopeData` | [`include/v8-internal.h:950`](../../../v8/include/v8-internal.h#L950) | 只有 next/limit/level/sealed_level 四个字段 |
+| 62 | `HandleScope` | [`src/handles/handles.h:264`](../../../v8/src/handles/handles.h#L264) | 保存 prev_next_/prev_limit_ |
+| 63 | `HandleScope::HandleScope` | [`src/handles/handles-inl.h:173`](../../../v8/src/handles/handles-inl.h#L173) | 构造即快照 next/limit |
+| 64 | `HandleScope::CreateHandleUnchecked` | [`src/handles/handles-inl.h:301`](../../../v8/src/handles/handles-inl.h#L301) | O(1) 分配：bump + 写值 |
+| 65 | `HandleScope::CloseScope` | [`src/handles/handles-inl.h:222`](../../../v8/src/handles/handles-inl.h#L222) | O(1) 释放：swap 回 next/limit |
+| 66 | `HandleScope::ExtendAndCreateHandle` | [`src/handles/handles.cc:223`](../../../v8/src/handles/handles.cc#L223) | 块用完时的慢路径 |
+| 67 | `kHandleBlockSize` | [`src/handles/handle-scope-implementer.h:128`](../../../v8/src/handles/handle-scope-implementer.h#L128) | KB - 2，注释「fit in one page」 |
+| 68 | `Handle` | [`src/handles/handles.h:151`](../../../v8/src/handles/handles.h#L151) | 间接句柄：只持 Address* location_ |
+| 69 | `DirectHandle` | [`src/handles/handles.h:500`](../../../v8/src/handles/handles.h#L500) | 直持 tagged 值，依赖保守栈扫描 |
+| 70 | `IndirectHandle` | [`src/common/globals.h:1305`](../../../v8/src/common/globals.h#L1305) | `using IndirectHandle = Handle<T>;` |
+| 71 | `GlobalHandles` | [`src/handles/global-handles.h:31`](../../../v8/src/handles/global-handles.h#L31) | 持久句柄的宿主 |
+| 72 | `GlobalHandles::Create` | [`src/handles/global-handles.cc:624`](../../../v8/src/handles/global-handles.cc#L624) | 持久句柄创建（自找） |
+| 73 | `GlobalHandles::NodeSpace<NodeType>::Allocate` | [`src/handles/global-handles.cc:240`](../../../v8/src/handles/global-handles.cc#L240) | freelist 分配，块用尽才扩容 |
+| 74 | `NodeBase::Publish` | [`src/handles/global-handles.cc:322`](../../../v8/src/handles/global-handles.cc#L322) | release store，供其他线程消费；`NodeBase` 是匿名 namespace 内的模板类 |
+| 75 | `GlobalHandles::IterateStrongRoots` | [`src/handles/global-handles.cc:906`](../../../v8/src/handles/global-handles.cc#L906) | 持久句柄作为 GC 强根 |
+| 76 | `LocalHandles` | [`src/handles/local-handles.h:19`](../../../v8/src/handles/local-handles.h#L19) | 后台线程/local isolate 的句柄表 |
+| 77 | `LocalHandles::Iterate` | [`src/handles/local-handles.cc:55`](../../../v8/src/handles/local-handles.cc#L55) | 块交给 RootVisitor |
+| 78 | `PersistentHandles` | [`src/handles/persistent-handles.h:25`](../../../v8/src/handles/persistent-handles.h#L25) | 跨线程搬句柄块 |
+| 79 | `TracedReference` | [`include/v8-traced-handle.h:166`](../../../v8/include/v8-traced-handle.h#L166) | 公共 traced 句柄类型（非 TracedHandle） |
+| 80 | `TracedHandles` | [`src/handles/traced-handles.h:275`](../../../v8/src/handles/traced-handles.h#L275) | traced 句柄的内部节点管理 |
+| 81 | `CppHeap` | [`src/heap/cppgc-js/cpp-heap.h:40`](../../../v8/src/heap/cppgc-js/cpp-heap.h#L40) | 同时是 cppgc 堆与 V8 的 C++ 堆 |
+| 82 | `CppHeap::Create` | [`src/heap/cppgc-js/cpp-heap.cc:105`](../../../v8/src/heap/cppgc-js/cpp-heap.cc#L105) | V8 侧创建 CppHeap |
+| 83 | `cppgc::Heap` | [`include/cppgc/heap.h:57`](../../../v8/include/cppgc/heap.h#L57) | Oilpan 的公共堆接口 |
+| 84 | `cppgc::Heap::Create` | [`src/heap/cppgc-internal/heap.cc:38`](../../../v8/src/heap/cppgc-internal/heap.cc#L38) | 独立（非 unified）堆的创建 |
+| 85 | `SandboxTesting::InstallMemoryCorruptionApi` | [`src/sandbox/testing.cc:929`](../../../v8/src/sandbox/testing.cc#L929) | 测试设施，仅 memory corruption API 构建 |
+| 86 | `V8::InitializePlatform` | [`src/init/v8.cc:116`](../../../v8/src/init/v8.cc#L116) | 必须先于 V8::Initialize |
+| 87 | `V8::Initialize` | [`src/init/v8.cc:201`](../../../v8/src/init/v8.cc#L201) | 内部调 InitializeDefaultOncePerProcess |
+| 88 | `Heap::SetUp` | [`src/heap/heap.cc:5276`](../../../v8/src/heap/heap.cc#L5276) | H-BOOT-TO-HEAP 的 to，句柄/表的 Space 在这前后建立 |
+| 89 | `Isolate::New` | [`src/api/api.cc:10305`](../../../v8/src/api/api.cc#L10305) | H-ISOLATE-TO-API；每个 Isolate 一套 EPT/TPT/JDT |
+| 90 | `sandbox_testing` | [`src/flags/flag-definitions.h:3686`](../../../v8/src/flags/flag-definitions.h#L3686) | 运行期 flag，需编译期 memory corruption API |
+| 91 | `sandbox_fuzzing` | [`src/flags/flag-definitions.h:3722`](../../../v8/src/flags/flag-definitions.h#L3722) | 运行期 flag，同上 |
+| 92 | `sandbox_prohibit_insecure_mode` | [`src/flags/flag-definitions.h:3779`](../../../v8/src/flags/flag-definitions.h#L3779) | 拒绝不安全沙箱配置 |
+| 93 | `verify_bytecode_light` | [`src/flags/flag-definitions.h:3753`](../../../v8/src/flags/flag-definitions.h#L3753) | 字节码控制流/寄存器索引校验 |
+| 94 | `verify_bytecode_full` | [`src/flags/flag-definitions.h:3756`](../../../v8/src/flags/flag-definitions.h#L3756) | 轻量的严格超集，两者互斥 |
+| 95 | `direct_handle` | [`src/flags/flag-definitions.h:528`](../../../v8/src/flags/flag-definitions.h#L528) | READONLY，取自 V8_ENABLE_DIRECT_HANDLE |
+| 96 | `conservative_stack_scanning` | [`src/flags/flag-definitions.h:514`](../../../v8/src/flags/flag-definitions.h#L514) | direct handle 打开时强制 true |
+| 97 | `check_handle_count` | [`src/flags/flag-definitions.h:3942`](../../../v8/src/flags/flag-definitions.h#L3942) | 句柄数量断言，仅 DEBUG |
 
 ## 5. 多实现说明（V8 特有）
 
@@ -771,41 +771,41 @@ gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（`gni/
 
 | gn arg | 所在行 | 关掉的后果 |
 |---|---|---|
-| `v8_enable_pointer_compression` | `gni/v8.gni:278` | 不定义 `V8_COMPRESS_POINTERS`，`kApiTaggedSize` 回到 8 字节，全部压缩/表代码不参与编译 |
-| `v8_enable_pointer_compression_shared_cage` | `gni/v8.gni:279` | 不定义 `V8_COMPRESS_POINTERS_IN_SHARED_CAGE`，cage base 变 thread_local |
-| `v8_enable_sandbox` | `BUILD.gn:405` | 不定义 `V8_ENABLE_SANDBOX`；`Sandbox` 类整体被 `#ifdef` 排除 |
-| `v8_enable_sandbox_hardware_support` | `BUILD.gn:409` | 不定义 `V8_ENABLE_SANDBOX_HARDWARE_SUPPORT`（默认 false） |
-| `v8_enable_memory_corruption_api` | `BUILD.gn:416` | 不定义 `V8_ENABLE_MEMORY_CORRUPTION_API`，`--sandbox-testing` 的 JS 面不存在 |
-| `v8_enable_direct_handle` | `gni/v8.gni:227` | 不定义 `V8_ENABLE_DIRECT_HANDLE`；`DirectHandle` 退化为包一个 `Handle` |
-| `v8_enable_pointer_compression_8gb` | `BUILD.gn:484` | 不定义 8GB cage 相关宏 |
-| `v8_enable_external_code_space` | `BUILD.gn:311` | 影响 `V8_EXTERNAL_CODE_SPACE` 与 `ExternalCodeCompressionScheme` |
-| `V8_COMPRESS_POINTERS` | `BUILD.gn:1149` | 由上面 `v8_enable_pointer_compression` 推导进 defines |
-| `V8_COMPRESS_POINTERS_IN_SHARED_CAGE` | `BUILD.gn:1150` | 同上 |
-| `V8_ENABLE_SANDBOX` | `BUILD.gn:1153` | 同上 |
-| `V8_ENABLE_DIRECT_HANDLE` | `BUILD.gn:1162` | 同上 |
-| `V8_SUPPORT_LA57` | `BUILD.gn:1163` | 影响 EPT 表项的 mark bit / tag 位置（48 → 56 位） |
+| `v8_enable_pointer_compression` | [`gni/v8.gni:278`](../../../v8/gni/v8.gni#L278) | 不定义 `V8_COMPRESS_POINTERS`，`kApiTaggedSize` 回到 8 字节，全部压缩/表代码不参与编译 |
+| `v8_enable_pointer_compression_shared_cage` | [`gni/v8.gni:279`](../../../v8/gni/v8.gni#L279) | 不定义 `V8_COMPRESS_POINTERS_IN_SHARED_CAGE`，cage base 变 thread_local |
+| `v8_enable_sandbox` | [`BUILD.gn:405`](../../../v8/BUILD.gn#L405) | 不定义 `V8_ENABLE_SANDBOX`；`Sandbox` 类整体被 `#ifdef` 排除 |
+| `v8_enable_sandbox_hardware_support` | [`BUILD.gn:409`](../../../v8/BUILD.gn#L409) | 不定义 `V8_ENABLE_SANDBOX_HARDWARE_SUPPORT`（默认 false） |
+| `v8_enable_memory_corruption_api` | [`BUILD.gn:416`](../../../v8/BUILD.gn#L416) | 不定义 `V8_ENABLE_MEMORY_CORRUPTION_API`，`--sandbox-testing` 的 JS 面不存在 |
+| `v8_enable_direct_handle` | [`gni/v8.gni:227`](../../../v8/gni/v8.gni#L227) | 不定义 `V8_ENABLE_DIRECT_HANDLE`；`DirectHandle` 退化为包一个 `Handle` |
+| `v8_enable_pointer_compression_8gb` | [`BUILD.gn:484`](../../../v8/BUILD.gn#L484) | 不定义 8GB cage 相关宏 |
+| `v8_enable_external_code_space` | [`BUILD.gn:311`](../../../v8/BUILD.gn#L311) | 影响 `V8_EXTERNAL_CODE_SPACE` 与 `ExternalCodeCompressionScheme` |
+| `V8_COMPRESS_POINTERS` | [`BUILD.gn:1149`](../../../v8/BUILD.gn#L1149) | 由上面 `v8_enable_pointer_compression` 推导进 defines |
+| `V8_COMPRESS_POINTERS_IN_SHARED_CAGE` | [`BUILD.gn:1150`](../../../v8/BUILD.gn#L1150) | 同上 |
+| `V8_ENABLE_SANDBOX` | [`BUILD.gn:1153`](../../../v8/BUILD.gn#L1153) | 同上 |
+| `V8_ENABLE_DIRECT_HANDLE` | [`BUILD.gn:1162`](../../../v8/BUILD.gn#L1162) | 同上 |
+| `V8_SUPPORT_LA57` | [`BUILD.gn:1163`](../../../v8/BUILD.gn#L1163) | 影响 EPT 表项的 mark bit / tag 位置（48 → 56 位） |
 
-注意 `BUILD.gn:807` 的推导：`v8_enable_sandbox = v8_enable_pointer_compression_shared_cage && v8_enable_external_code_space && target_os != "fuchsia"`——
+注意 [`BUILD.gn:807`](../../../v8/BUILD.gn#L807) 的推导：`v8_enable_sandbox = v8_enable_pointer_compression_shared_cage && v8_enable_external_code_space && target_os != "fuchsia"`——
 即**沙箱默认依赖 shared cage + external code space**，这三个是一个链式默认值。
 
 **B. 运行期（`src/flags/flag-definitions.h`，全文件 `^DEFINE_` 计数实测 **1527** 条）**
 
 | flag | 所在行 | 作用 |
 |---|---|---|
-| `sandbox_testing` | `src/flags/flag-definitions.h:3686` | 打开内存破坏 API + crash filter（需编译期支持） |
-| `sandbox_fuzzing` | `src/flags/flag-definitions.h:3722` | 同上，fuzzing 用；与 sandbox_testing 互斥 |
-| `sandbox_trap_fuzzing` | `src/flags/flag-definitions.h:3735` | trap-based fuzzing 模式 |
-| `sandbox_prohibit_insecure_mode` | `src/flags/flag-definitions.h:3779` | 拒绝不安全的沙箱配置 |
-| `expose_memory_corruption_api` | `src/flags/flag-definitions.h:3768` | 被上面两个 implication 自动打开 |
-| `strict_pkey_sandbox` | `src/flags/flag-definitions.h:3668` | 仅硬件支持构建存在（默认 true） |
-| `run_as_sandbox_security_poc` | `src/flags/flag-definitions.h:4415` | 把程序当沙箱 POC 跑，隐含 sandbox_testing |
-| `direct_handle` | `src/flags/flag-definitions.h:528` | READONLY，值 = `V8_ENABLE_DIRECT_HANDLE_BOOL` |
-| `conservative_stack_scanning` | `src/flags/flag-definitions.h:514` | direct handle 打开时是 READONLY true |
-| `verify_bytecode_light` | `src/flags/flag-definitions.h:3753` | 字节码轻量校验（默认 false） |
-| `verify_bytecode_full` | `src/flags/flag-definitions.h:3756` | 全量校验（`DEBUG_BOOL`），与 light 互斥 |
-| `print_handles` | `src/flags/flag-definitions.h:3941` | GC 后打印句柄（developer flag） |
-| `print_global_handles` | `src/flags/flag-definitions.h:3944` | GC 后打印全局句柄（developer flag） |
-| `check_handle_count` | `src/flags/flag-definitions.h:3942` | 句柄数量越界断言 |
+| `sandbox_testing` | [`src/flags/flag-definitions.h:3686`](../../../v8/src/flags/flag-definitions.h#L3686) | 打开内存破坏 API + crash filter（需编译期支持） |
+| `sandbox_fuzzing` | [`src/flags/flag-definitions.h:3722`](../../../v8/src/flags/flag-definitions.h#L3722) | 同上，fuzzing 用；与 sandbox_testing 互斥 |
+| `sandbox_trap_fuzzing` | [`src/flags/flag-definitions.h:3735`](../../../v8/src/flags/flag-definitions.h#L3735) | trap-based fuzzing 模式 |
+| `sandbox_prohibit_insecure_mode` | [`src/flags/flag-definitions.h:3779`](../../../v8/src/flags/flag-definitions.h#L3779) | 拒绝不安全的沙箱配置 |
+| `expose_memory_corruption_api` | [`src/flags/flag-definitions.h:3768`](../../../v8/src/flags/flag-definitions.h#L3768) | 被上面两个 implication 自动打开 |
+| `strict_pkey_sandbox` | [`src/flags/flag-definitions.h:3668`](../../../v8/src/flags/flag-definitions.h#L3668) | 仅硬件支持构建存在（默认 true） |
+| `run_as_sandbox_security_poc` | [`src/flags/flag-definitions.h:4415`](../../../v8/src/flags/flag-definitions.h#L4415) | 把程序当沙箱 POC 跑，隐含 sandbox_testing |
+| `direct_handle` | [`src/flags/flag-definitions.h:528`](../../../v8/src/flags/flag-definitions.h#L528) | READONLY，值 = `V8_ENABLE_DIRECT_HANDLE_BOOL` |
+| `conservative_stack_scanning` | [`src/flags/flag-definitions.h:514`](../../../v8/src/flags/flag-definitions.h#L514) | direct handle 打开时是 READONLY true |
+| `verify_bytecode_light` | [`src/flags/flag-definitions.h:3753`](../../../v8/src/flags/flag-definitions.h#L3753) | 字节码轻量校验（默认 false） |
+| `verify_bytecode_full` | [`src/flags/flag-definitions.h:3756`](../../../v8/src/flags/flag-definitions.h#L3756) | 全量校验（`DEBUG_BOOL`），与 light 互斥 |
+| `print_handles` | [`src/flags/flag-definitions.h:3941`](../../../v8/src/flags/flag-definitions.h#L3941) | GC 后打印句柄（developer flag） |
+| `print_global_handles` | [`src/flags/flag-definitions.h:3944`](../../../v8/src/flags/flag-definitions.h#L3944) | GC 后打印全局句柄（developer flag） |
+| `check_handle_count` | [`src/flags/flag-definitions.h:3942`](../../../v8/src/flags/flag-definitions.h#L3942) | 句柄数量越界断言 |
 
 **C. 关键事实：沙箱与指针压缩没有运行期开关。**
 `grep -n "DEFINE_BOOL(sandbox," src/flags/flag-definitions.h` 0 命中；
@@ -818,32 +818,32 @@ gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（`gni/
 ## 6. 与其他流程的衔接
 
 **入 ← FLOW-02（`H-BOOT-TO-SANDBOX`）**
-- `from`：`V8::InitializePlatform @ src/init/v8.cc:116` → `V8::Initialize @ src/init/v8.cc:201`
-- `to`：`Sandbox::Initialize @ src/sandbox/sandbox.cc:436`
-- 实测衔接点：`src/init/v8.cc:257` 处 `Sandbox::InitializeDefaultOncePerProcess(GetCurrentPlatform(),
+- `from`：[`V8::InitializePlatform @ src/init/v8.cc:116`](../../../v8/src/init/v8.cc#L116) → [`V8::Initialize @ src/init/v8.cc:201`](../../../v8/src/init/v8.cc#L201)
+- `to`：[`Sandbox::Initialize @ src/sandbox/sandbox.cc:436`](../../../v8/src/sandbox/sandbox.cc#L436)
+- 实测衔接点：[`src/init/v8.cc:257`](../../../v8/src/init/v8.cc#L257) 处 `Sandbox::InitializeDefaultOncePerProcess(GetCurrentPlatform(),
   GetPlatformVirtualAddressSpace());` 紧跟一行 `CHECK_EQ(kSandboxSize, Sandbox::current()->size());`。
   注释原文「If enabled, the sandbox must be initialized first.」。
 - 顺序约束：`InitializePlatform` 必须在 `Initialize` 之前（`V8::Initialize` 里 `CHECK(platform_)`），
   而沙箱初始化必须在**任何 Isolate 创建之前**，因为它决定了 cage base 与整段地址空间。
 
 **入 ← FLOW-07（`H-OBJECTS-TO-SANDBOX`）**
-- `from`：`Map::DeprecateTransitionTree @ src/objects/map.cc:707` 一侧的对象字段布局，
-  具体到「字段怎么存指针」这一层是 `TaggedMember @ src/objects/tagged-field.h:27`
-- `to`：`Sandbox::InitializeConstants @ src/sandbox/sandbox.cc:608`
+- `from`：[`Map::DeprecateTransitionTree @ src/objects/map.cc:707`](../../../v8/src/objects/map.cc#L707) 一侧的对象字段布局，
+  具体到「字段怎么存指针」这一层是 [`TaggedMember @ src/objects/tagged-field.h:27`](../../../v8/src/objects/tagged-field.h#L27)
+- `to`：[`Sandbox::InitializeConstants @ src/sandbox/sandbox.cc:608`](../../../v8/src/sandbox/sandbox.cc#L608)
 - 衔接说明：`InitializeConstants` 本身**只做一件事**（钉 empty backing store），
   所以这个 handoff 的语义是「对象字段的哨兵值由沙箱初始化阶段确定」，
   而不是「对象系统调用沙箱初始化」。真正让对象字段受沙箱约束的是
   `TaggedMember` 的 `CompressionScheme` 模板参数与 `SandboxedPointer` 的编解码——
   前者在编译期选定，后者在每次读写时执行。**契约把 to 定为 `InitializeConstants`，
   语义上偏「常量初始化」一侧，若总控希望 handoff 表达「对象字段的取址方式」，
-  `to` 更合适的是 `ReadSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:18`。**
-- 下游：`H-BOOT-TO-HEAP`（`Heap::SetUp @ src/heap/heap.cc:5276`）在沙箱与 IsolateData 就绪之后，
-  各指针表的 `Space` 才有着落；`H-ISOLATE-TO-API`（`Isolate::New @ src/api/api.cc:10305`）
+  `to` 更合适的是 [`ReadSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:18`](../../../v8/src/sandbox/sandboxed-pointer-inl.h#L18)。**
+- 下游：`H-BOOT-TO-HEAP`（[`Heap::SetUp @ src/heap/heap.cc:5276`](../../../v8/src/heap/heap.cc#L5276)）在沙箱与 IsolateData 就绪之后，
+  各指针表的 `Space` 才有着落；`H-ISOLATE-TO-API`（[`Isolate::New @ src/api/api.cc:10305`](../../../v8/src/api/api.cc#L10305)）
   为每个 Isolate 建一套 EPT/TPT/JDT，ReadOnly 部分则从 `ReadOnlyArtifacts` 共享。
 
 **出 → FLOW-09（无冻结 anchor_id，仅说明交界）**
-沙箱表项的存活由 GC 决定：`ExternalPointerTable::SweepAndCompact @ src/sandbox/external-pointer-table.cc:190`
-与 `GlobalHandles::IterateStrongRoots @ src/handles/global-handles.cc:906` 都在 GC 侧被驱动。
+沙箱表项的存活由 GC 决定：[`ExternalPointerTable::SweepAndCompact @ src/sandbox/external-pointer-table.cc:190`](../../../v8/src/sandbox/external-pointer-table.cc#L190)
+与 [`GlobalHandles::IterateStrongRoots @ src/handles/global-handles.cc:906`](../../../v8/src/handles/global-handles.cc#L906) 都在 GC 侧被驱动。
 按契约 §二，本文不新增 handoff。
 
 **出 → FLOW-14（无冻结 anchor_id，仅说明交界）**
@@ -854,7 +854,7 @@ gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（`gni/
 
 1. **契约 FLOW-08 scope_in 里的 `TracedHandle` 不存在**。`include/v8-traced-handle.h` 里该标识符作为独立类 0 次出现
    （只有 `TracedHandles` 与 `WriteBarrier::MarkingFromTracedHandle`）；公共类型是
-   `TracedReference @ include/v8-traced-handle.h:166`。契约需修订。
+   [`TracedReference @ include/v8-traced-handle.h:166`](../../../v8/include/v8-traced-handle.h#L166)。契约需修订。
 2. **契约 FLOW-08 scope_in 里的 `code-pointer-table` 已删除**。`src/sandbox/code-pointer-table.h` 不存在，
    `CodePointerTable` 类也不存在；删除提交 `bafbb8a8025`「sandbox: Replace CPT with TPT」（2026-06-01，
    HEAD 的祖先）。现在 `Code` 走 `TrustedPointerTable`，调用点走 `JSDispatchTable`。
@@ -864,8 +864,8 @@ gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（`gni/
    该 docs 文件是本文档最重要的「参考资料」，但当前不可信。
 4. **`H-OBJECTS-TO-SANDBOX` 的 to 语义偏弱**（见 §6）：`InitializeConstants` 只初始化一个哨兵常量，
    无法承载「对象内外部指针由表间接寻址」这个含义。建议总控把 to 改为
-   `ReadExternalPointerField @ src/sandbox/external-pointer-inl.h:209` 或
-   `ReadSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:18`。
+   [`ReadExternalPointerField @ src/sandbox/external-pointer-inl.h:209`](../../../v8/src/sandbox/external-pointer-inl.h#L209) 或
+   [`ReadSandboxedPointerField @ src/sandbox/sandboxed-pointer-inl.h:18`](../../../v8/src/sandbox/sandboxed-pointer-inl.h#L18)。
 5. **沙箱尺寸与 guard region 的最终数值依赖目标平台宏**（`V8_TARGET_OS_ANDROID` / `_IOS`
    / `V8_HOST_ARCH_RISCV64` / `V8_TARGET_ARCH_LOONG64` / `V8_TARGET_ARCH_ARM64 && V8_TARGET_OS_CHROMEOS`）。
    本文给的 1TB + 64GB 是「其余平台」分支，即 x64 Linux 的预期分支，但**未经构建验证**。
@@ -881,7 +881,7 @@ gn 默认实测是 16：`v8_contiguous_compressed_ro_space_size_mb = 16`（`gni/
 9. **`--sandbox-testing` 的 crash filter 平台支持**：`src/sandbox/README.md` 自述「currently only available on Linux」，
    未在代码中逐平台核对条件编译。
 10. **LEAK_SANITIZER 构建下 tag 校验可被绕过**（见 §3.4 末尾的例外说明）：
-    `ExternalPointerTable::HandleToIndex @ src/sandbox/external-pointer-table-inl.h:347` 的 LSan 分支
+    [`ExternalPointerTable::HandleToIndex @ src/sandbox/external-pointer-table-inl.h:347`](../../../v8/src/sandbox/external-pointer-table-inl.h#L347) 的 LSan 分支
     让表项存裸指针副本，注释自称不安全、只应测试环境使用。本文无法判断任何具体发行版是否启用了 LSan，
     但它确实是「沙箱保护强度」的一个构建期变量，需求证时须先确认构建配置。
 11. **表项压缩（compaction）的触发条件与频率**：`SweepAndCompact` 的调用方在 GC 侧（FLOW-09 边界），

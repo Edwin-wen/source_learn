@@ -105,7 +105,7 @@ sequenceDiagram
 | `CHANGELOG_OHOS.md`、`release-notes/`(12 份)、`LICENSE_HW`、`LICENSE_KHZG`、`OAT.xml` | **鸿蒙新增** | 鸿蒙发版说明与合规文件 | 文件名/头信息 |
 | `app_build/`、`buildtools/`、`agent-artifacts/`、`.agents/` | 混合/工具 | `app_build/` 是鸿蒙的 dill 构建脚本集；`buildtools/` 只有 README（骨架）；`.agents/` 是仓库内的 AI 规则与技能 | 与运行时不构成调用链，本文不展开 |
 
-**关键锚点**：[#41] `ENGINE_OHOS_VERSION`（`bin/internal/update_engine_version.sh:85`）、[#45] `DEPS_ohos`（`ci/scripts/check_build_mode.sh:81`）、[#46] `target_branch`（`.ci_ohos.yaml:12`）。
+**关键锚点**：[#41] `ENGINE_OHOS_VERSION`（[`bin/internal/update_engine_version.sh:85`](../../../flutter_ohos/bin/internal/update_engine_version.sh#L85)）、[#45] `DEPS_ohos`（[`ci/scripts/check_build_mode.sh:81`](../../../flutter_ohos/ci/scripts/check_build_mode.sh#L81)）、[#46] `target_branch`（`.ci_ohos.yaml:12`）。
 
 **为什么这么设计**：把 engine 直接合进 SDK 仓（`engine/src/flutter/`），开发者 `flutter build hap --local-engine=...` 时不需要另一个 checkout；代价是这个仓同时承担两种发布节奏（框架 tag 与引擎 SHA），于是不得不同时钉三个 `.version` 文件（见阶段 D）。
 
@@ -143,12 +143,12 @@ sequenceDiagram
 | 落点外的补充：**另有 6 个含 ohos 的目录**（简报未列，但确实是鸿蒙新增） | `fml/platform/ohos` 25 文件（动态库加载、hiappevent、hisysevent、watchdog）、`build/config/ohos` 5 文件（gn 配置，[#65]）、`build/ohos` 2 文件、`testing/ohos` 44 文件（unittest_ohos 工程）、`impeller/renderer/backend/vulkan/ohos` 3 文件（`ohb_texture_source_vk`）、`attachment/` 25 文件（编译脚本注入目录，`engine/ohos` 依赖它） | 这些都是「支撑四处落点」的基础设施：fml 提供平台抽象、build/config 提供 gn、impeller 提供 Vulkan 纹理源、attachment 提供编译脚本 | 全部为鸿蒙新增（首个提交 2023-09-13 或 2024-06-22） |
 | 第五类（不计入四处落点）：**被补丁的上游文件** | `packages/flutter/lib/src` 中 `TargetPlatform.ohos` 出现 **193 次 / 79 个文件**（该目录共 669 个 `.dart`），`git log -S` 命中 28 个提交；`packages/flutter_tools/lib` 中（不含 `src/ohos/`）高频为 `build_info.dart`(72，[#30])、`build_system/targets/ohos.dart`(57，[#35])、`flutter_cache.dart`(50，[#33]/[#34])、`project.dart`(48，[#38])、`artifacts.dart`(30)、`cache.dart`(23，[#31]/[#32])、`context_runner.dart`(14，[#29])、`version.dart`(13，[#39]/[#40]) | 框架里唯一以 ohos 命名的文件是 `packages/flutter/lib/src/services/raw_keyboard_ohos.dart` | 文件属上游、行属鸿蒙。**必须用方法 4 才能判定** |
 
-**关键锚点**：[#28] `flutterOhosFeature`（`features.dart:144`）、[#29] `OhosWorkflow:`（`context_runner.dart:160`）、[#30] `TargetPlatform`（`build_info.dart:643`）、[#39] `ohosTagPattern`（`version.dart:1061`）。
+**关键锚点**：[#28] `flutterOhosFeature`（[`features.dart:144`](../../../flutter_ohos/packages/flutter_tools/lib/src/features.dart#L144)）、[#29] `OhosWorkflow:`（[`context_runner.dart:160`](../../../flutter_ohos/packages/flutter_tools/lib/src/context_runner.dart#L160)）、[#30] `TargetPlatform`（[`build_info.dart:643`](../../../flutter_ohos/packages/flutter_tools/lib/src/build_info.dart#L643)）、[#39] `ohosTagPattern`（[`version.dart:1061`](../../../flutter_ohos/packages/flutter_tools/lib/src/version.dart#L1061)）。
 
 **为什么这么设计**：忽然新增一个平台枚举值，Dart 的穷尽 `switch` 会**编译期报错**，这反而是好事 —— 编译器把「所有需要决策的地方」全指出来了，于是 193 处修改是被 `TargetPlatform` 枚举驱动的、而非随意撒的。这也解释了为什么 OHOS 分支 rebase 成本高：每合一次上游，这 193 处都要重新对齐。
 
 **常见误解**：
-- ❌「路径里有 ohos 才是鸿蒙代码」。反例：`build_info.dart:663` 的 `ohos, ohos_arm, ohos_arm64, ohos_x64` 四行是鸿蒙加的，但文件是上游的。
+- ❌「路径里有 ohos 才是鸿蒙代码」。反例：[`build_info.dart:663`](../../../flutter_ohos/packages/flutter_tools/lib/src/build_info.dart#L663) 的 `ohos, ohos_arm, ohos_arm64, ohos_x64` 四行是鸿蒙加的，但文件是上游的。
 - ❌「版权头写着 The Flutter Authors 就是上游代码」。落点二里三种头并存：`LICENSE_KHZG` 133 个、`LICENSE_HW` 98 个、`The Flutter Authors` 119 个。第三种只说明「沿用了 Apache 头」，不能作为归属判据；**唯一可靠的是方法 2/4 的 git 证据**。
 - ❌「`TargetPlatform.ohos` 193 处说明鸿蒙大改了框架」。多数是 `switch` 里加一个 `case` 后透传，语义改动集中在少数文件（见阶段 F）。
 
@@ -167,12 +167,12 @@ sequenceDiagram
 **三个真实符号作为证明**
 
 1. `ets` 的职责边界：[#48] `FlutterNapi`（`FlutterNapi.ets:58`）里第 7 行就是 `import flutter from 'libflutter.so'` —— ArkTS 通过**动态库导入**拿到全部原生方法，没有任何 `#include` 关系，签名错了只在运行时炸。它在 `init` 里调 `flutter.nativeInit(...)`（[#49]，`FlutterNapi.ets:135`）。
-2. `cpp` 的职责边界：[#4] `Init`（`library_loader.cpp:17`）用一张 `napi_property_descriptor desc[]` 表把约 30 个 `nativeXxx` 名字绑到 cpp 静态函数上，第一项就是 [#5] `nativeInit` → `flutter::OhosMain::NativeInit`（`library_loader.cpp:20`）。**这张表就是 ets↔cpp 的唯一契约**；方法集合类本身是 [#9] `PlatformViewOHOSNapi`。
-3. `dart` 的职责边界：[#21] `OhosWorkflow`（`ohos_workflow.dart:12`）只回答四个布尔问题（`appliesToHostPlatform` / `canListDevices` / `canLaunchDevices` / `canListEmulators`），其中 `appliesToHostPlatform => _featureFlags.isOhosEnabled`，而 `isOhosEnabled` 恒为 `true`（[#28] 定义的 `flutterOhosFeature`，`features.dart:30`）—— 也就是说「鸿蒙是一门平台」在工具层是**编译期常量**，不是运行时探测的；DI 注入点在 [#29]。
+2. `cpp` 的职责边界：[#4] `Init`（[`library_loader.cpp:17`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L17)）用一张 `napi_property_descriptor desc[]` 表把约 30 个 `nativeXxx` 名字绑到 cpp 静态函数上，第一项就是 [#5] `nativeInit` → `flutter::OhosMain::NativeInit`（[`library_loader.cpp:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L20)）。**这张表就是 ets↔cpp 的唯一契约**；方法集合类本身是 [#9] `PlatformViewOHOSNapi`。
+3. `dart` 的职责边界：[#21] `OhosWorkflow`（[`ohos_workflow.dart:12`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_workflow.dart#L12)）只回答四个布尔问题（`appliesToHostPlatform` / `canListDevices` / `canLaunchDevices` / `canListEmulators`），其中 `appliesToHostPlatform => _featureFlags.isOhosEnabled`，而 `isOhosEnabled` 恒为 `true`（[#28] 定义的 `flutterOhosFeature`，[`features.dart:30`](../../../flutter_ohos/packages/flutter_tools/lib/src/features.dart#L30)）—— 也就是说「鸿蒙是一门平台」在工具层是**编译期常量**，不是运行时探测的；DI 注入点在 [#29]。
 
 **常见误解**：
 - ❌「ets 只是 UI 壳，逻辑都在 cpp」。相反：[#50] `FlutterAbility`（`FlutterAbility.ets:44`）持有 `delegate`，`onCreate` 里创建 delegate、`onAttach` context、设置字体缩放、注入 `UIAbilityContext`（`FlutterAbility.ets:95-102`），生命周期与插件装配全在 ets。
-- ❌「dart 可以直接调 cpp」。dart 与 cpp 之间**没有直接调用**，只有 `MethodChannel` 字符串通道；`dart:ui` 侧唯一的 ohos 文件是 [#20] `ohos_color_space.h`（纯头文件常量映射），被 `image_decoder_impeller.cc:19` include，与 ArkTS 无关。
+- ❌「dart 可以直接调 cpp」。dart 与 cpp 之间**没有直接调用**，只有 `MethodChannel` 字符串通道；`dart:ui` 侧唯一的 ohos 文件是 [#20] `ohos_color_space.h`（纯头文件常量映射），被 [`image_decoder_impeller.cc:19`](../../../flutter_ohos/engine/src/flutter/lib/ui/painting/image_decoder_impeller.cc#L19) include，与 ArkTS 无关。
 
 ### 阶段 C：一次 `flutter run` 横跨哪几层（≤10 节点全景）
 
@@ -203,12 +203,12 @@ flowchart LR
 | ⑧→⑨ | FLOW-08（输入）、FLOW-09（通道/纹理） | [#14]、[#11]、[#19] |
 | 横向 | FLOW-10 | `accessibility/`（[#18]）+ [#52]/[#53] + `ci/` |
 
-**关键锚点**：[#26] `OhosDevice`（`ohos_device.dart:29`）、[#24] `assembleHap`（`hvigor.dart:138`）、[#7] `OHOSShellHolder`（`ohos_shell_holder.h:37`）、[#8] `PlatformViewOHOS`（`platform_view_ohos.h:58`）、[#15] `OHOSSurface`（`surface/ohos_surface.h:23`）、[#16] `VsyncWaiterOHOS`（`vsync_waiter_ohos.h:20`）。
+**关键锚点**：[#26] `OhosDevice`（[`ohos_device.dart:29`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L29)）、[#24] `assembleHap`（[`hvigor.dart:138`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L138)）、[#7] `OHOSShellHolder`（[`ohos_shell_holder.h:37`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h#L37)）、[#8] `PlatformViewOHOS`（[`platform_view_ohos.h:58`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.h#L58)）、[#15] `OHOSSurface`（[`surface/ohos_surface.h:23`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/surface/ohos_surface.h#L23)）、[#16] `VsyncWaiterOHOS`（[`vsync_waiter_ohos.h:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h#L20)）。
 
-**为什么这么设计**：`build` 与 `run` 在工具层是**同一个构建函数**被两处调用 —— 显式命令 `build hap` 与 `run` 里的隐式构建（`ohos_device.dart:262` 调 `ohosBuilder?.buildHap`）。这样保证「命令行能编出来的，run 一定编得出来」，避免出现 Android 上常见的两套构建路径分叉。
+**为什么这么设计**：`build` 与 `run` 在工具层是**同一个构建函数**被两处调用 —— 显式命令 `build hap` 与 `run` 里的隐式构建（[`ohos_device.dart:262`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L262) 调 `ohosBuilder?.buildHap`）。这样保证「命令行能编出来的，run 一定编得出来」，避免出现 Android 上常见的两套构建路径分叉。
 
 **常见误解**：
-- ❌「`flutter run` 会自己 hdc install」。安装确实在 [#26]，但**构建由 hvigor 完成**（[#24] 与实现类 [#23]），工具只是拼参数、读退出码、把 `errorCode != 0` 转成 `throwToolExit('assembleHap error! please check log.')`（`ohos_builder.dart:374`）。
+- ❌「`flutter run` 会自己 hdc install」。安装确实在 [#26]，但**构建由 hvigor 完成**（[#24] 与实现类 [#23]），工具只是拼参数、读退出码、把 `errorCode != 0` 转成 `throwToolExit('assembleHap error! please check log.')`（[`ohos_builder.dart:374`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L374)）。
 - ❌「ets 侧启动引擎」。ets 只是**调用** `nativeInit`；真正的 Settings 解析、`OhosMain` 单例、渲染 API 决策（`kSoftware`/`kOpenGLES`/`kImpellerVulkan`）全在 [#2] `OhosMain::Init` 里完成，并在 Impeller 与 software rendering 冲突时 `FML_CHECK` 直接崩。
 
 ### 阶段 D：版本对账 —— 四个文件、三条链路
@@ -217,14 +217,14 @@ flowchart LR
 
 | 文件 | 当前值 | 谁读它 | 语义 |
 |---|---|---|---|
-| `bin/internal/engine.ohos.version` | `447a12ed763386db2f1a036b7d807b681bc633b5` | `bin/internal/update_engine_version.sh:85`（[#41]）→ 写 `bin/cache/engine.ohos.stamp`（[#42]）；`update_dart_sdk.sh:27` 再读 stamp 拼下载 URL | **鸿蒙 SDK/artifact 的引擎 SHA**：决定 `sky_engine.zip`、`flutter_patched_sdk*.zip`、`dart-sdk` 从哪个目录下载 |
-| `bin/internal/engine.ohos.har.version` | `3605dc51e4a37064c77b7c71371df36b03c49e94` | Dart 侧仅 [#34]（`flutter_cache.dart:599`）；CI 侧 `ci/scripts/{publish,upload_to_cloud,check_build_mode,record_flutter_commit_id,restore_engine_mtimes}.sh` | **HAR 产物的引擎 SHA**：[#33] `OHOSInternalBuildArtifacts`（`flutter_cache.dart:578`）用它下载 `ohos-internal-build-artifacts`，即 `flutter.har` / `flutter_embedding_*.har` |
-| `bin/internal/engine.version` | `035316565ad77281a75305515e4682e6c4c6f7ca` | `update_engine_version.sh:53-54` → `bin/cache/engine.stamp` | **上游引擎 SHA**（纯上游机制，`.gitignore:42` 说明它默认不入版本控制，可 force add 钉死） |
-| `version`（仓库根） | **本 checkout 不存在** | `.gitignore:62` 忽略；[#40] `legacyVersionFile`（`version.dart:695`）在需要时懒生成 | **人类可读版本串**。`3.35.7+ohos-1.0.7-13-gcf811c87cd6` 来自 `git describe`，由 [#39] `ohosTagPattern`（`^\d+\.\d+\.\d+(?:-ohos|\+ohos)(-\d+\.\d+\.\d+)?(-[a-zA-Z0-9.]+)?$`）识别 `+ohos` 标签 |
+| `bin/internal/engine.ohos.version` | `447a12ed763386db2f1a036b7d807b681bc633b5` | [`bin/internal/update_engine_version.sh:85`](../../../flutter_ohos/bin/internal/update_engine_version.sh#L85)（[#41]）→ 写 `bin/cache/engine.ohos.stamp`（[#42]）；[`update_dart_sdk.sh:27`](../../../flutter_ohos/bin/internal/update_dart_sdk.sh#L27) 再读 stamp 拼下载 URL | **鸿蒙 SDK/artifact 的引擎 SHA**：决定 `sky_engine.zip`、`flutter_patched_sdk*.zip`、`dart-sdk` 从哪个目录下载 |
+| `bin/internal/engine.ohos.har.version` | `3605dc51e4a37064c77b7c71371df36b03c49e94` | Dart 侧仅 [#34]（[`flutter_cache.dart:599`](../../../flutter_ohos/packages/flutter_tools/lib/src/flutter_cache.dart#L599)）；CI 侧 `ci/scripts/{publish,upload_to_cloud,check_build_mode,record_flutter_commit_id,restore_engine_mtimes}.sh` | **HAR 产物的引擎 SHA**：[#33] `OHOSInternalBuildArtifacts`（[`flutter_cache.dart:578`](../../../flutter_ohos/packages/flutter_tools/lib/src/flutter_cache.dart#L578)）用它下载 `ohos-internal-build-artifacts`，即 `flutter.har` / `flutter_embedding_*.har` |
+| `bin/internal/engine.version` | `035316565ad77281a75305515e4682e6c4c6f7ca` | [`update_engine_version.sh:53-54`](../../../flutter_ohos/bin/internal/update_engine_version.sh#L53-L54) → `bin/cache/engine.stamp` | **上游引擎 SHA**（纯上游机制，`.gitignore:42` 说明它默认不入版本控制，可 force add 钉死） |
+| `version`（仓库根） | **本 checkout 不存在** | `.gitignore:62` 忽略；[#40] `legacyVersionFile`（[`version.dart:695`](../../../flutter_ohos/packages/flutter_tools/lib/src/version.dart#L695)）在需要时懒生成 | **人类可读版本串**。`3.35.7+ohos-1.0.7-13-gcf811c87cd6` 来自 `git describe`，由 [#39] `ohosTagPattern`（`^\d+\.\d+\.\d+(?:-ohos|\+ohos)(-\d+\.\d+\.\d+)?(-[a-zA-Z0-9.]+)?$`）识别 `+ohos` 标签 |
 
 三条链路：
 
-1. **Dart SDK / 引擎 artifact 链**：`engine.ohos.version` → `bin/cache/engine.ohos.stamp`（[#42]）→ `update_dart_sdk.sh` 拼 `$ohosStorageBaseUrl/flutter_infra_release/flutter/$ENGINE_OHOS_VERSION/`；Dart 侧 [#32] `getVersionFor`（`cache.dart:707`）就是读 `bin/internal/engine.ohos.version`（`$artifactName.version`），`cache.dart:1016` 用它拼 `sky_engine.zip` 的 URL；`FlutterSdkOhos` 与 `OHOSGenSnapshotArtifacts`（对应 [#31] `ohosGenSnapshot`，`cache.dart:78`）也共用这个 SHA。
+1. **Dart SDK / 引擎 artifact 链**：`engine.ohos.version` → `bin/cache/engine.ohos.stamp`（[#42]）→ `update_dart_sdk.sh` 拼 `$ohosStorageBaseUrl/flutter_infra_release/flutter/$ENGINE_OHOS_VERSION/`；Dart 侧 [#32] `getVersionFor`（[`cache.dart:707`](../../../flutter_ohos/packages/flutter_tools/lib/src/cache.dart#L707)）就是读 `bin/internal/engine.ohos.version`（`$artifactName.version`），[`cache.dart:1016`](../../../flutter_ohos/packages/flutter_tools/lib/src/cache.dart#L1016) 用它拼 `sky_engine.zip` 的 URL；`FlutterSdkOhos` 与 `OHOSGenSnapshotArtifacts`（对应 [#31] `ohosGenSnapshot`，[`cache.dart:78`](../../../flutter_ohos/packages/flutter_tools/lib/src/cache.dart#L78)）也共用这个 SHA。
 2. **HAR 链**：`engine.ohos.har.version` → 只被 [#33] 用 [#34] `getVersionFor('engine.ohos.har')` 读；CI 发布/上传/回滚脚本也读它，用来判断「产物是否已存在、是否需要重建」。**没有任何 `bin/internal/update_*.sh` 处理它** —— 它是被 engine 侧写、被 SDK 侧读的单向钉。
 3. **人类版本链**：`git describe` → [#39] → `frameworkVersion`；若需要落盘，才写根 `version`（[#40]）。
 
@@ -247,13 +247,13 @@ flowchart LR
 | `engine/ohos.bat` | 本地编引擎（Windows） | 同上 | `python3 .\src\flutter\attachment\scripts\ohos.py %*`（`engine/ohos.bat:8`） |
 | `engine/scripts/ohos.gclient` | 引导代码同步 | 复制成**仓库根**的 `.gclient` 后跑 `gclient sync` | `deps_file: "DEPS_ohos"`（`ohos.gclient:6`），`url: https://gitcode.com/openharmony-tpc/flutter_flutter.git`（`:13`）；`DEPS_ohos` 会顺带执行 `ohos_setup`；CI 里 [#45] 靠它判断是否需要全量构建 |
 | `engine/setup.sh` | 环境修补 | gclient sync 后修 `.vpython*` 符号链接 | 重写 vpython 软链、清 `~/.vpython-root` |
-| `ci/prepare.sh` / `ci/compile.sh` / `ci/test.sh` | CI 单 stage | CI 三步（preCompile / compile / test） | 三个脚本骨架相同：定位 `ci/scripts/runner.py`（[#43]，`ci/compile.sh:11`），检查 python3 + PyYAML，然后 `python3 runner.py <stage>` |
-| `ci/ohos_ci_runner.sh` | CI 全 stage 入口 | 统一入口，11 个 stage：`prepare/compile/test/integration_gate/daily_integration/daily_memory/daily_perf/customer/mac_arm64_build/mac_x86_build/windows_build`（`ci/ohos_ci_runner.sh:11` 的 usage，`case` 分支如 `:44` 的 `STAGE="compilation"`） | `case "$STAGE"` 映射到 `runner.py` 的 stage 名 |
-| `ci/scripts/runner.py`（[#43]） | CI 引擎 | 读 `.ci_ohos.yaml`（[#46]/[#47]）执行 step | `self.config_file = ... self.root_dir / '.ci_ohos.yaml'`（`runner.py:32`），`work_dir_levels: 2` 决定向上找仓库根的层数 |
-| `ci/scripts/compile_engine.sh`（[#44]） | CI 编引擎 | daily/full 构建时调 engine 脚本 | `compile_engine` 函数里 `run_cmd "./ohos && ./ohos --ohos-cpu x64"`（`compile_engine.sh:20`），把 `engine/ohos` 接进 CI |
+| `ci/prepare.sh` / `ci/compile.sh` / `ci/test.sh` | CI 单 stage | CI 三步（preCompile / compile / test） | 三个脚本骨架相同：定位 `ci/scripts/runner.py`（[#43]，[`ci/compile.sh:11`](../../../flutter_ohos/ci/compile.sh#L11)），检查 python3 + PyYAML，然后 `python3 runner.py <stage>` |
+| `ci/ohos_ci_runner.sh` | CI 全 stage 入口 | 统一入口，11 个 stage：`prepare/compile/test/integration_gate/daily_integration/daily_memory/daily_perf/customer/mac_arm64_build/mac_x86_build/windows_build`（[`ci/ohos_ci_runner.sh:11`](../../../flutter_ohos/ci/ohos_ci_runner.sh#L11) 的 usage，`case` 分支如 `:44` 的 `STAGE="compilation"`） | `case "$STAGE"` 映射到 `runner.py` 的 stage 名 |
+| `ci/scripts/runner.py`（[#43]） | CI 引擎 | 读 `.ci_ohos.yaml`（[#46]/[#47]）执行 step | `self.config_file = ... self.root_dir / '.ci_ohos.yaml'`（[`runner.py:32`](../../../flutter_ohos/ci/scripts/runner.py#L32)），`work_dir_levels: 2` 决定向上找仓库根的层数 |
+| `ci/scripts/compile_engine.sh`（[#44]） | CI 编引擎 | daily/full 构建时调 engine 脚本 | `compile_engine` 函数里 `run_cmd "./ohos && ./ohos --ohos-cpu x64"`（[`compile_engine.sh:20`](../../../flutter_ohos/ci/scripts/compile_engine.sh#L20)），把 `engine/ohos` 接进 CI |
 | `ci/resources/` | CI 输入 | — | `cipd_manifest.txt`、`cipd_manifest.versions`、`.gclient`、`pubspec_ohos.yaml` |
 
-**关键锚点**：[#43] `runner.py`（`ci/compile.sh:11`）、[#44] `compile_engine`（`ci/scripts/compile_engine.sh:9`）、[#45] `DEPS_ohos`（`ci/scripts/check_build_mode.sh:81`）。
+**关键锚点**：[#43] `runner.py`（[`ci/compile.sh:11`](../../../flutter_ohos/ci/compile.sh#L11)）、[#44] `compile_engine`（[`ci/scripts/compile_engine.sh:9`](../../../flutter_ohos/ci/scripts/compile_engine.sh#L9)）、[#45] `DEPS_ohos`（[`ci/scripts/check_build_mode.sh:81`](../../../flutter_ohos/ci/scripts/check_build_mode.sh#L81)）。
 
 **为什么这么设计**：`engine/ohos` 与 `engine/ohos.bat` 只有一行，把全部复杂度沉到 `attachment/scripts/ohos.py`（这是**可独立更新的注入目录**，首次提交就是「调整编译脚本的位置」）。好处是编译脚本能随 engine 分支单独换代而不动 SDK；代价是 `engine/ohos` 本身不告诉你任何构建细节，CI 侧还得靠 [#44] 再包一层。
 
@@ -266,15 +266,15 @@ flowchart LR
 
 **做什么**：193 处引用里，抽出 3 种**不同性质**的适配，说明「鸿蒙适配长什么样」。
 
-- **抽样 1（无障碍：功能降级 + FIXME）** `packages/flutter/lib/src/semantics/semantics.dart:4028`：`case TargetPlatform.ohos:` 让 `horizontalGroups` 直接 `expand(...)` 而不调 `sortedWithinKnot()`，注释写着「OHOS 的无障碍服务按 `childrenInTraversalOrder` 的**逆序**选择组件，不支持按 `childrenInHitTestOrder` 命中」并带 `FIXME: Remove it when OHOS support childrenInHitTestOrder`。这是**平台能力缺失导致的算法降级**，也是唯一带明确「等平台修好就删」标记的适配。
-- **抽样 2（文本编辑：光标/输入法行为）** `packages/flutter/lib/src/rendering/editable.dart:758`：`if (defaultTargetPlatform == TargetPlatform.ohos && cause == SelectionChangedCause.drag && value.composing.isValid && value.composing.isNormalized)` 后把选区夹到 composition 区间内。这是**输入法组合态与拖拽选区的交互差异**，属行为补丁，不是崩溃修复。
-- **抽样 3（动画：与系统「翻译」能力联动）** `packages/flutter/lib/src/animation/animation_controller.dart:970`：在 `defaultTargetPlatform == TargetPlatform.ohos` 时调 `WidgetsBinding.instance.recordTranslateVelocity(...)`，把动画速度上报给系统的「翻译/转场」动效通道。这是**新增平台能力接入**，上游没有对应概念。
+- **抽样 1（无障碍：功能降级 + FIXME）** [`packages/flutter/lib/src/semantics/semantics.dart:4028`](../../../flutter_ohos/packages/flutter/lib/src/semantics/semantics.dart#L4028)：`case TargetPlatform.ohos:` 让 `horizontalGroups` 直接 `expand(...)` 而不调 `sortedWithinKnot()`，注释写着「OHOS 的无障碍服务按 `childrenInTraversalOrder` 的**逆序**选择组件，不支持按 `childrenInHitTestOrder` 命中」并带 `FIXME: Remove it when OHOS support childrenInHitTestOrder`。这是**平台能力缺失导致的算法降级**，也是唯一带明确「等平台修好就删」标记的适配。
+- **抽样 2（文本编辑：光标/输入法行为）** [`packages/flutter/lib/src/rendering/editable.dart:758`](../../../flutter_ohos/packages/flutter/lib/src/rendering/editable.dart#L758)：`if (defaultTargetPlatform == TargetPlatform.ohos && cause == SelectionChangedCause.drag && value.composing.isValid && value.composing.isNormalized)` 后把选区夹到 composition 区间内。这是**输入法组合态与拖拽选区的交互差异**，属行为补丁，不是崩溃修复。
+- **抽样 3（动画：与系统「翻译」能力联动）** [`packages/flutter/lib/src/animation/animation_controller.dart:970`](../../../flutter_ohos/packages/flutter/lib/src/animation/animation_controller.dart#L970)：在 `defaultTargetPlatform == TargetPlatform.ohos` 时调 `WidgetsBinding.instance.recordTranslateVelocity(...)`，把动画速度上报给系统的「翻译/转场」动效通道。这是**新增平台能力接入**，上游没有对应概念。
 
 **为什么这么设计**：鸿蒙侧明显采取「**不改架构、只改分支点**」的策略：能用 `if (platform == ohos)` 补的绝不开子类，能透传的绝不分叉。这让上游 rebase 时冲突集中且可机械解决，但也意味着**平台差异散落在框架各处**，没有单一入口。
 
 **常见误解**：
 - ❌「193 处都是新增功能」。抽样 1 是降级、抽样 2 是修 bug、抽样 3 才是新增能力，三种混在一起，读代码时必须先看有没有 `FIXME`/注释说明动机。
-- ❌「`flex_overflow_strategy.dart:191` 这种 `kReleaseMode && ... == TargetPlatform.ohos` 是 bug」。这是**只在 release 打开的鸿蒙特有布局策略**（`_kEnableFlexOverflow`），debug 下行为与上游一致 —— 这类「release-only 平台分支」是本仓最容易踩的坑：本地 debug 复现不出。
+- ❌「[`flex_overflow_strategy.dart:191`](../../../flutter_ohos/packages/flutter/lib/src/rendering/flex_overflow_strategy.dart#L191) 这种 `kReleaseMode && ... == TargetPlatform.ohos` 是 bug」。这是**只在 release 打开的鸿蒙特有布局策略**（`_kEnableFlexOverflow`），debug 下行为与上游一致 —— 这类「release-only 平台分支」是本仓最容易踩的坑：本地 debug 复现不出。
 
 ### 阶段 G：`.ci.yaml` 与 `.ci_ohos.yaml` 的关系
 
@@ -289,7 +289,7 @@ flowchart LR
 | 是否提及 ohos | **0 次**（`grep -ci ohos .ci.yaml` = 0） | 全部 |
 | 与上游的关系 | 原样保留 | 用 [#52] 的 `skippedShards` / `skippedIntegrationTests` 做**减集**，并在 [#53] 里 `export OHOS_CI=true` 让 `test.dart` 走分支 |
 
-**关键锚点**：[#46] `target_branch`（`.ci_ohos.yaml:12`，值 `oh-3.35.7-release`，用于 `runIf` 增量 diff）、[#47] `preparation_steps`（`.ci_ohos.yaml:92`）、[#52] `isOhosCi`（`dev/bots/ohos_platform_config.dart:21`）、[#53] `OHOS_CI`（`ci/scripts/run_parallel_shards.sh:19`）。
+**关键锚点**：[#46] `target_branch`（`.ci_ohos.yaml:12`，值 `oh-3.35.7-release`，用于 `runIf` 增量 diff）、[#47] `preparation_steps`（`.ci_ohos.yaml:92`）、[#52] `isOhosCi`（[`dev/bots/ohos_platform_config.dart:21`](../../../flutter_ohos/dev/bots/ohos_platform_config.dart#L21)）、[#53] `OHOS_CI`（[`ci/scripts/run_parallel_shards.sh:19`](../../../flutter_ohos/ci/scripts/run_parallel_shards.sh#L19)）。
 
 **为什么这么设计**：上游 `.ci.yaml` 被 LUCI 直接消费，任何格式偏离都会让上游 rebase 冲突；因此鸿蒙**另起一个 YAML + 一个 runner**，只在 Dart 侧留一个 `ohos_platform_config.dart` 当「差集表」。这是本仓里「与上游共存」做法最干净的一处。
 
@@ -301,71 +301,71 @@ flowchart LR
 
 | # | 符号 | 位置 | 语言 | 说明 |
 |---|------|------|------|------|
-| 1 | `OhosMain` | `engine/src/flutter/shell/platform/ohos/ohos_main.h:17` | cpp | NAPI 层声明头里的引擎单例类，本文 entry_anchor |
-| 2 | `OhosMain::Init` | `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:88` | cpp | 解析 7 个 NAPI 参数、建 Settings、定渲染 API（software/GLES/ImpellerVulkan） |
-| 3 | `OhosMain::NativeInit` | `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195` | cpp | `nativeInit` 的 cpp 实现入口，转调 `OhosMain::Init` |
-| 4 | `Init` | `engine/src/flutter/shell/platform/ohos/library_loader.cpp:17` | cpp | 注册约 30 个 NAPI 方法的表函数，ets↔cpp 唯一契约 |
-| 5 | `nativeInit` | `engine/src/flutter/shell/platform/ohos/library_loader.cpp:20` | cpp | NAPI 方法表第一项，绑定到 `OhosMain::NativeInit` |
-| 6 | `flutter_ohos_sources` | `engine/src/flutter/shell/platform/ohos/BUILD.gn:64` | gn | 宿主层 source_set，ohos 平台全部 cpp 的构建入口 |
-| 7 | `OHOSShellHolder` | `engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h:37` | cpp | 持有 Shell、ThreadHost、PlatformView、语义桥的宿主对象 |
-| 8 | `PlatformViewOHOS` | `engine/src/flutter/shell/platform/ohos/platform_view_ohos.h:58` | cpp | 引擎侧平台视图实现（Surface 生命周期、首帧回调） |
-| 9 | `PlatformViewOHOSNapi` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.h:37` | cpp | NAPI 方法集合类（3605 行 cpp 的声明头） |
-| 10 | `nativeAttach` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:610` | cpp | ets 对象句柄 → cpp，返回 shellHolderId，建立双向引用 |
-| 11 | `nativeDispatchPlatformMessage` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:128` | cpp | 平台通道消息从 ets 进引擎的入口 |
-| 12 | `XComponentAdapter` | `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:116` | cpp | XComponent 原生适配单例（窗口、触摸、AttachEngine） |
-| 13 | `XComponentAdapter::Export` | `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:42` | cpp | 把 XComponent 适配器导出成 NAPI 模块 |
-| 14 | `OhosTouchProcessor::ScaleTouchEventCoordinates` | `engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp:69` | cpp | 触摸坐标 DPI 缩放，cpp 侧指针包生成起点 |
-| 15 | `OHOSSurface` | `engine/src/flutter/shell/platform/ohos/surface/ohos_surface.h:23` | cpp | 渲染目标抽象（GL/软件/Vulkan 三种实现的上层） |
-| 16 | `VsyncWaiterOHOS` | `engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h:20` | cpp | 帧调度等待者，`AwaitVSync` 对应 `vsync_waiter_ohos.cpp:99` |
-| 17 | `OhosVsyncVotingMgr` | `engine/src/flutter/shell/platform/ohos/ohos_vsync_voting_mgr.h:59` | cpp | vsync 投票管理器（多实例/刷新率切换） |
-| 18 | `SemanticsBridge` | `engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.h:13` | cpp | 无障碍语义桥，把语义树交给 ArkUI |
-| 19 | `OHOSImageGenerator` | `engine/src/flutter/shell/platform/ohos/ohos_image_generator.h:29` | cpp | 用鸿蒙 `image_framework` 的 Pixelmap 解码图片（外部纹理/图像来源） |
-| 20 | `OhosColorSpaceToTextureColorSpace` | `engine/src/flutter/lib/ui/painting/ohos_color_space.h:68` | cpp | ArkUI 色彩空间枚举 → Impeller TextureColorSpace，落点三唯一文件 |
-| 21 | `OhosWorkflow` | `packages/flutter_tools/lib/src/ohos/ohos_workflow.dart:12` | dart | 工具链侧「鸿蒙是一门平台」的登记点，本文 exit_anchor |
-| 22 | `OhosBuilder` | `packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32` | dart | 构建抽象（`buildHap`/`buildHar`/`buildApp`/`buildHsp` 四种产物） |
-| 23 | `OhosHvigorBuilder` | `packages/flutter_tools/lib/src/ohos/hvigor.dart:366` | dart | 带 hvigor 插件的构建实现（另一实现为旧版 `OhosDartBuilder`） |
-| 24 | `assembleHap` | `packages/flutter_tools/lib/src/ohos/hvigor.dart:138` | dart | 真正调 hvigorw 的 HAP 构建函数 |
-| 25 | `HarmonySdk` | `packages/flutter_tools/lib/src/ohos/ohos_sdk.dart:74` | dart | 鸿蒙 SDK 抽象（`hdcPath`、`locateHarmonySdk`） |
-| 26 | `OhosDevice` | `packages/flutter_tools/lib/src/ohos/ohos_device.dart:29` | dart | 设备实现：安装、启动、端口转发 |
-| 27 | `OhosDevices` | `packages/flutter_tools/lib/src/ohos/ohos_device_discovery.dart:18` | dart | 设备发现，注册进 `flutter_device_manager.dart:70` |
-| 28 | `flutterOhosFeature` | `packages/flutter_tools/lib/src/features.dart:144` | dart | 鸿蒙特性开关（`enable-ohos`，三渠道 enabledByDefault） |
-| 29 | `OhosWorkflow:` | `packages/flutter_tools/lib/src/context_runner.dart:160` | dart | DI 注册：把 `OhosWorkflow` 注入全局 context |
-| 30 | `TargetPlatform` | `packages/flutter_tools/lib/src/build_info.dart:643` | dart | 平台枚举；`:663-666` 新增 `ohos/ohos_arm/ohos_arm64/ohos_x64`，是 193 处扩散的源头 |
-| 31 | `ohosGenSnapshot` | `packages/flutter_tools/lib/src/cache.dart:78` | dart | 新增的 `DevelopmentArtifact`，标识鸿蒙 gen_snapshot 产物 |
-| 32 | `getVersionFor` | `packages/flutter_tools/lib/src/cache.dart:707` | dart | 读 `bin/internal/$artifactName.version` 的唯一函数 |
-| 33 | `OHOSInternalBuildArtifacts` | `packages/flutter_tools/lib/src/flutter_cache.dart:578` | dart | HAR/HSP 产物缓存项 |
-| 34 | `engine.ohos.har` | `packages/flutter_tools/lib/src/flutter_cache.dart:599` | dart | HAR 产物的版本键，指向 `engine.ohos.har.version` |
-| 35 | `OhosAotBundle` | `packages/flutter_tools/lib/src/build_system/targets/ohos.dart:60` | dart | flutter assemble 的 AOT 目标，把 so/manifest 拷进产物目录 |
-| 36 | `includeOhos` | `packages/flutter_tools/lib/src/commands/create.dart:401` | dart | `flutter create` 是否生成 ohos 工程的判定 |
-| 37 | `ohos.tmpl` | `packages/flutter_tools/lib/src/template.dart:277` | dart | 模板渲染时按 `ohos.tmpl` 前缀过滤（未显式要求则不生成） |
-| 38 | `host_app_common` | `packages/flutter_tools/lib/src/project.dart:1334` | dart | module 工程用 `templates/module/ohos/host_app_common` 生成宿主 App |
-| 39 | `ohosTagPattern` | `packages/flutter_tools/lib/src/version.dart:1061` | dart | 识别 `x.y.z+ohos-...` 标签，决定框架版本串 |
-| 40 | `legacyVersionFile` | `packages/flutter_tools/lib/src/version.dart:695` | dart | 根 `version` 文件的懒生成（本 checkout 中不存在该文件） |
-| 41 | `ENGINE_OHOS_VERSION` | `bin/internal/update_engine_version.sh:85` | sh | 读 `engine.ohos.version` 到变量 |
-| 42 | `engine.ohos.stamp` | `bin/internal/update_engine_version.sh:87` | sh | 写 `bin/cache/engine.ohos.stamp`，供 `update_dart_sdk.sh:27` 读 |
-| 43 | `runner.py` | `ci/compile.sh:11` | sh | CI 单 stage 脚本转发到的 Python runner，也是 `.ci_ohos.yaml` 的执行者 |
-| 44 | `compile_engine` | `ci/scripts/compile_engine.sh:9` | sh | CI 侧编引擎入口，内部调 `./ohos`（`compile_engine.sh:20`） |
-| 45 | `DEPS_ohos` | `ci/scripts/check_build_mode.sh:81` | sh | 增量/全量构建判定：`DEPS` 或 `DEPS_ohos` 变动即全量 |
+| 1 | `OhosMain` | [`engine/src/flutter/shell/platform/ohos/ohos_main.h:17`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.h#L17) | cpp | NAPI 层声明头里的引擎单例类，本文 entry_anchor |
+| 2 | `OhosMain::Init` | [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:88`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L88) | cpp | 解析 7 个 NAPI 参数、建 Settings、定渲染 API（software/GLES/ImpellerVulkan） |
+| 3 | `OhosMain::NativeInit` | [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L195) | cpp | `nativeInit` 的 cpp 实现入口，转调 `OhosMain::Init` |
+| 4 | `Init` | [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:17`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L17) | cpp | 注册约 30 个 NAPI 方法的表函数，ets↔cpp 唯一契约 |
+| 5 | `nativeInit` | [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L20) | cpp | NAPI 方法表第一项，绑定到 `OhosMain::NativeInit` |
+| 6 | `flutter_ohos_sources` | [`engine/src/flutter/shell/platform/ohos/BUILD.gn:64`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/BUILD.gn#L64) | gn | 宿主层 source_set，ohos 平台全部 cpp 的构建入口 |
+| 7 | `OHOSShellHolder` | [`engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h:37`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h#L37) | cpp | 持有 Shell、ThreadHost、PlatformView、语义桥的宿主对象 |
+| 8 | `PlatformViewOHOS` | [`engine/src/flutter/shell/platform/ohos/platform_view_ohos.h:58`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.h#L58) | cpp | 引擎侧平台视图实现（Surface 生命周期、首帧回调） |
+| 9 | `PlatformViewOHOSNapi` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.h:37`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.h#L37) | cpp | NAPI 方法集合类（3605 行 cpp 的声明头） |
+| 10 | `nativeAttach` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:610`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L610) | cpp | ets 对象句柄 → cpp，返回 shellHolderId，建立双向引用 |
+| 11 | `nativeDispatchPlatformMessage` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:128`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L128) | cpp | 平台通道消息从 ets 进引擎的入口 |
+| 12 | `XComponentAdapter` | [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:116`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L116) | cpp | XComponent 原生适配单例（窗口、触摸、AttachEngine） |
+| 13 | `XComponentAdapter::Export` | [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp:42`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L42) | cpp | 把 XComponent 适配器导出成 NAPI 模块 |
+| 14 | `OhosTouchProcessor::ScaleTouchEventCoordinates` | [`engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp:69`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp#L69) | cpp | 触摸坐标 DPI 缩放，cpp 侧指针包生成起点 |
+| 15 | `OHOSSurface` | [`engine/src/flutter/shell/platform/ohos/surface/ohos_surface.h:23`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/surface/ohos_surface.h#L23) | cpp | 渲染目标抽象（GL/软件/Vulkan 三种实现的上层） |
+| 16 | `VsyncWaiterOHOS` | [`engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h#L20) | cpp | 帧调度等待者，`AwaitVSync` 对应 [`vsync_waiter_ohos.cpp:99`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp#L99) |
+| 17 | `OhosVsyncVotingMgr` | [`engine/src/flutter/shell/platform/ohos/ohos_vsync_voting_mgr.h:59`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_vsync_voting_mgr.h#L59) | cpp | vsync 投票管理器（多实例/刷新率切换） |
+| 18 | `SemanticsBridge` | [`engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.h:13`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.h#L13) | cpp | 无障碍语义桥，把语义树交给 ArkUI |
+| 19 | `OHOSImageGenerator` | [`engine/src/flutter/shell/platform/ohos/ohos_image_generator.h:29`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_image_generator.h#L29) | cpp | 用鸿蒙 `image_framework` 的 Pixelmap 解码图片（外部纹理/图像来源） |
+| 20 | `OhosColorSpaceToTextureColorSpace` | [`engine/src/flutter/lib/ui/painting/ohos_color_space.h:68`](../../../flutter_ohos/engine/src/flutter/lib/ui/painting/ohos_color_space.h#L68) | cpp | ArkUI 色彩空间枚举 → Impeller TextureColorSpace，落点三唯一文件 |
+| 21 | `OhosWorkflow` | [`packages/flutter_tools/lib/src/ohos/ohos_workflow.dart:12`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_workflow.dart#L12) | dart | 工具链侧「鸿蒙是一门平台」的登记点，本文 exit_anchor |
+| 22 | `OhosBuilder` | [`packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L32) | dart | 构建抽象（`buildHap`/`buildHar`/`buildApp`/`buildHsp` 四种产物） |
+| 23 | `OhosHvigorBuilder` | [`packages/flutter_tools/lib/src/ohos/hvigor.dart:366`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L366) | dart | 带 hvigor 插件的构建实现（另一实现为旧版 `OhosDartBuilder`） |
+| 24 | `assembleHap` | [`packages/flutter_tools/lib/src/ohos/hvigor.dart:138`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L138) | dart | 真正调 hvigorw 的 HAP 构建函数 |
+| 25 | `HarmonySdk` | [`packages/flutter_tools/lib/src/ohos/ohos_sdk.dart:74`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_sdk.dart#L74) | dart | 鸿蒙 SDK 抽象（`hdcPath`、`locateHarmonySdk`） |
+| 26 | `OhosDevice` | [`packages/flutter_tools/lib/src/ohos/ohos_device.dart:29`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L29) | dart | 设备实现：安装、启动、端口转发 |
+| 27 | `OhosDevices` | [`packages/flutter_tools/lib/src/ohos/ohos_device_discovery.dart:18`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device_discovery.dart#L18) | dart | 设备发现，注册进 [`flutter_device_manager.dart:70`](../../../flutter_ohos/packages/flutter_tools/lib/src/flutter_device_manager.dart#L70) |
+| 28 | `flutterOhosFeature` | [`packages/flutter_tools/lib/src/features.dart:144`](../../../flutter_ohos/packages/flutter_tools/lib/src/features.dart#L144) | dart | 鸿蒙特性开关（`enable-ohos`，三渠道 enabledByDefault） |
+| 29 | `OhosWorkflow:` | [`packages/flutter_tools/lib/src/context_runner.dart:160`](../../../flutter_ohos/packages/flutter_tools/lib/src/context_runner.dart#L160) | dart | DI 注册：把 `OhosWorkflow` 注入全局 context |
+| 30 | `TargetPlatform` | [`packages/flutter_tools/lib/src/build_info.dart:643`](../../../flutter_ohos/packages/flutter_tools/lib/src/build_info.dart#L643) | dart | 平台枚举；`:663-666` 新增 `ohos/ohos_arm/ohos_arm64/ohos_x64`，是 193 处扩散的源头 |
+| 31 | `ohosGenSnapshot` | [`packages/flutter_tools/lib/src/cache.dart:78`](../../../flutter_ohos/packages/flutter_tools/lib/src/cache.dart#L78) | dart | 新增的 `DevelopmentArtifact`，标识鸿蒙 gen_snapshot 产物 |
+| 32 | `getVersionFor` | [`packages/flutter_tools/lib/src/cache.dart:707`](../../../flutter_ohos/packages/flutter_tools/lib/src/cache.dart#L707) | dart | 读 `bin/internal/$artifactName.version` 的唯一函数 |
+| 33 | `OHOSInternalBuildArtifacts` | [`packages/flutter_tools/lib/src/flutter_cache.dart:578`](../../../flutter_ohos/packages/flutter_tools/lib/src/flutter_cache.dart#L578) | dart | HAR/HSP 产物缓存项 |
+| 34 | `engine.ohos.har` | [`packages/flutter_tools/lib/src/flutter_cache.dart:599`](../../../flutter_ohos/packages/flutter_tools/lib/src/flutter_cache.dart#L599) | dart | HAR 产物的版本键，指向 `engine.ohos.har.version` |
+| 35 | `OhosAotBundle` | [`packages/flutter_tools/lib/src/build_system/targets/ohos.dart:60`](../../../flutter_ohos/packages/flutter_tools/lib/src/build_system/targets/ohos.dart#L60) | dart | flutter assemble 的 AOT 目标，把 so/manifest 拷进产物目录 |
+| 36 | `includeOhos` | [`packages/flutter_tools/lib/src/commands/create.dart:401`](../../../flutter_ohos/packages/flutter_tools/lib/src/commands/create.dart#L401) | dart | `flutter create` 是否生成 ohos 工程的判定 |
+| 37 | `ohos.tmpl` | [`packages/flutter_tools/lib/src/template.dart:277`](../../../flutter_ohos/packages/flutter_tools/lib/src/template.dart#L277) | dart | 模板渲染时按 `ohos.tmpl` 前缀过滤（未显式要求则不生成） |
+| 38 | `host_app_common` | [`packages/flutter_tools/lib/src/project.dart:1334`](../../../flutter_ohos/packages/flutter_tools/lib/src/project.dart#L1334) | dart | module 工程用 `templates/module/ohos/host_app_common` 生成宿主 App |
+| 39 | `ohosTagPattern` | [`packages/flutter_tools/lib/src/version.dart:1061`](../../../flutter_ohos/packages/flutter_tools/lib/src/version.dart#L1061) | dart | 识别 `x.y.z+ohos-...` 标签，决定框架版本串 |
+| 40 | `legacyVersionFile` | [`packages/flutter_tools/lib/src/version.dart:695`](../../../flutter_ohos/packages/flutter_tools/lib/src/version.dart#L695) | dart | 根 `version` 文件的懒生成（本 checkout 中不存在该文件） |
+| 41 | `ENGINE_OHOS_VERSION` | [`bin/internal/update_engine_version.sh:85`](../../../flutter_ohos/bin/internal/update_engine_version.sh#L85) | sh | 读 `engine.ohos.version` 到变量 |
+| 42 | `engine.ohos.stamp` | [`bin/internal/update_engine_version.sh:87`](../../../flutter_ohos/bin/internal/update_engine_version.sh#L87) | sh | 写 `bin/cache/engine.ohos.stamp`，供 [`update_dart_sdk.sh:27`](../../../flutter_ohos/bin/internal/update_dart_sdk.sh#L27) 读 |
+| 43 | `runner.py` | [`ci/compile.sh:11`](../../../flutter_ohos/ci/compile.sh#L11) | sh | CI 单 stage 脚本转发到的 Python runner，也是 `.ci_ohos.yaml` 的执行者 |
+| 44 | `compile_engine` | [`ci/scripts/compile_engine.sh:9`](../../../flutter_ohos/ci/scripts/compile_engine.sh#L9) | sh | CI 侧编引擎入口，内部调 `./ohos`（[`compile_engine.sh:20`](../../../flutter_ohos/ci/scripts/compile_engine.sh#L20)） |
+| 45 | `DEPS_ohos` | [`ci/scripts/check_build_mode.sh:81`](../../../flutter_ohos/ci/scripts/check_build_mode.sh#L81) | sh | 增量/全量构建判定：`DEPS` 或 `DEPS_ohos` 变动即全量 |
 | 46 | `target_branch` | `.ci_ohos.yaml:12` | yaml | 增量 diff 的基准分支 `oh-3.35.7-release` |
 | 47 | `preparation_steps` | `.ci_ohos.yaml:92` | yaml | 11 组 stage step 列表的第一组 |
 | 48 | `FlutterNapi` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:58` | ets | ets↔cpp 桥的核心类，第 7 行 `import flutter from 'libflutter.so'` |
 | 49 | `nativeInit` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:135` | ets | ets 侧发起引擎初始化的调用点 |
 | 50 | `FlutterAbility` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/ohos/FlutterAbility.ets:44` | ets | `UIAbility` + `Host` 实现，ArkTS 宿主生命周期根 |
 | 51 | `XComponentStruct` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/component/XComponentStruct.ets:17` | ets | 承载渲染的 `@Component`（`XComponent(TEXTURE)`，`build()` 在 :28） |
-| 52 | `isOhosCi` | `dev/bots/ohos_platform_config.dart:21` | dart | 用 `OHOS_CI` 环境变量区分是否跑在鸿蒙 CI 上 |
-| 53 | `OHOS_CI` | `ci/scripts/run_parallel_shards.sh:19` | sh | 分片测试导出 `OHOS_CI=true`，让 `test.dart` 走差集分支 |
+| 52 | `isOhosCi` | [`dev/bots/ohos_platform_config.dart:21`](../../../flutter_ohos/dev/bots/ohos_platform_config.dart#L21) | dart | 用 `OHOS_CI` 环境变量区分是否跑在鸿蒙 CI 上 |
+| 53 | `OHOS_CI` | [`ci/scripts/run_parallel_shards.sh:19`](../../../flutter_ohos/ci/scripts/run_parallel_shards.sh#L19) | sh | 分片测试导出 `OHOS_CI=true`，让 `test.dart` 走差集分支 |
 | 54 | `OhosTouchProcessor` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/ohos/OhosTouchProcessor.ets:14` | ets | ArkTS 侧触摸处理器（`onTouchEvent` 在 `:25`），与 cpp 侧同名类构成一对 |
-| 55 | `installApp` | `packages/flutter_tools/lib/src/ohos/ohos_device.dart:391` | dart | 设备安装入口，`H-BUILD-TO-DEPLOY` 的接点 |
-| 56 | `OHOSRenderingAPI` | `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:156` | cpp | 渲染后端三选一分支（`:156-169`），`H-INIT-TO-RENDER` 的接点 |
-| 57 | `OHOSShellHolder::Spawn` | `engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364` | cpp | 创建 Shell 并注入 TaskRunners/vsync waiter，`H-INIT-TO-VSYNC` 的接点 |
-| 58 | `PlatformMessageHandlerOHOS` | `engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21` | cpp | 平台消息处理器，`H-INIT-TO-CHANNEL` 的接点 |
-| 59 | `OnSurfaceCreated` | `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:48` | cpp | ArkTS `XComponent` 交出 `OH_NativeXComponent*` 与 window，`H-ARKTS-TO-SURFACE` 的接点 |
-| 60 | `HandleTouchEvent` | `engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:30` | cpp | cpp 侧触摸入口，`H-ARKTS-TO-INPUT` 的接点 |
-| 61 | `VsyncWaiterOHOS::AwaitVSync` | `engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:99` | cpp | 一帧开始的时间基准，`H-VSYNC-TO-INPUT` 的接点 |
-| 62 | `OHOSExternalTextureGL` | `engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25` | cpp | GL 外部纹理实现，`H-RENDER-TO-TEXTURE` 的接点 |
-| 63 | `PlatformViewOHOS::NotifyCreate` | `engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:147` | cpp | 原生 window 交给 PlatformView 建 surface，`H-SURFACE-TO-PLATFORMVIEW` 的接点 |
+| 55 | `installApp` | [`packages/flutter_tools/lib/src/ohos/ohos_device.dart:391`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L391) | dart | 设备安装入口，`H-BUILD-TO-DEPLOY` 的接点 |
+| 56 | `OHOSRenderingAPI` | [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:156`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L156) | cpp | 渲染后端三选一分支（`:156-169`），`H-INIT-TO-RENDER` 的接点 |
+| 57 | `OHOSShellHolder::Spawn` | [`engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L364) | cpp | 创建 Shell 并注入 TaskRunners/vsync waiter，`H-INIT-TO-VSYNC` 的接点 |
+| 58 | `PlatformMessageHandlerOHOS` | [`engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h#L21) | cpp | 平台消息处理器，`H-INIT-TO-CHANNEL` 的接点 |
+| 59 | `OnSurfaceCreated` | [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:48`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L48) | cpp | ArkTS `XComponent` 交出 `OH_NativeXComponent*` 与 window，`H-ARKTS-TO-SURFACE` 的接点 |
+| 60 | `HandleTouchEvent` | [`engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:30`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h#L30) | cpp | cpp 侧触摸入口，`H-ARKTS-TO-INPUT` 的接点 |
+| 61 | `VsyncWaiterOHOS::AwaitVSync` | [`engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:99`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp#L99) | cpp | 一帧开始的时间基准，`H-VSYNC-TO-INPUT` 的接点 |
+| 62 | `OHOSExternalTextureGL` | [`engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h#L25) | cpp | GL 外部纹理实现，`H-RENDER-TO-TEXTURE` 的接点 |
+| 63 | `PlatformViewOHOS::NotifyCreate` | [`engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:147`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L147) | cpp | 原生 window 交给 PlatformView 建 surface，`H-SURFACE-TO-PLATFORMVIEW` 的接点 |
 | 64 | `init` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:117` | ets | `FlutterNapi.init` 方法声明处（调用 `nativeInit` 在 `:135`），`H-INIT-TO-ARKTS` 的接点 |
-| 65 | `is_ohos` | `engine/src/build/config/BUILDCONFIG.gn:281` | gn | `current_os == "ohos"` 分支（`:274`）把 `is_ohos` 置 true，落点外补充目录的 gn 开关 |
+| 65 | `is_ohos` | [`engine/src/build/config/BUILDCONFIG.gn:281`](../../../flutter_ohos/engine/src/build/config/BUILDCONFIG.gn#L281) | gn | `current_os == "ohos"` 分支（`:274`）把 `is_ohos` 置 true，落点外补充目录的 gn 开关 |
 
 ## 5. 三语言边界说明
 
@@ -375,20 +375,20 @@ OHOS 是本仓里**唯一跨三种语言**的平台（Android 是 dart+java+cpp�
 
 | 语义 | ets 侧 | cpp 侧 | 接缝性质 |
 |---|---|---|---|
-| 初始化引擎 | [#48] `FlutterNapi`（类在 `FlutterNapi.ets:58`，调用点在 [#49] `:135`） | [#3] `OhosMain::NativeInit`（`ohos_main.cpp:195`）→ [#2] `OhosMain::Init`（`:88`） | 方法名由 NAPI 表项 [#5] `nativeInit`（`library_loader.cpp:20`）绑定；**参数个数固定 7 个**，cpp 里 `size_t argc = 7` 一处不符就崩 |
-| 绑定实例 | `attachToNative`（`FlutterNapi.ets:160-166`，`flutter.nativeAttach(this)`） | [#10] `nativeAttach`（`platform_view_ohos_napi.cpp:610`）→ [#12] `XComponentAdapter`（`ohos_xcomponent_adapter.h:116`）的 `AttachFlutterEngine`（`ohos_xcomponent_adapter.cpp:96`） | 双向：ets 传 `this`（napi object）给 cpp，cpp 回一个 int64 `shellHolderId`；此后所有方法第一个参数都是这个 id |
-| 平台通道 | `dispatchPlatformMessage`（`FlutterNapi.ets:320`） | [#11] `nativeDispatchPlatformMessage`（`platform_view_ohos_napi.cpp:128`）→ `PlatformMessageHandlerOHOS` | 单向发、异步回：响应走 `nativeInvokePlatformMessageResponseCallback` 回 ets |
-| 渲染载体 | [#51] `XComponentStruct`（struct 在 `XComponentStruct.ets:17`，`build()` 在 `:28`，内部 `XComponent({type: XComponentType.TEXTURE, libraryname: 'flutter'})`） | [#13] `XComponentAdapter::Export`（`ohos_xcomponent_adapter.cpp:42`）/ `SetNativeXComponent`（`:80`）→ [#15] `OHOSSurface`（`ohos_surface.h:23`） | ArkTS 组件系统把 `OH_NativeXComponent*` 交给 cpp，cpp 用它换出原生窗口，再建 Surface |
-| 输入 | [#54] `OhosTouchProcessor`（`OhosTouchProcessor.ets:14`，`onTouchEvent` 在 `:25`） | [#14] `OhosTouchProcessor::ScaleTouchEventCoordinates`（`ohos_touch_processor.cpp:69`） | **同名不同语言的两份实现**：ets 拼 `PointerData` 字节包，cpp 做 DPI 缩放与事件类型映射 |
-| 生命周期 | [#50] `FlutterAbility`（`FlutterAbility.ets:44`） | [#7] `OHOSShellHolder`（`ohos_shell_holder.h:37`）持有 Shell 与 PlatformView | ets 的 `onCreate`/`onAttach`/`onDestroy` 与 Shell 的 create/detach/destroy 一对一，中间靠 shellHolderId |
+| 初始化引擎 | [#48] `FlutterNapi`（类在 `FlutterNapi.ets:58`，调用点在 [#49] `:135`） | [#3] `OhosMain::NativeInit`（[`ohos_main.cpp:195`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L195)）→ [#2] `OhosMain::Init`（`:88`） | 方法名由 NAPI 表项 [#5] `nativeInit`（[`library_loader.cpp:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L20)）绑定；**参数个数固定 7 个**，cpp 里 `size_t argc = 7` 一处不符就崩 |
+| 绑定实例 | `attachToNative`（`FlutterNapi.ets:160-166`，`flutter.nativeAttach(this)`） | [#10] `nativeAttach`（[`platform_view_ohos_napi.cpp:610`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L610)）→ [#12] `XComponentAdapter`（[`ohos_xcomponent_adapter.h:116`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L116)）的 `AttachFlutterEngine`（[`ohos_xcomponent_adapter.cpp:96`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L96)） | 双向：ets 传 `this`（napi object）给 cpp，cpp 回一个 int64 `shellHolderId`；此后所有方法第一个参数都是这个 id |
+| 平台通道 | `dispatchPlatformMessage`（`FlutterNapi.ets:320`） | [#11] `nativeDispatchPlatformMessage`（[`platform_view_ohos_napi.cpp:128`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L128)）→ `PlatformMessageHandlerOHOS` | 单向发、异步回：响应走 `nativeInvokePlatformMessageResponseCallback` 回 ets |
+| 渲染载体 | [#51] `XComponentStruct`（struct 在 `XComponentStruct.ets:17`，`build()` 在 `:28`，内部 `XComponent({type: XComponentType.TEXTURE, libraryname: 'flutter'})`） | [#13] `XComponentAdapter::Export`（[`ohos_xcomponent_adapter.cpp:42`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L42)）/ `SetNativeXComponent`（`:80`）→ [#15] `OHOSSurface`（[`ohos_surface.h:23`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/surface/ohos_surface.h#L23)） | ArkTS 组件系统把 `OH_NativeXComponent*` 交给 cpp，cpp 用它换出原生窗口，再建 Surface |
+| 输入 | [#54] `OhosTouchProcessor`（`OhosTouchProcessor.ets:14`，`onTouchEvent` 在 `:25`） | [#14] `OhosTouchProcessor::ScaleTouchEventCoordinates`（[`ohos_touch_processor.cpp:69`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp#L69)） | **同名不同语言的两份实现**：ets 拼 `PointerData` 字节包，cpp 做 DPI 缩放与事件类型映射 |
+| 生命周期 | [#50] `FlutterAbility`（`FlutterAbility.ets:44`） | [#7] `OHOSShellHolder`（[`ohos_shell_holder.h:37`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h#L37)）持有 Shell 与 PlatformView | ets 的 `onCreate`/`onAttach`/`onDestroy` 与 Shell 的 create/detach/destroy 一对一，中间靠 shellHolderId |
 
 **不跨的情况及原因**
 
-1. **dart ↔ cpp 不直接跨**。dart 侧唯一与 ohos 相关的 `dart:ui` 文件是 [#20] `ohos_color_space.h`，它是**纯头文件常量映射**（`constexpr uint32_t kAdobeRGB = 1; ...` + `inline` 函数），由 `image_decoder_impeller.cc:19` include，只在 cpp 编译单元内生效，对 Dart 不可见。Dart 想影响引擎只能走 `MethodChannel`（字符串通道）。
+1. **dart ↔ cpp 不直接跨**。dart 侧唯一与 ohos 相关的 `dart:ui` 文件是 [#20] `ohos_color_space.h`，它是**纯头文件常量映射**（`constexpr uint32_t kAdobeRGB = 1; ...` + `inline` 函数），由 [`image_decoder_impeller.cc:19`](../../../flutter_ohos/engine/src/flutter/lib/ui/painting/image_decoder_impeller.cc#L19) include，只在 cpp 编译单元内生效，对 Dart 不可见。Dart 想影响引擎只能走 `MethodChannel`（字符串通道）。
 2. **dart ↔ ets 不直接跨**。ets 侧不 import 任何 Dart；工具链 [#26] `OhosDevice` 与设备上 ArkTS 的唯一联系是 **hdc 命令行 + VM Service 端口转发**。
 3. **为什么不设计成「dart 直接调到 cpp 函数」**：NAPI 的调用面是「名字 + 动态库」，编译期无类型检查，因此 cpp 侧必须自己把 `napi_value` 手动转成 `std::string`/`int64`（见 [#2] 里连续的 `fml::napi::GetString` / `napi_get_value_int64`）。这是 OHOS 比 Android JNI 更脆弱的一层：**JNI 有头文件与签名，NAPI 只有字符串**。
 
-**一处必须知道的耦合风险**：ets 的 `PointerChange` / `PointerDeviceKind` / `PointerSignalKind`（`OhosTouchProcessor.ets:33/:49/:61`）与 cpp 的 `PointerData::Change` / `DeviceKind`（`ohos_touch_processor.cpp:115 getPointerChangeForAction`、`:162 getPointerDeviceTypeForToolType`）是**两份手写枚举表**，没有共享头文件可校验。
+**一处必须知道的耦合风险**：ets 的 `PointerChange` / `PointerDeviceKind` / `PointerSignalKind`（`OhosTouchProcessor.ets:33/:49/:61`）与 cpp 的 `PointerData::Change` / `DeviceKind`（[`ohos_touch_processor.cpp:115 getPointerChangeForAction`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp#L115)、`:162 getPointerDeviceTypeForToolType`）是**两份手写枚举表**，没有共享头文件可校验。
 
 ## 6. 与 Android/iOS 实现的差异
 
@@ -399,7 +399,7 @@ OHOS 是本仓里**唯一跨三种语言**的平台（Android 是 dart+java+cpp�
 | 渲染载体 | `Surface` / `SurfaceTexture` + `ANativeWindow` | `CAEAGLLayer` / `MetalLayer` | **`XComponent(TEXTURE)`（[#51]）+ `OHOSNativeWindow` + `OHOSSurface`（[#15]）** |
 | 构建产物 | Gradle → AAR / APK | Xcode → `.app` / `.framework` | **hvigor（[#23]）→ HAP / HAR / HSP 三种**；多一层 HAR 就多一个 `engine.ohos.har.version`（[#34]） |
 | 工具层厚度 | 25 个 `.dart`（`lib/src/android/`） | 25 个 `.dart`（`lib/src/ios/`） | **12 个 `.dart`** —— 最薄，因为构建全权交给 hvigor |
-| 引擎产物基址 | `storageBaseUrl` | `storageBaseUrl` | **`ohosStorageBaseUrl`**（`cache.dart:573`，可用 `FLUTTER_OHOS_STORAGE_BASE_URL` 覆盖） |
+| 引擎产物基址 | `storageBaseUrl` | `storageBaseUrl` | **`ohosStorageBaseUrl`**（[`cache.dart:573`](../../../flutter_ohos/packages/flutter_tools/lib/src/cache.dart#L573)，可用 `FLUTTER_OHOS_STORAGE_BASE_URL` 覆盖） |
 | 平台枚举侵入 | 上游原生就有 | 上游原生就有 | **新增 4 个枚举值（[#30]）→ 193 处框架改动**（Android/iOS 无需改上游） |
 | 目录同构度 | 基线 | 基线 | 强同构：`context/` `surface/` `accessibility/` 可与 android 一一对应（`ohos_context_gl_skia` ↔ `android_context_gl_skia`、`ohos_image_generator` ↔ `android_image_generator`） |
 
@@ -407,25 +407,25 @@ OHOS 是本仓里**唯一跨三种语言**的平台（Android 是 dart+java+cpp�
 
 另外两个细节差异：
 
-- **没有 JVM 意味着没有「线程附着」问题，但有「uv loop」问题**：[#10] `nativeAttach` 里显式 `napi_get_uv_event_loop`（`platform_view_ohos_napi.cpp:632` 附近的错误分支），因为 NAPI 回调必须在正确的 loop 线程上。
+- **没有 JVM 意味着没有「线程附着」问题，但有「uv loop」问题**：[#10] `nativeAttach` 里显式 `napi_get_uv_event_loop`（[`platform_view_ohos_napi.cpp:632`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L632) 附近的错误分支），因为 NAPI 回调必须在正确的 loop 线程上。
 - **色彩空间在 `dart:ui` 做常量对齐**：[#20] 把 ArkUI 的 `native_color_space_manager` 数值硬编码成 `constexpr`，注释写「Keep these values in sync with native_color_space_manager.h」—— 而该头文件不在本树，因此**这份映射的正确性在本仓内无法验证**（已列 unverifiable）。
 
 ## 7. 与其他流程的衔接
 
 | anchor_id | 上游 → 下游 | 从本文的哪一段出去 | 落点（与 `plan/00-execution-plan.md:119-132` 契约一致） |
 |---|---|---|---|
-| `H-MAP-TO-TOOL` | **01 → 02（本文唯一的 out 边）** | 阶段 B「工具与框架层」+ 阶段 A 落点一 | [#22] `OhosBuilder @ packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32` |
-| `H-TOOL-TO-BUILD` | 02 → 03 | 阶段 C ②→③、阶段 E | [#24] `assembleHap @ packages/flutter_tools/lib/src/ohos/hvigor.dart:138` |
-| `H-BUILD-TO-DEPLOY` | 02 → 03 | 阶段 C ③→④ | [#55] `installApp @ packages/flutter_tools/lib/src/ohos/ohos_device.dart:391` |
+| `H-MAP-TO-TOOL` | **01 → 02（本文唯一的 out 边）** | 阶段 B「工具与框架层」+ 阶段 A 落点一 | [#22] [`OhosBuilder @ packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L32) |
+| `H-TOOL-TO-BUILD` | 02 → 03 | 阶段 C ②→③、阶段 E | [#24] [`assembleHap @ packages/flutter_tools/lib/src/ohos/hvigor.dart:138`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L138) |
+| `H-BUILD-TO-DEPLOY` | 02 → 03 | 阶段 C ③→④ | [#55] [`installApp @ packages/flutter_tools/lib/src/ohos/ohos_device.dart:391`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L391) |
 | `H-INIT-TO-ARKTS` | 04 → 05 | 阶段 C ⑥、第 5 节 | [#64] `init @ engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:117`（即 `FlutterNapi.init`） |
-| `H-INIT-TO-RENDER` | 04 → 06 | 阶段 C ⑦→⑧、阶段 F 抽样 3 | [#56] `OHOSRenderingAPI @ engine/src/flutter/shell/platform/ohos/ohos_main.cpp:156`（分支区间 `:156-169`） |
-| `H-INIT-TO-VSYNC` | 04 → 07 | 阶段 C ⑦→⑧ | [#57] `OHOSShellHolder::Spawn @ engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364` |
-| `H-INIT-TO-CHANNEL` | 04 → 09 | 阶段 C ⑧→⑨ | [#58] `PlatformMessageHandlerOHOS @ engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21` |
-| `H-ARKTS-TO-SURFACE` | 05 → 06 | 第 5 节渲染载体成对锚点 | [#59] `OnSurfaceCreated @ engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:48` |
-| `H-ARKTS-TO-INPUT` | 05 → 08 | 第 5 节输入成对锚点 | [#60] `HandleTouchEvent @ engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:30` |
-| `H-VSYNC-TO-INPUT` | 07 → 08 | 阶段 C ⑧→⑨ | [#61] `VsyncWaiterOHOS::AwaitVSync @ engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:99` |
-| `H-RENDER-TO-TEXTURE` | 06 → 09 | 第 6 节色彩空间/纹理 | [#62] `OHOSExternalTextureGL @ engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25` |
-| `H-SURFACE-TO-PLATFORMVIEW` | 06 → 05 | 阶段 C ⑦ | [#63] `PlatformViewOHOS::NotifyCreate @ engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:147` |
+| `H-INIT-TO-RENDER` | 04 → 06 | 阶段 C ⑦→⑧、阶段 F 抽样 3 | [#56] [`OHOSRenderingAPI @ engine/src/flutter/shell/platform/ohos/ohos_main.cpp:156`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L156)（分支区间 `:156-169`） |
+| `H-INIT-TO-VSYNC` | 04 → 07 | 阶段 C ⑦→⑧ | [#57] [`OHOSShellHolder::Spawn @ engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L364) |
+| `H-INIT-TO-CHANNEL` | 04 → 09 | 阶段 C ⑧→⑨ | [#58] [`PlatformMessageHandlerOHOS @ engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h#L21) |
+| `H-ARKTS-TO-SURFACE` | 05 → 06 | 第 5 节渲染载体成对锚点 | [#59] [`OnSurfaceCreated @ engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:48`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L48) |
+| `H-ARKTS-TO-INPUT` | 05 → 08 | 第 5 节输入成对锚点 | [#60] [`HandleTouchEvent @ engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:30`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h#L30) |
+| `H-VSYNC-TO-INPUT` | 07 → 08 | 阶段 C ⑧→⑨ | [#61] [`VsyncWaiterOHOS::AwaitVSync @ engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:99`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp#L99) |
+| `H-RENDER-TO-TEXTURE` | 06 → 09 | 第 6 节色彩空间/纹理 | [#62] [`OHOSExternalTextureGL @ engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h#L25) |
+| `H-SURFACE-TO-PLATFORMVIEW` | 06 → 05 | 阶段 C ⑦ | [#63] [`PlatformViewOHOS::NotifyCreate @ engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:147`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L147) |
 
 > 本流程是**地图型**流程：真正的 out 边只有 `H-MAP-TO-TOOL` 一条（已写入 front-matter）。
 > 上表其余 11 条是「这些接点在本文的哪一节被指到、下游该从哪接」的**导航表**，
@@ -439,11 +439,11 @@ OHOS 是本仓里**唯一跨三种语言**的平台（Android 是 dart+java+cpp�
 
 ## 8. open_questions
 
-1. **[#34] `engine.ohos.har.version` 的写入方是谁？** 本树内只有读方（`flutter_cache.dart:599` 与 5 个 `ci/scripts/*.sh`），没有任何脚本写它。同目录存在 `attachment/scripts/ohos_har_version.py`，但全仓 grep 不到调用它写 `bin/internal/` 的代码，需与引擎构建线确认。
+1. **[#34] `engine.ohos.har.version` 的写入方是谁？** 本树内只有读方（[`flutter_cache.dart:599`](../../../flutter_ohos/packages/flutter_tools/lib/src/flutter_cache.dart#L599) 与 5 个 `ci/scripts/*.sh`），没有任何脚本写它。同目录存在 `attachment/scripts/ohos_har_version.py`，但全仓 grep 不到调用它写 `bin/internal/` 的代码，需与引擎构建线确认。
 2. **三个 `.version` SHA 与 engine 分支的对应关系**无法在本树确认。三者均可在本地 git 对象库解析为 commit，说明上游 engine 历史已并入，但哪个 SHA 属于哪条 engine 分支、对应哪次产物发布，需要远端产物库对账。
-3. **ArkTS 与 cpp 的指针枚举是否有一致性校验？** `OhosTouchProcessor.ets:33/:49/:61` 与 `ohos_touch_processor.cpp:115/:162` 是两份手写常量表，未找到共享头文件、生成脚本或 CI 校验。这是输入流程（FLOW-08）最可能的静默 bug 源。
+3. **ArkTS 与 cpp 的指针枚举是否有一致性校验？** `OhosTouchProcessor.ets:33/:49/:61` 与 [`ohos_touch_processor.cpp:115/:162`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.cpp#L115) 是两份手写常量表，未找到共享头文件、生成脚本或 CI 校验。这是输入流程（FLOW-08）最可能的静默 bug 源。
 4. **`engine/src/flutter/attachment/` 与 engine 源码的版本配套约定**没有文档。该目录可独立更新（首提交「调整编译脚本的位置」），`engine/ohos` 完全依赖其中的 `scripts/ohos.py`，但没有任何版本钉或校验。
-5. **[#38] 引用的 `templates/module/ohos` 缺少 `.tmpl` 后缀是否有意？** `app`/`plugin`/`plugin_ffi` 三处都是 `ohos.tmpl`，唯独 module 是 `ohos`（其**内部**子目录才带 `.tmpl`）。`project.dart:1334/1346/1350` 用显式路径 `_overwriteFromTemplate` 引用它，绕过了 [#37] 的 `startsWith('ohos.tmpl')` 过滤，所以功能上成立；但这是设计还是历史遗留，需模板维护者确认。
+5. **[#38] 引用的 `templates/module/ohos` 缺少 `.tmpl` 后缀是否有意？** `app`/`plugin`/`plugin_ffi` 三处都是 `ohos.tmpl`，唯独 module 是 `ohos`（其**内部**子目录才带 `.tmpl`）。[`project.dart:1334/1346/1350`](../../../flutter_ohos/packages/flutter_tools/lib/src/project.dart#L1334) 用显式路径 `_overwriteFromTemplate` 引用它，绕过了 [#37] 的 `startsWith('ohos.tmpl')` 过滤，所以功能上成立；但这是设计还是历史遗留，需模板维护者确认。
 6. **[#52] 与上游 450 个 target 的同步责任未定义。** 它用 `skippedShards`（`:27`）与 `skippedIntegrationTests`（`:99`）做减集，注释自认「When upstream adds or renames a shard, this file should be updated accordingly」，但没有自动检查（例如在 CI 里 diff 上游 target 列表）。
 7. **[#43] 的 stage 与 `.ci_ohos.yaml` 的 11 组 step 是否严格 1:1？** runner 另有 `runIf` 增量、`work_dir_levels` 路径重写、`required` 语义，未逐条核对；若不一致，CI 会出现「配了但没跑」的静默跳过。
 8. **[#44] 与 `--local-engine-host` 的衔接未核实。** `engine/README.md:77` 要求 `flutter build hap` 同时传 `--local-engine` 与 `--local-engine-host`，但该参数的解析路径不在本文范围，属 FLOW-02。

@@ -136,26 +136,26 @@ sequenceDiagram
 
 **关键锚点**
 
-- `BUILTIN_LIST_BASE_TIER0` @ src/builtins/builtins-definitions.h:82
-- `BUILTIN_LIST_BASE_TIER1` @ src/builtins/builtins-definitions.h:234
-- `BUILTIN_LIST_FROM_TORQUE` @ src/builtins/builtins-definitions.h:16
-- `BUILTIN_LIST_BYTECODE_HANDLERS` @ src/builtins/builtins-definitions.h:15
-- `BUILTIN_LIST` @ src/builtins/builtins-definitions.h:2044
-- `BUILTIN_LIST_TIER0` @ src/builtins/builtins-definitions.h:2055
-- `BUILTIN_LIST_C` @ src/builtins/builtins-definitions.h:2090
-- `BUILTIN_LIST_BASE_TIERING` @ src/builtins/builtins-definitions.h:226
-- `Builtins::Kind` @ src/builtins/builtins.h:297（10 个 kind 的枚举）
-- `Builtin` @ src/builtins/builtins.h:59（`enum class Builtin : int32_t`，由 `BUILTIN_LIST(DEF_ENUM,...)` 展开）
-- `Builtins::KindOf` @ src/builtins/builtins.cc:544
-- `kBuiltinMetadata` @ src/builtins/builtins.cc:127（`consteval` 里由 `DECL_*` 宏生成整张元数据表）
-- `kBuiltinNames` @ src/builtins/builtins.cc:59（所有名字拼成一个 `.rodata` 字符串块）
-- `kCppBuiltinEntries` @ src/builtins/builtins.cc:52
-- `BUILTIN_LIST_C` @ src/codegen/external-reference-table.cc:222（C++ builtin 地址进外部引用表）
-- `BUILTIN_LIST_C` @ src/logging/runtime-call-stats.h:528（每个 C++ builtin 一个 RCS 计数器）
-- `BUILTIN_LIST` @ src/builtins/builtins-descriptors.h:74
-- `BUILTIN_LIST` @ src/codegen/interface-descriptors-inl.h:909
-- `BUILTIN_LIST` @ src/builtins/setup-builtins-internal.cc:577（第一次展开：不建 job 的那批）
-- `BUILTIN_LIST` @ src/builtins/setup-builtins-internal.cc:580（第二次展开：建 job 的那批）
+- `BUILTIN_LIST_BASE_TIER0` @ [src/builtins/builtins-definitions.h:82](../../../v8/src/builtins/builtins-definitions.h#L82)
+- `BUILTIN_LIST_BASE_TIER1` @ [src/builtins/builtins-definitions.h:234](../../../v8/src/builtins/builtins-definitions.h#L234)
+- `BUILTIN_LIST_FROM_TORQUE` @ [src/builtins/builtins-definitions.h:16](../../../v8/src/builtins/builtins-definitions.h#L16)
+- `BUILTIN_LIST_BYTECODE_HANDLERS` @ [src/builtins/builtins-definitions.h:15](../../../v8/src/builtins/builtins-definitions.h#L15)
+- `BUILTIN_LIST` @ [src/builtins/builtins-definitions.h:2044](../../../v8/src/builtins/builtins-definitions.h#L2044)
+- `BUILTIN_LIST_TIER0` @ [src/builtins/builtins-definitions.h:2055](../../../v8/src/builtins/builtins-definitions.h#L2055)
+- `BUILTIN_LIST_C` @ [src/builtins/builtins-definitions.h:2090](../../../v8/src/builtins/builtins-definitions.h#L2090)
+- `BUILTIN_LIST_BASE_TIERING` @ [src/builtins/builtins-definitions.h:226](../../../v8/src/builtins/builtins-definitions.h#L226)
+- `Builtins::Kind` @ [src/builtins/builtins.h:297](../../../v8/src/builtins/builtins.h#L297)（10 个 kind 的枚举）
+- `Builtin` @ [src/builtins/builtins.h:59](../../../v8/src/builtins/builtins.h#L59)（`enum class Builtin : int32_t`，由 `BUILTIN_LIST(DEF_ENUM,...)` 展开）
+- `Builtins::KindOf` @ [src/builtins/builtins.cc:544](../../../v8/src/builtins/builtins.cc#L544)
+- `kBuiltinMetadata` @ [src/builtins/builtins.cc:127](../../../v8/src/builtins/builtins.cc#L127)（`consteval` 里由 `DECL_*` 宏生成整张元数据表）
+- `kBuiltinNames` @ [src/builtins/builtins.cc:59](../../../v8/src/builtins/builtins.cc#L59)（所有名字拼成一个 `.rodata` 字符串块）
+- `kCppBuiltinEntries` @ [src/builtins/builtins.cc:52](../../../v8/src/builtins/builtins.cc#L52)
+- `BUILTIN_LIST_C` @ [src/codegen/external-reference-table.cc:222](../../../v8/src/codegen/external-reference-table.cc#L222)（C++ builtin 地址进外部引用表）
+- `BUILTIN_LIST_C` @ [src/logging/runtime-call-stats.h:528](../../../v8/src/logging/runtime-call-stats.h#L528)（每个 C++ builtin 一个 RCS 计数器）
+- `BUILTIN_LIST` @ [src/builtins/builtins-descriptors.h:74](../../../v8/src/builtins/builtins-descriptors.h#L74)
+- `BUILTIN_LIST` @ [src/codegen/interface-descriptors-inl.h:909](../../../v8/src/codegen/interface-descriptors-inl.h#L909)
+- `BUILTIN_LIST` @ [src/builtins/setup-builtins-internal.cc:577](../../../v8/src/builtins/setup-builtins-internal.cc#L577)（第一次展开：不建 job 的那批）
+- `BUILTIN_LIST` @ [src/builtins/setup-builtins-internal.cc:580](../../../v8/src/builtins/setup-builtins-internal.cc#L580)（第二次展开：建 job 的那批）
 
 **为什么这么设计**
 
@@ -167,7 +167,7 @@ sequenceDiagram
 
 **常见误解**
 
-最容易搞反的是：**`BUILTIN_LIST_FROM_TORQUE` 的名字是反的**——它看起来像是「本文件定义、导出给 Torque」，实际是「**Torque 生成、本文件引入**」。所以 `builtins-definitions.h:23` 那段 `#ifdef V8_USE_CHECKED_IN_GENERATED_HEADERS` 是二选一：要么 `#include "src/gen/intl-wasm/builtin-definitions.h"`，要么 `#include "torque-generated/builtin-definitions.h"`。改了 `.tq` 后如果走的是 checked-in 分支而没重跑生成，编译器看到的是**旧清单**——这会表现成「builtin 明明写了却报 `undefined symbol`」，而不是语法错误。
+最容易搞反的是：**`BUILTIN_LIST_FROM_TORQUE` 的名字是反的**——它看起来像是「本文件定义、导出给 Torque」，实际是「**Torque 生成、本文件引入**」。所以 [`builtins-definitions.h:23`](../../../v8/src/builtins/builtins-definitions.h#L23) 那段 `#ifdef V8_USE_CHECKED_IN_GENERATED_HEADERS` 是二选一：要么 `#include "src/gen/intl-wasm/builtin-definitions.h"`，要么 `#include "torque-generated/builtin-definitions.h"`。改了 `.tq` 后如果走的是 checked-in 分支而没重跑生成，编译器看到的是**旧清单**——这会表现成「builtin 明明写了却报 `undefined symbol`」，而不是语法错误。
 
 ### 3.2 阶段 B：Torque 在构建期把 `.tq` 变成 C++
 
@@ -192,32 +192,32 @@ Torque CFG 到 C++ 的降级在 `CSAGenerator::EmitGraph` / 一系列 `EmitInstr
 
 **关键锚点**
 
-- `v8_executable("torque")` @ BUILD.gn:8699
-- `torque_base` @ BUILD.gn:7600
-- `torque_files` @ BUILD.gn:2273
-- `run_torque` @ BUILD.gn:2826
-- `destination_folder` @ BUILD.gn:2855
-- `filetq` @ BUILD.gn:2876
-- `int main` @ src/torque/torque.cc:104
-- `WrappedMain` @ src/torque/torque.cc:22
-- `CompileTorque` @ src/torque/torque-compiler.cc:174
-- `CompileCurrentAst` @ src/torque/torque-compiler.cc:54
-- `ImplementationVisitor` @ src/torque/implementation-visitor.h:449
-- `ImplementationVisitor::Visit` @ src/torque/implementation-visitor.cc:649
-- `ImplementationVisitor::InlineMacro` @ src/torque/implementation-visitor.cc:356
-- `ImplementationVisitor::GenerateBuiltinDefinitionsAndInterfaceDescriptors` @ src/torque/implementation-visitor.cc:3735
-- `ImplementationVisitor::GenerateImplementation` @ src/torque/implementation-visitor.cc:1897
-- `ImplementationVisitor::GenerateClassDefinitions` @ src/torque/implementation-visitor.cc:4274
-- `ImplementationVisitor::GenerateBitFields` @ src/torque/implementation-visitor.cc:4056
-- `ImplementationVisitor::GenerateExportedMacrosAssembler` @ src/torque/implementation-visitor.cc:4358
-- `ImplementationVisitor::GenerateInstanceTypes` @ src/torque/instance-type-generator.cc:388
-- `CSAGenerator` @ src/torque/csa-generator.h:14
-- `CSAGenerator::EmitGraph` @ src/torque/csa-generator.cc:18
-- `CSAGenerator::EmitInstruction` @ src/torque/csa-generator.cc:713（`CallRuntimeInstruction`）
-- `CSAGenerator::EmitInstruction` @ src/torque/csa-generator.cc:525（`CallBuiltinInstruction`）
-- `Builtin::Kind` @ src/torque/declarable.h:500
-- `TorqueGeneratedExportedMacrosAssembler` @ src/torque/implementation-visitor.cc:4391
-- `V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA` @ BUILD.gn:1755
+- `v8_executable("torque")` @ [BUILD.gn:8699](../../../v8/BUILD.gn#L8699)
+- `torque_base` @ [BUILD.gn:7600](../../../v8/BUILD.gn#L7600)
+- `torque_files` @ [BUILD.gn:2273](../../../v8/BUILD.gn#L2273)
+- `run_torque` @ [BUILD.gn:2826](../../../v8/BUILD.gn#L2826)
+- `destination_folder` @ [BUILD.gn:2855](../../../v8/BUILD.gn#L2855)
+- `filetq` @ [BUILD.gn:2876](../../../v8/BUILD.gn#L2876)
+- `int main` @ [src/torque/torque.cc:104](../../../v8/src/torque/torque.cc#L104)
+- `WrappedMain` @ [src/torque/torque.cc:22](../../../v8/src/torque/torque.cc#L22)
+- `CompileTorque` @ [src/torque/torque-compiler.cc:174](../../../v8/src/torque/torque-compiler.cc#L174)
+- `CompileCurrentAst` @ [src/torque/torque-compiler.cc:54](../../../v8/src/torque/torque-compiler.cc#L54)
+- `ImplementationVisitor` @ [src/torque/implementation-visitor.h:449](../../../v8/src/torque/implementation-visitor.h#L449)
+- `ImplementationVisitor::Visit` @ [src/torque/implementation-visitor.cc:649](../../../v8/src/torque/implementation-visitor.cc#L649)
+- `ImplementationVisitor::InlineMacro` @ [src/torque/implementation-visitor.cc:356](../../../v8/src/torque/implementation-visitor.cc#L356)
+- `ImplementationVisitor::GenerateBuiltinDefinitionsAndInterfaceDescriptors` @ [src/torque/implementation-visitor.cc:3735](../../../v8/src/torque/implementation-visitor.cc#L3735)
+- `ImplementationVisitor::GenerateImplementation` @ [src/torque/implementation-visitor.cc:1897](../../../v8/src/torque/implementation-visitor.cc#L1897)
+- `ImplementationVisitor::GenerateClassDefinitions` @ [src/torque/implementation-visitor.cc:4274](../../../v8/src/torque/implementation-visitor.cc#L4274)
+- `ImplementationVisitor::GenerateBitFields` @ [src/torque/implementation-visitor.cc:4056](../../../v8/src/torque/implementation-visitor.cc#L4056)
+- `ImplementationVisitor::GenerateExportedMacrosAssembler` @ [src/torque/implementation-visitor.cc:4358](../../../v8/src/torque/implementation-visitor.cc#L4358)
+- `ImplementationVisitor::GenerateInstanceTypes` @ [src/torque/instance-type-generator.cc:388](../../../v8/src/torque/instance-type-generator.cc#L388)
+- `CSAGenerator` @ [src/torque/csa-generator.h:14](../../../v8/src/torque/csa-generator.h#L14)
+- `CSAGenerator::EmitGraph` @ [src/torque/csa-generator.cc:18](../../../v8/src/torque/csa-generator.cc#L18)
+- `CSAGenerator::EmitInstruction` @ [src/torque/csa-generator.cc:713](../../../v8/src/torque/csa-generator.cc#L713)（`CallRuntimeInstruction`）
+- `CSAGenerator::EmitInstruction` @ [src/torque/csa-generator.cc:525](../../../v8/src/torque/csa-generator.cc#L525)（`CallBuiltinInstruction`）
+- `Builtin::Kind` @ [src/torque/declarable.h:500](../../../v8/src/torque/declarable.h#L500)
+- `TorqueGeneratedExportedMacrosAssembler` @ [src/torque/implementation-visitor.cc:4391](../../../v8/src/torque/implementation-visitor.cc#L4391)
+- `V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA` @ [BUILD.gn:1755](../../../v8/BUILD.gn#L1755)
 
 **为什么这么设计**
 
@@ -252,9 +252,9 @@ README 的表格给出了**每个文件的生成者**，这是理解这些头来
 
 生效方式是**编译期二选一**：`v8_use_checked_in_generated_headers`（BUILD.gn 里的 `declare_args` 表达式，要求 i18n + wasm + temporal + metagen + 非 drumbrake + 非 TSA 实验 + x64/arm64 同时成立）为真时，`defines += [ "V8_USE_CHECKED_IN_GENERATED_HEADERS" ]`；随后：
 
-- `src/builtins/builtins-definitions.h:23` 的 `#ifdef` 选 `src/gen/intl-wasm/builtin-definitions.h` 还是 `torque-generated/builtin-definitions.h`；
-- `src/builtins/bytecodes-builtins-list.h:12` 用同一宏选 `src/gen/intl-wasm/bytecodes-builtins-list.h` 还是 `builtins-generated/bytecodes-builtins-list.h`；
-- `src/roots/static-roots.h:10` 按 `V8_ENABLE_WEBASSEMBLY` / `V8_INTL_SUPPORT` 选四份之一（**这个不受 `V8_USE_CHECKED_IN_GENERATED_HEADERS` 控制**，因为 static roots 只有 checked-in 版本）。
+- [`src/builtins/builtins-definitions.h:23`](../../../v8/src/builtins/builtins-definitions.h#L23) 的 `#ifdef` 选 `src/gen/intl-wasm/builtin-definitions.h` 还是 `torque-generated/builtin-definitions.h`；
+- [`src/builtins/bytecodes-builtins-list.h:12`](../../../v8/src/builtins/bytecodes-builtins-list.h#L12) 用同一宏选 `src/gen/intl-wasm/bytecodes-builtins-list.h` 还是 `builtins-generated/bytecodes-builtins-list.h`；
+- [`src/roots/static-roots.h:10`](../../../v8/src/roots/static-roots.h#L10) 按 `V8_ENABLE_WEBASSEMBLY` / `V8_INTL_SUPPORT` 选四份之一（**这个不受 `V8_USE_CHECKED_IN_GENERATED_HEADERS` 控制**，因为 static roots 只有 checked-in 版本）。
 
 **一致性靠构建期 verify 而不是生成期保证**：BUILD.gn 里有一张 `[generated, checked-in]` 配对表，`checked_in_generated_headers_action` 模板把每一对传给 `tools/compare-checked-in-headers.py`，该脚本在不一致时 `sys.exit(1)`。
 
@@ -264,16 +264,16 @@ README 的表格给出了**每个文件的生成者**，这是理解这些头来
 - `builtin-definitions.h` @ src/gen/README.md:9
 - `bytecodes-builtins-list.h` @ src/gen/README.md:12
 - `instance-types.h` @ src/gen/README.md:13
-- `ArrayMap` @ src/gen/intl-wasm/builtin-definitions.h:64
-- `ArrayMapLoopContinuation` @ src/gen/intl-wasm/builtin-definitions.h:63
-- `BUILTIN_LIST_BYTECODE_HANDLERS` @ src/gen/intl-wasm/bytecodes-builtins-list.h:15
-- `V8_USE_CHECKED_IN_GENERATED_HEADERS` @ src/builtins/builtins-definitions.h:23
-- `V8_USE_CHECKED_IN_GENERATED_HEADERS` @ src/builtins/bytecodes-builtins-list.h:12
-- `v8_use_checked_in_generated_headers` @ BUILD.gn:604
-- `checked_in_generated_headers_action` @ BUILD.gn:3209
-- `generate_bytecode_builtins_list` @ BUILD.gn:3165
-- `V8_ENABLE_WEBASSEMBLY` @ src/roots/static-roots.h:10
-- `instance-types.h` @ src/objects/instance-types-gen.h:42（规则：`torque-generated/instance-types.h` 与 `metagen/instance-types.h` 二选一）
+- `ArrayMap` @ [src/gen/intl-wasm/builtin-definitions.h:64](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L64)
+- `ArrayMapLoopContinuation` @ [src/gen/intl-wasm/builtin-definitions.h:63](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L63)
+- `BUILTIN_LIST_BYTECODE_HANDLERS` @ [src/gen/intl-wasm/bytecodes-builtins-list.h:15](../../../v8/src/gen/intl-wasm/bytecodes-builtins-list.h#L15)
+- `V8_USE_CHECKED_IN_GENERATED_HEADERS` @ [src/builtins/builtins-definitions.h:23](../../../v8/src/builtins/builtins-definitions.h#L23)
+- `V8_USE_CHECKED_IN_GENERATED_HEADERS` @ [src/builtins/bytecodes-builtins-list.h:12](../../../v8/src/builtins/bytecodes-builtins-list.h#L12)
+- `v8_use_checked_in_generated_headers` @ [BUILD.gn:604](../../../v8/BUILD.gn#L604)
+- `checked_in_generated_headers_action` @ [BUILD.gn:3209](../../../v8/BUILD.gn#L3209)
+- `generate_bytecode_builtins_list` @ [BUILD.gn:3165](../../../v8/BUILD.gn#L3165)
+- `V8_ENABLE_WEBASSEMBLY` @ [src/roots/static-roots.h:10](../../../v8/src/roots/static-roots.h#L10)
+- `instance-types.h` @ [src/objects/instance-types-gen.h:42](../../../v8/src/objects/instance-types-gen.h#L42)（规则：`torque-generated/instance-types.h` 与 `metagen/instance-types.h` 二选一）
 
 **为什么这么设计**
 
@@ -306,35 +306,35 @@ README 的表格给出了**每个文件的生成者**，这是理解这些头来
 
 **关键锚点**
 
-- `SetupIsolateDelegate::SetupBuiltins` @ src/init/setup-isolate-full.cc:23
-- `SetupIsolateDelegate::SetupBuiltins` @ src/init/setup-isolate-deserialize.cc:20
-- `SetupIsolateDelegate::SetupHeap` @ src/init/setup-isolate-full.cc:14
-- `create_heap_objects` @ src/init/setup-isolate.h:27
-- `SetupBuiltinsInternal` @ src/init/setup-isolate.h:43
-- `SetupIsolateDelegate::SetupBuiltinsInternal` @ src/builtins/setup-builtins-internal.cc:470
-- `PopulateWithPlaceholders` @ src/builtins/setup-builtins-internal.cc:404
-- `ReplacePlaceholders` @ src/builtins/setup-builtins-internal.cc:418
-- `BuildPlaceholder` @ src/builtins/setup-builtins-internal.cc:163
-- `BuildAdaptor` @ src/builtins/setup-builtins-internal.cc:251
-- `BuildWithMacroAssembler` @ src/builtins/setup-builtins-internal.cc:185
-- `BuildWithTurboshaftAssemblerJS` @ src/builtins/setup-builtins-internal.cc:274
-- `BuildWithTurboshaftAssemblerCS` @ src/builtins/setup-builtins-internal.cc:306
-- `CompileJSLinkageCodeStubBuiltin` @ src/builtins/setup-builtins-internal.cc:289
-- `CompileCSLinkageCodeStubBuiltin` @ src/builtins/setup-builtins-internal.cc:326
-- `CompileBytecodeHandler` @ src/builtins/setup-builtins-internal.cc:372
-- `BUILD_TFJ_WITH_JOB` @ src/builtins/setup-builtins-internal.cc:519
-- `BUILD_ASM_WITHOUT_JOB` @ src/builtins/setup-builtins-internal.cc:565
-- `GetProfileForBuiltin` @ src/builtins/setup-builtins-internal.cc:80
-- `BuiltinCompilationScheduler` @ src/compiler/code-assembler.h:461
-- `CodeAssemblerTurboshaftCompilationJob` @ src/compiler/pipeline.cc:2465
-- `TurboshaftPipelineKind::kCSA` @ src/compiler/pipeline.cc:2495
-- `Pipeline::NewJSLinkageCodeStubBuiltinCompilationJob` @ src/compiler/pipeline.cc:2559
-- `Pipeline::NewBytecodeHandlerCompilationJob` @ src/compiler/pipeline.cc:2576
-- `ComputeInitialGraphHash` @ src/compiler/pipeline.cc:2082
-- `setup_delegate_->SetupBuiltins` @ src/execution/isolate.cc:6483（`compile_builtins = true` 分支）
-- `setup_delegate_->SetupBuiltins` @ src/execution/isolate.cc:6496（`compile_builtins = false` 分支）
-- `CreateAndSetEmbeddedBlob` @ src/execution/isolate.cc:6494
-- `concurrent_builtin_generation` @ src/flags/flag-definitions.h:1317（默认 false）
+- `SetupIsolateDelegate::SetupBuiltins` @ [src/init/setup-isolate-full.cc:23](../../../v8/src/init/setup-isolate-full.cc#L23)
+- `SetupIsolateDelegate::SetupBuiltins` @ [src/init/setup-isolate-deserialize.cc:20](../../../v8/src/init/setup-isolate-deserialize.cc#L20)
+- `SetupIsolateDelegate::SetupHeap` @ [src/init/setup-isolate-full.cc:14](../../../v8/src/init/setup-isolate-full.cc#L14)
+- `create_heap_objects` @ [src/init/setup-isolate.h:27](../../../v8/src/init/setup-isolate.h#L27)
+- `SetupBuiltinsInternal` @ [src/init/setup-isolate.h:43](../../../v8/src/init/setup-isolate.h#L43)
+- `SetupIsolateDelegate::SetupBuiltinsInternal` @ [src/builtins/setup-builtins-internal.cc:470](../../../v8/src/builtins/setup-builtins-internal.cc#L470)
+- `PopulateWithPlaceholders` @ [src/builtins/setup-builtins-internal.cc:404](../../../v8/src/builtins/setup-builtins-internal.cc#L404)
+- `ReplacePlaceholders` @ [src/builtins/setup-builtins-internal.cc:418](../../../v8/src/builtins/setup-builtins-internal.cc#L418)
+- `BuildPlaceholder` @ [src/builtins/setup-builtins-internal.cc:163](../../../v8/src/builtins/setup-builtins-internal.cc#L163)
+- `BuildAdaptor` @ [src/builtins/setup-builtins-internal.cc:251](../../../v8/src/builtins/setup-builtins-internal.cc#L251)
+- `BuildWithMacroAssembler` @ [src/builtins/setup-builtins-internal.cc:185](../../../v8/src/builtins/setup-builtins-internal.cc#L185)
+- `BuildWithTurboshaftAssemblerJS` @ [src/builtins/setup-builtins-internal.cc:274](../../../v8/src/builtins/setup-builtins-internal.cc#L274)
+- `BuildWithTurboshaftAssemblerCS` @ [src/builtins/setup-builtins-internal.cc:306](../../../v8/src/builtins/setup-builtins-internal.cc#L306)
+- `CompileJSLinkageCodeStubBuiltin` @ [src/builtins/setup-builtins-internal.cc:289](../../../v8/src/builtins/setup-builtins-internal.cc#L289)
+- `CompileCSLinkageCodeStubBuiltin` @ [src/builtins/setup-builtins-internal.cc:326](../../../v8/src/builtins/setup-builtins-internal.cc#L326)
+- `CompileBytecodeHandler` @ [src/builtins/setup-builtins-internal.cc:372](../../../v8/src/builtins/setup-builtins-internal.cc#L372)
+- `BUILD_TFJ_WITH_JOB` @ [src/builtins/setup-builtins-internal.cc:519](../../../v8/src/builtins/setup-builtins-internal.cc#L519)
+- `BUILD_ASM_WITHOUT_JOB` @ [src/builtins/setup-builtins-internal.cc:565](../../../v8/src/builtins/setup-builtins-internal.cc#L565)
+- `GetProfileForBuiltin` @ [src/builtins/setup-builtins-internal.cc:80](../../../v8/src/builtins/setup-builtins-internal.cc#L80)
+- `BuiltinCompilationScheduler` @ [src/compiler/code-assembler.h:461](../../../v8/src/compiler/code-assembler.h#L461)
+- `CodeAssemblerTurboshaftCompilationJob` @ [src/compiler/pipeline.cc:2465](../../../v8/src/compiler/pipeline.cc#L2465)
+- `TurboshaftPipelineKind::kCSA` @ [src/compiler/pipeline.cc:2495](../../../v8/src/compiler/pipeline.cc#L2495)
+- `Pipeline::NewJSLinkageCodeStubBuiltinCompilationJob` @ [src/compiler/pipeline.cc:2559](../../../v8/src/compiler/pipeline.cc#L2559)
+- `Pipeline::NewBytecodeHandlerCompilationJob` @ [src/compiler/pipeline.cc:2576](../../../v8/src/compiler/pipeline.cc#L2576)
+- `ComputeInitialGraphHash` @ [src/compiler/pipeline.cc:2082](../../../v8/src/compiler/pipeline.cc#L2082)
+- `setup_delegate_->SetupBuiltins` @ [src/execution/isolate.cc:6483](../../../v8/src/execution/isolate.cc#L6483)（`compile_builtins = true` 分支）
+- `setup_delegate_->SetupBuiltins` @ [src/execution/isolate.cc:6496](../../../v8/src/execution/isolate.cc#L6496)（`compile_builtins = false` 分支）
+- `CreateAndSetEmbeddedBlob` @ [src/execution/isolate.cc:6494](../../../v8/src/execution/isolate.cc#L6494)
+- `concurrent_builtin_generation` @ [src/flags/flag-definitions.h:1317](../../../v8/src/flags/flag-definitions.h#L1317)（默认 false）
 
 **为什么这么设计**
 
@@ -365,27 +365,27 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 **关键锚点**
 
-- `Builtins::InitializeIsolateDataTables` @ src/builtins/builtins.cc:448
-- `Builtins::InitializeIsolateDataTables` @ src/execution/isolate.cc:6531
-- `EmbeddedData` @ src/snapshot/embedded/embedded-data.h:55
-- `EmbeddedData::InstructionStartOf` @ src/snapshot/embedded/embedded-data.h:140
-- `CreateAndSetEmbeddedBlob` @ src/execution/isolate.cc:5826
-- `builtin_entry_table_` @ src/execution/isolate-data.h:500
-- `builtin_tier0_entry_table_` @ src/execution/isolate-data.h:406
-- `BuiltinEntrySlotOffset` @ src/execution/isolate-data.h:165（tier0 走另一套 offset，证明两张表是并列而非同一张）
-- `Builtins::IsTier0` @ src/builtins/builtins.h:262
-- `kBuiltinTier0Count` @ src/builtins/builtins.h:153
-- `kAllBuiltinsAreIsolateIndependent` @ src/builtins/builtins.h:443
-- `Builtins::MarkInitialized` @ src/builtins/builtins.h:463
-- `Builtins::name` @ src/builtins/builtins.cc:289
-- `Builtins::EmitCodeCreateEvents` @ src/builtins/builtins.cc:474
-- `SandboxingModeOf` @ src/builtins/builtins.cc:596
-- `Builtins::HasJSLinkage` @ src/builtins/builtins.cc:284
-- `Welcome` 占位：`Builtins::TearDown` @ src/builtins/builtins.cc:172
-- `WriteEmbeddedFile` @ src/snapshot/mksnapshot.cc:194
-- `Isolate::Init` @ src/execution/isolate.cc:6149
-- `Isolate::InitWithoutSnapshot` @ src/execution/isolate.cc:5935
-- `reorder_builtins` @ src/flags/flag-definitions.h:1616
+- `Builtins::InitializeIsolateDataTables` @ [src/builtins/builtins.cc:448](../../../v8/src/builtins/builtins.cc#L448)
+- `Builtins::InitializeIsolateDataTables` @ [src/execution/isolate.cc:6531](../../../v8/src/execution/isolate.cc#L6531)
+- `EmbeddedData` @ [src/snapshot/embedded/embedded-data.h:55](../../../v8/src/snapshot/embedded/embedded-data.h#L55)
+- `EmbeddedData::InstructionStartOf` @ [src/snapshot/embedded/embedded-data.h:140](../../../v8/src/snapshot/embedded/embedded-data.h#L140)
+- `CreateAndSetEmbeddedBlob` @ [src/execution/isolate.cc:5826](../../../v8/src/execution/isolate.cc#L5826)
+- `builtin_entry_table_` @ [src/execution/isolate-data.h:500](../../../v8/src/execution/isolate-data.h#L500)
+- `builtin_tier0_entry_table_` @ [src/execution/isolate-data.h:406](../../../v8/src/execution/isolate-data.h#L406)
+- `BuiltinEntrySlotOffset` @ [src/execution/isolate-data.h:165](../../../v8/src/execution/isolate-data.h#L165)（tier0 走另一套 offset，证明两张表是并列而非同一张）
+- `Builtins::IsTier0` @ [src/builtins/builtins.h:262](../../../v8/src/builtins/builtins.h#L262)
+- `kBuiltinTier0Count` @ [src/builtins/builtins.h:153](../../../v8/src/builtins/builtins.h#L153)
+- `kAllBuiltinsAreIsolateIndependent` @ [src/builtins/builtins.h:443](../../../v8/src/builtins/builtins.h#L443)
+- `Builtins::MarkInitialized` @ [src/builtins/builtins.h:463](../../../v8/src/builtins/builtins.h#L463)
+- `Builtins::name` @ [src/builtins/builtins.cc:289](../../../v8/src/builtins/builtins.cc#L289)
+- `Builtins::EmitCodeCreateEvents` @ [src/builtins/builtins.cc:474](../../../v8/src/builtins/builtins.cc#L474)
+- `SandboxingModeOf` @ [src/builtins/builtins.cc:596](../../../v8/src/builtins/builtins.cc#L596)
+- `Builtins::HasJSLinkage` @ [src/builtins/builtins.cc:284](../../../v8/src/builtins/builtins.cc#L284)
+- `Welcome` 占位：`Builtins::TearDown` @ [src/builtins/builtins.cc:172](../../../v8/src/builtins/builtins.cc#L172)
+- `WriteEmbeddedFile` @ [src/snapshot/mksnapshot.cc:194](../../../v8/src/snapshot/mksnapshot.cc#L194)
+- `Isolate::Init` @ [src/execution/isolate.cc:6149](../../../v8/src/execution/isolate.cc#L6149)
+- `Isolate::InitWithoutSnapshot` @ [src/execution/isolate.cc:5935](../../../v8/src/execution/isolate.cc#L5935)
+- `reorder_builtins` @ [src/flags/flag-definitions.h:1616](../../../v8/src/flags/flag-definitions.h#L1616)
 
 **为什么这么设计**
 
@@ -405,7 +405,7 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 `src/builtins/array-map.tq` 里定义了 5 个 builtin：4 个 deopt 续延（`ArrayMapPreLoopLazyDeoptContinuation` / `ArrayMapLoopEagerDeoptContinuation` / `ArrayMapLoopLazyDeoptContinuation`，都是 `javascript builtin`）+ 1 个主干 `ArrayMap` + 1 个 stub-linkage 的 `ArrayMapLoopContinuation`（`transitioning builtin`，非 javascript → 落到 `TFC`）。`ArrayMap` 本体很短：`RequireObjectCoercible` → `ToObject_Inline` → `GetLengthProperty` → 检查 `arguments[0]` 可调用 → 若 `IsArraySpeciesProtectorCellInvalid()` 走 `SlowSpeciesCreate`，否则把 receiver cast 成 `FastJSArrayForRead`、len cast 成 `Smi`，进 `FastArrayMap`；`FastArrayMap` 里用 `NewFastJSArrayForReadWitness` 做元素种类 witness、`Recheck()` 检测 map 变化、`LoadElementNoHole` 命中空洞走 `FoundHole` 标 `skippedElements`、`Call(context, callbackfn, ...)` 调回调、`vector.StoreResult` 累积；任何一步 bailout 会 `vector.CreateJSArray(k)` 造一个半成品数组并在 `Bailout` 标签里接着走慢路径 `ArrayMapLoopContinuation`。
 
-产物侧：Torque 把它写成 `TFJ(ArrayMap, kDontAdaptArgumentsSentinel)` 与 `TFC(ArrayMapLoopContinuation, ArrayMapLoopContinuation)`，落在 checked-in 的 `src/gen/intl-wasm/builtin-definitions.h:63-64`。安装点在 `Genesis::InitializeGlobal`：`SimpleInstallFunction(isolate_, proto, "map", Builtin::kArrayMap, 1, kDontAdapt)` → `SimpleCreateFunction`（`DCHECK(Builtins::HasJSLinkage(call))`）→ `CreateFunctionForBuiltinWithoutPrototype`。也就是说 **`map` 这个属性值是一个「SFI 的 builtin_id 直接指向 kArrayMap」的 JSFunction**，没有字节码。
+产物侧：Torque 把它写成 `TFJ(ArrayMap, kDontAdaptArgumentsSentinel)` 与 `TFC(ArrayMapLoopContinuation, ArrayMapLoopContinuation)`，落在 checked-in 的 [`src/gen/intl-wasm/builtin-definitions.h:63-64`](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L63-L64)。安装点在 `Genesis::InitializeGlobal`：`SimpleInstallFunction(isolate_, proto, "map", Builtin::kArrayMap, 1, kDontAdapt)` → `SimpleCreateFunction`（`DCHECK(Builtins::HasJSLinkage(call))`）→ `CreateFunctionForBuiltinWithoutPrototype`。也就是说 **`map` 这个属性值是一个「SFI 的 builtin_id 直接指向 kArrayMap」的 JSFunction**，没有字节码。
 
 **关键锚点**
 
@@ -415,15 +415,15 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 - `NewVector` @ src/builtins/array-map.tq:208
 - `NewFastJSArrayForReadWitness` @ src/objects/js-array.tq:411
 - `FastCreateDataProperty` @ src/builtins/base.tq:2114
-- `ArrayMap` @ src/gen/intl-wasm/builtin-definitions.h:64
-- `ArrayMapLoopContinuation` @ src/gen/intl-wasm/builtin-definitions.h:63
-- `Builtin::kArrayMap` @ src/init/bootstrapper.cc:2407
-- `SimpleInstallFunction` @ src/init/bootstrapper.cc:930
-- `SimpleCreateFunction` @ src/init/bootstrapper.cc:592
-- `CreateFunctionForBuiltinWithoutPrototype` @ src/init/bootstrapper.cc:498
-- `CreateSharedFunctionInfoForBuiltin` @ src/init/bootstrapper.cc:416
-- `Factory::NewSharedFunctionInfoForBuiltin` @ src/heap/factory.cc:4437
-- `Genesis::InitializeGlobal` @ src/init/bootstrapper.cc:2052
+- `ArrayMap` @ [src/gen/intl-wasm/builtin-definitions.h:64](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L64)
+- `ArrayMapLoopContinuation` @ [src/gen/intl-wasm/builtin-definitions.h:63](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L63)
+- `Builtin::kArrayMap` @ [src/init/bootstrapper.cc:2407](../../../v8/src/init/bootstrapper.cc#L2407)
+- `SimpleInstallFunction` @ [src/init/bootstrapper.cc:930](../../../v8/src/init/bootstrapper.cc#L930)
+- `SimpleCreateFunction` @ [src/init/bootstrapper.cc:592](../../../v8/src/init/bootstrapper.cc#L592)
+- `CreateFunctionForBuiltinWithoutPrototype` @ [src/init/bootstrapper.cc:498](../../../v8/src/init/bootstrapper.cc#L498)
+- `CreateSharedFunctionInfoForBuiltin` @ [src/init/bootstrapper.cc:416](../../../v8/src/init/bootstrapper.cc#L416)
+- `Factory::NewSharedFunctionInfoForBuiltin` @ [src/heap/factory.cc:4437](../../../v8/src/heap/factory.cc#L4437)
+- `Genesis::InitializeGlobal` @ [src/init/bootstrapper.cc:2052](../../../v8/src/init/bootstrapper.cc#L2052)
 
 **为什么要两套路径**
 
@@ -437,30 +437,30 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 **做什么**
 
-`src/builtins/builtins-array-gen.cc` 里 `TF_BUILTIN(ArrayPrototypePop, CodeStubAssembler)`。宏展开（`builtins-utils-gen.h:31`）做了三件事：定义一个 `ArrayPrototypePopAssembler : public CodeStubAssembler` 类（带强类型的 `Parameter<T>(Descriptor::ParameterIndices)`）、定义 `void Builtins::Generate_ArrayPrototypePop(compiler::CodeAssemblerState* state)`、把 `Generate##Name##Impl` 的签名留给你写函数体。函数体里 `UncheckedParameter<Int32T>(Descriptor::kJSActualArgumentsCount)` 取实参个数、`Parameter<Context>(Descriptor::kContext)` 取上下文、`CodeStubArguments args(this, argc)` 建实参视图、`args.GetReceiver()` 取 `this`，然后 `BranchIfFastJSArray(receiver, context, &fast, &runtime)` 二分。
+`src/builtins/builtins-array-gen.cc` 里 `TF_BUILTIN(ArrayPrototypePop, CodeStubAssembler)`。宏展开（[`builtins-utils-gen.h:31`](../../../v8/src/builtins/builtins-utils-gen.h#L31)）做了三件事：定义一个 `ArrayPrototypePopAssembler : public CodeStubAssembler` 类（带强类型的 `Parameter<T>(Descriptor::ParameterIndices)`）、定义 `void Builtins::Generate_ArrayPrototypePop(compiler::CodeAssemblerState* state)`、把 `Generate##Name##Impl` 的签名留给你写函数体。函数体里 `UncheckedParameter<Int32T>(Descriptor::kJSActualArgumentsCount)` 取实参个数、`Parameter<Context>(Descriptor::kContext)` 取上下文、`CodeStubArguments args(this, argc)` 建实参视图、`args.GetReceiver()` 取 `this`，然后 `BranchIfFastJSArray(receiver, context, &fast, &runtime)` 二分。
 
 注意它的清单声明是 `TFJ(ArrayPrototypePop, kDontAdaptArgumentsSentinel)`——**JS linkage，但实现是 CSA**。这正好说明「linkage」与「实现语言」是两个正交维度：`TFJ` 说的是「怎么被 JS 调用」（参数在栈上、`rdi`=closure、`rsi`=context、`rax`=argc），`TF_BUILTIN` 说的是「怎么被写出来」（用 CSA 的 Node 图 API）。
 
-`BranchIfFastJSArray` 本身是 Torque 的 `@export macro`（在 `base.tq` 里），由 `ImplementationVisitor::GenerateExportedMacrosAssembler` 生成 `TorqueGeneratedExportedMacrosAssembler` 类，而 `CodeStubAssembler` **继承**它（`code-stub-assembler.h` 里 `public TorqueGeneratedExportedMacrosAssembler`，并 `#include "torque-generated/exported-macros-assembler.h"`）。所以 `builtins-array-gen.cc:294` 那一行 `BranchIfFastJSArray(...)` 是**手写 CSA 调用 Torque 生成的宏**——这是两种实现互相渗透的最直接证据。
+`BranchIfFastJSArray` 本身是 Torque 的 `@export macro`（在 `base.tq` 里），由 `ImplementationVisitor::GenerateExportedMacrosAssembler` 生成 `TorqueGeneratedExportedMacrosAssembler` 类，而 `CodeStubAssembler` **继承**它（`code-stub-assembler.h` 里 `public TorqueGeneratedExportedMacrosAssembler`，并 `#include "torque-generated/exported-macros-assembler.h"`）。所以 [`builtins-array-gen.cc:294`](../../../v8/src/builtins/builtins-array-gen.cc#L294) 那一行 `BranchIfFastJSArray(...)` 是**手写 CSA 调用 Torque 生成的宏**——这是两种实现互相渗透的最直接证据。
 
 **关键锚点**
 
-- `TF_BUILTIN` @ src/builtins/builtins-utils-gen.h:31
-- `TS_BUILTIN` @ src/builtins/builtins-utils-gen.h:60
-- `Builtins::Generate_` @ src/builtins/builtins-utils-gen.h:52
-- `ArrayPrototypePop` @ src/builtins/builtins-array-gen.cc:276
-- `ArrayBuiltinsAssembler` @ src/builtins/builtins-array-gen.h:16
-- `CodeStubAssembler` @ src/codegen/code-stub-assembler.h:71
-- `CodeStubAssembler::HandleBreakOnNode` @ src/codegen/code-stub-assembler.cc:97
-- `CodeStubArguments` @ src/codegen/code-stub-assembler.h:5243
-- `CodeAssembler::Parameter` @ src/compiler/code-assembler.h:757
-- `CodeAssembler::CallRuntime` @ src/compiler/code-assembler.h:1417
-- `ArrayPrototypePop` @ src/builtins/builtins-definitions.h:640
+- `TF_BUILTIN` @ [src/builtins/builtins-utils-gen.h:31](../../../v8/src/builtins/builtins-utils-gen.h#L31)
+- `TS_BUILTIN` @ [src/builtins/builtins-utils-gen.h:60](../../../v8/src/builtins/builtins-utils-gen.h#L60)
+- `Builtins::Generate_` @ [src/builtins/builtins-utils-gen.h:52](../../../v8/src/builtins/builtins-utils-gen.h#L52)
+- `ArrayPrototypePop` @ [src/builtins/builtins-array-gen.cc:276](../../../v8/src/builtins/builtins-array-gen.cc#L276)
+- `ArrayBuiltinsAssembler` @ [src/builtins/builtins-array-gen.h:16](../../../v8/src/builtins/builtins-array-gen.h#L16)
+- `CodeStubAssembler` @ [src/codegen/code-stub-assembler.h:71](../../../v8/src/codegen/code-stub-assembler.h#L71)
+- `CodeStubAssembler::HandleBreakOnNode` @ [src/codegen/code-stub-assembler.cc:97](../../../v8/src/codegen/code-stub-assembler.cc#L97)
+- `CodeStubArguments` @ [src/codegen/code-stub-assembler.h:5243](../../../v8/src/codegen/code-stub-assembler.h#L5243)
+- `CodeAssembler::Parameter` @ [src/compiler/code-assembler.h:757](../../../v8/src/compiler/code-assembler.h#L757)
+- `CodeAssembler::CallRuntime` @ [src/compiler/code-assembler.h:1417](../../../v8/src/compiler/code-assembler.h#L1417)
+- `ArrayPrototypePop` @ [src/builtins/builtins-definitions.h:640](../../../v8/src/builtins/builtins-definitions.h#L640)
 - `BranchIfFastJSArray` @ src/builtins/base.tq:2065
-- `BranchIfFastJSArray` @ src/builtins/builtins-array-gen.cc:294
-- `torque-generated/exported-macros-assembler.h` @ src/codegen/code-stub-assembler.h:49
-- `TorqueGeneratedExportedMacrosAssembler` @ src/codegen/code-stub-assembler.h:73
-- `TorqueGeneratedExportedMacrosAssembler` @ src/torque/implementation-visitor.cc:4391
+- `BranchIfFastJSArray` @ [src/builtins/builtins-array-gen.cc:294](../../../v8/src/builtins/builtins-array-gen.cc#L294)
+- `torque-generated/exported-macros-assembler.h` @ [src/codegen/code-stub-assembler.h:49](../../../v8/src/codegen/code-stub-assembler.h#L49)
+- `TorqueGeneratedExportedMacrosAssembler` @ [src/codegen/code-stub-assembler.h:73](../../../v8/src/codegen/code-stub-assembler.h#L73)
+- `TorqueGeneratedExportedMacrosAssembler` @ [src/torque/implementation-visitor.cc:4391](../../../v8/src/torque/implementation-visitor.cc#L4391)
 
 **为什么这么设计**
 
@@ -491,21 +491,21 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 **关键锚点**
 
-- `Builtins::Generate_InterpreterEntryTrampoline (x64)` @ src/builtins/x64/builtins-x64.cc:1208
-- `InterpreterEntryTrampoline` @ src/builtins/builtins-definitions.h:384
-- `JSEntry` @ src/builtins/builtins-definitions.h:356
-- `Builtins::Generate_Adaptor (x64)` @ src/builtins/x64/builtins-x64.cc:44
-- `Generate_InterpreterEnterBytecode` @ src/builtins/x64/builtins-x64.cc:1886
-- `Builtins::Generate_InterpreterEnterAtBytecode (x64)` @ src/builtins/x64/builtins-x64.cc:2028
-- `kInterpreterDispatchTableRegister` @ src/builtins/x64/builtins-x64.cc:1368
-- `kJSFunctionRegister` @ src/codegen/x64/register-x64.h:442
-- `kContextRegister` @ src/codegen/x64/register-x64.h:443
-- `kJavaScriptCallTargetRegister` @ src/codegen/x64/register-x64.h:452
-- `Interpreter::SetBytecodeHandler` @ src/interpreter/interpreter.cc:109
-- `Interpreter::Initialize` @ src/interpreter/interpreter.cc:334
-- `IGNITION_HANDLER` @ src/interpreter/interpreter-generator.cc:46
-- `GenerateBytecodeHandler` @ src/interpreter/interpreter-generator.cc:3674
-- `DECLARE_ASM` @ src/builtins/builtins.h:680
+- `Builtins::Generate_InterpreterEntryTrampoline (x64)` @ [src/builtins/x64/builtins-x64.cc:1208](../../../v8/src/builtins/x64/builtins-x64.cc#L1208)
+- `InterpreterEntryTrampoline` @ [src/builtins/builtins-definitions.h:384](../../../v8/src/builtins/builtins-definitions.h#L384)
+- `JSEntry` @ [src/builtins/builtins-definitions.h:356](../../../v8/src/builtins/builtins-definitions.h#L356)
+- `Builtins::Generate_Adaptor (x64)` @ [src/builtins/x64/builtins-x64.cc:44](../../../v8/src/builtins/x64/builtins-x64.cc#L44)
+- `Generate_InterpreterEnterBytecode` @ [src/builtins/x64/builtins-x64.cc:1886](../../../v8/src/builtins/x64/builtins-x64.cc#L1886)
+- `Builtins::Generate_InterpreterEnterAtBytecode (x64)` @ [src/builtins/x64/builtins-x64.cc:2028](../../../v8/src/builtins/x64/builtins-x64.cc#L2028)
+- `kInterpreterDispatchTableRegister` @ [src/builtins/x64/builtins-x64.cc:1368](../../../v8/src/builtins/x64/builtins-x64.cc#L1368)
+- `kJSFunctionRegister` @ [src/codegen/x64/register-x64.h:442](../../../v8/src/codegen/x64/register-x64.h#L442)
+- `kContextRegister` @ [src/codegen/x64/register-x64.h:443](../../../v8/src/codegen/x64/register-x64.h#L443)
+- `kJavaScriptCallTargetRegister` @ [src/codegen/x64/register-x64.h:452](../../../v8/src/codegen/x64/register-x64.h#L452)
+- `Interpreter::SetBytecodeHandler` @ [src/interpreter/interpreter.cc:109](../../../v8/src/interpreter/interpreter.cc#L109)
+- `Interpreter::Initialize` @ [src/interpreter/interpreter.cc:334](../../../v8/src/interpreter/interpreter.cc#L334)
+- `IGNITION_HANDLER` @ [src/interpreter/interpreter-generator.cc:46](../../../v8/src/interpreter/interpreter-generator.cc#L46)
+- `GenerateBytecodeHandler` @ [src/interpreter/interpreter-generator.cc:3674](../../../v8/src/interpreter/interpreter-generator.cc#L3674)
+- `DECLARE_ASM` @ [src/builtins/builtins.h:680](../../../v8/src/builtins/builtins.h#L680)
 
 **为什么必须是手写汇编**
 
@@ -525,176 +525,176 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 1 | `BUILTIN_LIST_BASE_TIER0` | `src/builtins/builtins-definitions.h:82` | tier0 清单入口（本文 entry anchor） |
-| 2 | `BUILTIN_LIST_BASE_TIER1` | `src/builtins/builtins-definitions.h:234` | tier1 手写 builtin，含 `AdaptorWithBuiltinExitFrame*` |
-| 3 | `BUILTIN_LIST_FROM_TORQUE` | `src/builtins/builtins-definitions.h:16` | Torque 生成、本文件引入的清单块 |
-| 4 | `BUILTIN_LIST_BYTECODE_HANDLERS` | `src/builtins/builtins-definitions.h:15` | bytecode handler 清单（由 gen 头提供） |
-| 5 | `BUILTIN_LIST` | `src/builtins/builtins-definitions.h:2044` | 唯一聚合宏，拼 6 块 |
-| 6 | `BUILTIN_LIST_TIER0` | `src/builtins/builtins-definitions.h:2055` | 按 tier 聚合（tier0 只含 BASE_TIER0） |
-| 7 | `BUILTIN_LIST_C` | `src/builtins/builtins-definitions.h:2090` | 单种类投影：其余 9 位填 `IGNORE_BUILTIN` |
-| 8 | `BUILTIN_LIST_BASE_TIERING` | `src/builtins/builtins-definitions.h:226` | 分层优化入口 builtin（Maglev/TurboFan job 启动） |
-| 9 | `Builtin` | `src/builtins/builtins.h:59` | `enum class Builtin : int32_t`，由 `DEF_ENUM` 宏生成 |
-| 10 | `Builtins::Kind` | `src/builtins/builtins.h:297` | 10 个实现种类的枚举 |
-| 11 | `Builtins::KindOf` | `src/builtins/builtins.cc:544` | 从 `kBuiltinMetadata` 查 kind |
-| 12 | `kBuiltinMetadata` | `src/builtins/builtins.cc:127` | `consteval` 构造的定长元数据表（8 字节/项） |
-| 13 | `kBuiltinNames` | `src/builtins/builtins.cc:59` | 全部名字拼成的 `.rodata` 字符串块 |
-| 14 | `kCppBuiltinEntries` | `src/builtins/builtins.cc:52` | 仅 C++ builtin 的入口地址表（需重定位） |
-| 15 | `Builtins::kBuiltinCount` | `src/builtins/builtins.h:150` | `constexpr` 总数，`IsolateData` 定长数组依赖它 |
-| 16 | `Builtins::InitializeIsolateDataTables` | `src/builtins/builtins.cc:448` | 填 `builtin_entry_table_` 与 tier0 表（本文 exit anchor） |
-| 17 | `Builtins::TearDown` | `src/builtins/builtins.cc:172` | 只把 `initialized_` 归 false |
-| 18 | `Builtins::MarkInitialized` | `src/builtins/builtins.h:463` | 编译/反序列化两条路径共用的收尾 |
-| 19 | `Builtins::IsTier0` | `src/builtins/builtins.h:262` | tier0 是表前缀，不是独立枚举 |
-| 20 | `kBuiltinTier0Count` | `src/builtins/builtins.h:153` | tier0 条目数（`builtin_tier0_entry_table_` 长度） |
-| 21 | `kAllBuiltinsAreIsolateIndependent` | `src/builtins/builtins.h:443` | 全部 builtin 与 isolate 无关，这是能进 blob 的前提 |
-| 22 | `BUILTIN_LIST_C` | `src/codegen/external-reference-table.cc:222` | C++ builtin 地址进外部引用表 |
-| 23 | `BUILTIN_LIST_C` | `src/logging/runtime-call-stats.h:528` | 每个 C++ builtin 一个 RCS 计数器 |
-| 24 | `BUILTIN_LIST` | `src/builtins/builtins-descriptors.h:74` | 生成每个 builtin 的 InterfaceDescriptor |
-| 25 | `BUILTIN_LIST` | `src/codegen/interface-descriptors-inl.h:909` | 生成描述符 key 与寄存器映射 |
-| 26 | `v8_executable("torque")` | `BUILD.gn:8699` | torque 可执行目标，源码仅 torque.cc |
-| 27 | `torque_base` | `BUILD.gn:7600` | torque 的静态库目标（其余 60 个文件） |
-| 28 | `torque_files` | `BUILD.gn:2273` | 手写清单（246 条，157 条来自 src/builtins） |
-| 29 | `run_torque` | `BUILD.gn:2826` | 跑 torque 的 action 模板 |
-| 30 | `destination_folder` | `BUILD.gn:2855` | `$target_gen_dir/torque-generated$suffix` |
-| 31 | `filetq` | `BUILD.gn:2876` | `.tq` → `-tq` 名字改写，决定产物文件名 |
-| 32 | `int main` | `src/torque/torque.cc:104` | torque 进程入口，仅转调 `WrappedMain` |
-| 33 | `WrappedMain` | `src/torque/torque.cc:22` | 解析 `-o` / `-v8-root` / `-annotate-ir` 等开关 |
-| 34 | `CompileTorque` | `src/torque/torque-compiler.cc:174` | 读文件并进 `CompileCurrentAst` |
-| 35 | `CompileCurrentAst` | `src/torque/torque-compiler.cc:54` | 七步流水线本体 |
-| 36 | `ImplementationVisitor` | `src/torque/implementation-visitor.h:449` | Torque → C++ 的主 visitor |
-| 37 | `ImplementationVisitor::Visit` | `src/torque/implementation-visitor.cc:649` | 把 `builtin` 写成 `TF_BUILTIN(...)` |
-| 38 | `ImplementationVisitor::InlineMacro` | `src/torque/implementation-visitor.cc:356` | `macro` 无条件内联，递归被拒绝 |
-| 39 | `ImplementationVisitor::GenerateBuiltinDefinitionsAndInterfaceDescriptors` | `src/torque/implementation-visitor.cc:3735` | 产出 `builtin-definitions.h` 与 `interface-descriptors.inc` |
-| 40 | `ImplementationVisitor::GenerateImplementation` | `src/torque/implementation-visitor.cc:1897` | 逐文件写 `-tq-csa.cc/.h` 与 `-tq.cc` |
-| 41 | `ImplementationVisitor::GenerateClassDefinitions` | `src/torque/implementation-visitor.cc:4274` | 产出 `class-forward-declarations.h` |
-| 42 | `ImplementationVisitor::GenerateBitFields` | `src/torque/implementation-visitor.cc:4056` | 产出 `bit-field-asserts.cc` |
-| 43 | `ImplementationVisitor::GenerateExportedMacrosAssembler` | `src/torque/implementation-visitor.cc:4358` | `@export macro` → `TorqueGeneratedExportedMacrosAssembler` |
-| 44 | `ImplementationVisitor::GenerateInstanceTypes` | `src/torque/instance-type-generator.cc:388` | 产出 `instance-types.h`（metagen 关闭时） |
-| 45 | `CSAGenerator` | `src/torque/csa-generator.h:14` | Torque CFG → CSA C++ 的发射器 |
-| 46 | `CSAGenerator::EmitGraph` | `src/torque/csa-generator.cc:18` | 逐 block 发 `CodeAssemblerParameterizedLabel` |
-| 47 | `CSAGenerator::EmitInstruction` | `src/torque/csa-generator.cc:713` | `CallRuntimeInstruction` → `CodeStubAssembler::CallRuntime` |
-| 48 | `CSAGenerator::EmitInstruction` | `src/torque/csa-generator.cc:525` | `CallBuiltinInstruction` → `CallBuiltinPointer` |
-| 49 | `Builtin::Kind` | `src/torque/declarable.h:500` | Torque 侧只有 `kStub` / `kFixedArgsJavaScript` / `kVarArgsJavaScript` |
-| 50 | `TorqueGeneratedExportedMacrosAssembler` | `src/torque/implementation-visitor.cc:4391` | 生成类的真实名字（不是 docs 说的 `*FromDSLAssembler`） |
+| 1 | `BUILTIN_LIST_BASE_TIER0` | [`src/builtins/builtins-definitions.h:82`](../../../v8/src/builtins/builtins-definitions.h#L82) | tier0 清单入口（本文 entry anchor） |
+| 2 | `BUILTIN_LIST_BASE_TIER1` | [`src/builtins/builtins-definitions.h:234`](../../../v8/src/builtins/builtins-definitions.h#L234) | tier1 手写 builtin，含 `AdaptorWithBuiltinExitFrame*` |
+| 3 | `BUILTIN_LIST_FROM_TORQUE` | [`src/builtins/builtins-definitions.h:16`](../../../v8/src/builtins/builtins-definitions.h#L16) | Torque 生成、本文件引入的清单块 |
+| 4 | `BUILTIN_LIST_BYTECODE_HANDLERS` | [`src/builtins/builtins-definitions.h:15`](../../../v8/src/builtins/builtins-definitions.h#L15) | bytecode handler 清单（由 gen 头提供） |
+| 5 | `BUILTIN_LIST` | [`src/builtins/builtins-definitions.h:2044`](../../../v8/src/builtins/builtins-definitions.h#L2044) | 唯一聚合宏，拼 6 块 |
+| 6 | `BUILTIN_LIST_TIER0` | [`src/builtins/builtins-definitions.h:2055`](../../../v8/src/builtins/builtins-definitions.h#L2055) | 按 tier 聚合（tier0 只含 BASE_TIER0） |
+| 7 | `BUILTIN_LIST_C` | [`src/builtins/builtins-definitions.h:2090`](../../../v8/src/builtins/builtins-definitions.h#L2090) | 单种类投影：其余 9 位填 `IGNORE_BUILTIN` |
+| 8 | `BUILTIN_LIST_BASE_TIERING` | [`src/builtins/builtins-definitions.h:226`](../../../v8/src/builtins/builtins-definitions.h#L226) | 分层优化入口 builtin（Maglev/TurboFan job 启动） |
+| 9 | `Builtin` | [`src/builtins/builtins.h:59`](../../../v8/src/builtins/builtins.h#L59) | `enum class Builtin : int32_t`，由 `DEF_ENUM` 宏生成 |
+| 10 | `Builtins::Kind` | [`src/builtins/builtins.h:297`](../../../v8/src/builtins/builtins.h#L297) | 10 个实现种类的枚举 |
+| 11 | `Builtins::KindOf` | [`src/builtins/builtins.cc:544`](../../../v8/src/builtins/builtins.cc#L544) | 从 `kBuiltinMetadata` 查 kind |
+| 12 | `kBuiltinMetadata` | [`src/builtins/builtins.cc:127`](../../../v8/src/builtins/builtins.cc#L127) | `consteval` 构造的定长元数据表（8 字节/项） |
+| 13 | `kBuiltinNames` | [`src/builtins/builtins.cc:59`](../../../v8/src/builtins/builtins.cc#L59) | 全部名字拼成的 `.rodata` 字符串块 |
+| 14 | `kCppBuiltinEntries` | [`src/builtins/builtins.cc:52`](../../../v8/src/builtins/builtins.cc#L52) | 仅 C++ builtin 的入口地址表（需重定位） |
+| 15 | `Builtins::kBuiltinCount` | [`src/builtins/builtins.h:150`](../../../v8/src/builtins/builtins.h#L150) | `constexpr` 总数，`IsolateData` 定长数组依赖它 |
+| 16 | `Builtins::InitializeIsolateDataTables` | [`src/builtins/builtins.cc:448`](../../../v8/src/builtins/builtins.cc#L448) | 填 `builtin_entry_table_` 与 tier0 表（本文 exit anchor） |
+| 17 | `Builtins::TearDown` | [`src/builtins/builtins.cc:172`](../../../v8/src/builtins/builtins.cc#L172) | 只把 `initialized_` 归 false |
+| 18 | `Builtins::MarkInitialized` | [`src/builtins/builtins.h:463`](../../../v8/src/builtins/builtins.h#L463) | 编译/反序列化两条路径共用的收尾 |
+| 19 | `Builtins::IsTier0` | [`src/builtins/builtins.h:262`](../../../v8/src/builtins/builtins.h#L262) | tier0 是表前缀，不是独立枚举 |
+| 20 | `kBuiltinTier0Count` | [`src/builtins/builtins.h:153`](../../../v8/src/builtins/builtins.h#L153) | tier0 条目数（`builtin_tier0_entry_table_` 长度） |
+| 21 | `kAllBuiltinsAreIsolateIndependent` | [`src/builtins/builtins.h:443`](../../../v8/src/builtins/builtins.h#L443) | 全部 builtin 与 isolate 无关，这是能进 blob 的前提 |
+| 22 | `BUILTIN_LIST_C` | [`src/codegen/external-reference-table.cc:222`](../../../v8/src/codegen/external-reference-table.cc#L222) | C++ builtin 地址进外部引用表 |
+| 23 | `BUILTIN_LIST_C` | [`src/logging/runtime-call-stats.h:528`](../../../v8/src/logging/runtime-call-stats.h#L528) | 每个 C++ builtin 一个 RCS 计数器 |
+| 24 | `BUILTIN_LIST` | [`src/builtins/builtins-descriptors.h:74`](../../../v8/src/builtins/builtins-descriptors.h#L74) | 生成每个 builtin 的 InterfaceDescriptor |
+| 25 | `BUILTIN_LIST` | [`src/codegen/interface-descriptors-inl.h:909`](../../../v8/src/codegen/interface-descriptors-inl.h#L909) | 生成描述符 key 与寄存器映射 |
+| 26 | `v8_executable("torque")` | [`BUILD.gn:8699`](../../../v8/BUILD.gn#L8699) | torque 可执行目标，源码仅 torque.cc |
+| 27 | `torque_base` | [`BUILD.gn:7600`](../../../v8/BUILD.gn#L7600) | torque 的静态库目标（其余 60 个文件） |
+| 28 | `torque_files` | [`BUILD.gn:2273`](../../../v8/BUILD.gn#L2273) | 手写清单（246 条，157 条来自 src/builtins） |
+| 29 | `run_torque` | [`BUILD.gn:2826`](../../../v8/BUILD.gn#L2826) | 跑 torque 的 action 模板 |
+| 30 | `destination_folder` | [`BUILD.gn:2855`](../../../v8/BUILD.gn#L2855) | `$target_gen_dir/torque-generated$suffix` |
+| 31 | `filetq` | [`BUILD.gn:2876`](../../../v8/BUILD.gn#L2876) | `.tq` → `-tq` 名字改写，决定产物文件名 |
+| 32 | `int main` | [`src/torque/torque.cc:104`](../../../v8/src/torque/torque.cc#L104) | torque 进程入口，仅转调 `WrappedMain` |
+| 33 | `WrappedMain` | [`src/torque/torque.cc:22`](../../../v8/src/torque/torque.cc#L22) | 解析 `-o` / `-v8-root` / `-annotate-ir` 等开关 |
+| 34 | `CompileTorque` | [`src/torque/torque-compiler.cc:174`](../../../v8/src/torque/torque-compiler.cc#L174) | 读文件并进 `CompileCurrentAst` |
+| 35 | `CompileCurrentAst` | [`src/torque/torque-compiler.cc:54`](../../../v8/src/torque/torque-compiler.cc#L54) | 七步流水线本体 |
+| 36 | `ImplementationVisitor` | [`src/torque/implementation-visitor.h:449`](../../../v8/src/torque/implementation-visitor.h#L449) | Torque → C++ 的主 visitor |
+| 37 | `ImplementationVisitor::Visit` | [`src/torque/implementation-visitor.cc:649`](../../../v8/src/torque/implementation-visitor.cc#L649) | 把 `builtin` 写成 `TF_BUILTIN(...)` |
+| 38 | `ImplementationVisitor::InlineMacro` | [`src/torque/implementation-visitor.cc:356`](../../../v8/src/torque/implementation-visitor.cc#L356) | `macro` 无条件内联，递归被拒绝 |
+| 39 | `ImplementationVisitor::GenerateBuiltinDefinitionsAndInterfaceDescriptors` | [`src/torque/implementation-visitor.cc:3735`](../../../v8/src/torque/implementation-visitor.cc#L3735) | 产出 `builtin-definitions.h` 与 `interface-descriptors.inc` |
+| 40 | `ImplementationVisitor::GenerateImplementation` | [`src/torque/implementation-visitor.cc:1897`](../../../v8/src/torque/implementation-visitor.cc#L1897) | 逐文件写 `-tq-csa.cc/.h` 与 `-tq.cc` |
+| 41 | `ImplementationVisitor::GenerateClassDefinitions` | [`src/torque/implementation-visitor.cc:4274`](../../../v8/src/torque/implementation-visitor.cc#L4274) | 产出 `class-forward-declarations.h` |
+| 42 | `ImplementationVisitor::GenerateBitFields` | [`src/torque/implementation-visitor.cc:4056`](../../../v8/src/torque/implementation-visitor.cc#L4056) | 产出 `bit-field-asserts.cc` |
+| 43 | `ImplementationVisitor::GenerateExportedMacrosAssembler` | [`src/torque/implementation-visitor.cc:4358`](../../../v8/src/torque/implementation-visitor.cc#L4358) | `@export macro` → `TorqueGeneratedExportedMacrosAssembler` |
+| 44 | `ImplementationVisitor::GenerateInstanceTypes` | [`src/torque/instance-type-generator.cc:388`](../../../v8/src/torque/instance-type-generator.cc#L388) | 产出 `instance-types.h`（metagen 关闭时） |
+| 45 | `CSAGenerator` | [`src/torque/csa-generator.h:14`](../../../v8/src/torque/csa-generator.h#L14) | Torque CFG → CSA C++ 的发射器 |
+| 46 | `CSAGenerator::EmitGraph` | [`src/torque/csa-generator.cc:18`](../../../v8/src/torque/csa-generator.cc#L18) | 逐 block 发 `CodeAssemblerParameterizedLabel` |
+| 47 | `CSAGenerator::EmitInstruction` | [`src/torque/csa-generator.cc:713`](../../../v8/src/torque/csa-generator.cc#L713) | `CallRuntimeInstruction` → `CodeStubAssembler::CallRuntime` |
+| 48 | `CSAGenerator::EmitInstruction` | [`src/torque/csa-generator.cc:525`](../../../v8/src/torque/csa-generator.cc#L525) | `CallBuiltinInstruction` → `CallBuiltinPointer` |
+| 49 | `Builtin::Kind` | [`src/torque/declarable.h:500`](../../../v8/src/torque/declarable.h#L500) | Torque 侧只有 `kStub` / `kFixedArgsJavaScript` / `kVarArgsJavaScript` |
+| 50 | `TorqueGeneratedExportedMacrosAssembler` | [`src/torque/implementation-visitor.cc:4391`](../../../v8/src/torque/implementation-visitor.cc#L4391) | 生成类的真实名字（不是 docs 说的 `*FromDSLAssembler`） |
 | 51 | `static-roots.h` | `src/gen/README.md:8` | 四份齐全，生成者是 mksnapshot |
 | 52 | `builtin-definitions.h` | `src/gen/README.md:9` | checked-in 副本，生成者是 Torque |
 | 53 | `bytecodes-builtins-list.h` | `src/gen/README.md:12` | 生成者是 bytecode builtins list generator |
 | 54 | `instance-types.h` | `src/gen/README.md:13` | 生成者是 metagen |
-| 55 | `ArrayMap` | `src/gen/intl-wasm/builtin-definitions.h:64` | Torque 生成的 `TFJ(ArrayMap, ...)` |
-| 56 | `ArrayMapLoopContinuation` | `src/gen/intl-wasm/builtin-definitions.h:63` | Torque 的 stub builtin 落成 `TFC` |
-| 57 | `BUILTIN_LIST_BYTECODE_HANDLERS` | `src/gen/intl-wasm/bytecodes-builtins-list.h:15` | checked-in 的 handler 清单 |
-| 58 | `V8_USE_CHECKED_IN_GENERATED_HEADERS` | `src/builtins/builtins-definitions.h:23` | 二选一 include 的开关 |
-| 59 | `V8_USE_CHECKED_IN_GENERATED_HEADERS` | `src/builtins/bytecodes-builtins-list.h:12` | 同一开关控制 handler 清单 |
-| 60 | `v8_use_checked_in_generated_headers` | `BUILD.gn:604` | 一长串 AND 条件的 `declare_args` |
-| 61 | `checked_in_generated_headers_action` | `BUILD.gn:3209` | 调 `tools/compare-checked-in-headers.py` 做 verify |
-| 62 | `generate_bytecode_builtins_list` | `BUILD.gn:3165` | handler 清单的生成 action |
-| 63 | `V8_ENABLE_WEBASSEMBLY` | `src/roots/static-roots.h:10` | static roots 按 intl×wasm 选 4 份之一 |
-| 64 | `instance-types.h` | `src/objects/instance-types-gen.h:42` | `torque-generated/` vs `metagen/` 的转发点 |
-| 65 | `SetupIsolateDelegate::SetupBuiltins` | `src/init/setup-isolate-full.cc:23` | 能编译的版本（mksnapshot / tests） |
-| 66 | `SetupIsolateDelegate::SetupBuiltins` | `src/init/setup-isolate-deserialize.cc:20` | 只反序列化的版本，编译请求 `CHECK` 失败 |
-| 67 | `SetupIsolateDelegate::SetupHeap` | `src/init/setup-isolate-full.cc:14` | 与 builtins 同构的 heap 二选一 |
-| 68 | `SetupIsolateDelegate::SetupHeap` | `src/init/setup-isolate-deserialize.cc:12` | deserialize 版什么都不做 |
-| 69 | `create_heap_objects` | `src/init/setup-isolate.h:27` | 链接期二选一的注释与开关名 |
-| 70 | `SetupBuiltinsInternal` | `src/init/setup-isolate.h:43` | `protected static` 的内部入口声明 |
-| 71 | `SetupIsolateDelegate::SetupBuiltinsInternal` | `src/builtins/setup-builtins-internal.cc:470` | 三阶段本体 |
-| 72 | `PopulateWithPlaceholders` | `src/builtins/setup-builtins-internal.cc:404` | Phase 1：铺占位符解环 |
-| 73 | `ReplacePlaceholders` | `src/builtins/setup-builtins-internal.cc:418` | Phase 3：扫 `RelocInfo` 回填真地址 |
-| 74 | `BuildPlaceholder` | `src/builtins/setup-builtins-internal.cc:163` | 占位符本体（`Move` + `Call`） |
-| 75 | `BuildAdaptor` | `src/builtins/setup-builtins-internal.cc:251` | C++ builtin 的跳板，转 `Generate_Adaptor` |
-| 76 | `BuildWithMacroAssembler` | `src/builtins/setup-builtins-internal.cc:185` | ASM builtin 的编译入口 |
-| 77 | `BuildWithTurboshaftAssemblerJS` | `src/builtins/setup-builtins-internal.cc:274` | TSA + JS linkage |
-| 78 | `BuildWithTurboshaftAssemblerCS` | `src/builtins/setup-builtins-internal.cc:306` | TSA + CallStub linkage |
-| 79 | `CompileJSLinkageCodeStubBuiltin` | `src/builtins/setup-builtins-internal.cc:289` | 建 `NewJSLinkageCodeStubBuiltinCompilationJob` |
-| 80 | `CompileCSLinkageCodeStubBuiltin` | `src/builtins/setup-builtins-internal.cc:326` | 建 `NewCSLinkageCodeStubBuiltinCompilationJob` |
-| 81 | `CompileBytecodeHandler` | `src/builtins/setup-builtins-internal.cc:372` | 建 bytecode handler job |
-| 82 | `BUILD_TFJ_WITH_JOB` | `src/builtins/setup-builtins-internal.cc:519` | 第二批宏之一（建 job） |
-| 83 | `BUILD_ASM_WITHOUT_JOB` | `src/builtins/setup-builtins-internal.cc:565` | 第一批宏之一（主线程同步） |
-| 84 | `GetProfileForBuiltin` | `src/builtins/setup-builtins-internal.cc:80` | builtin PGO 的 profile 读取 |
-| 85 | `BuiltinCompilationScheduler` | `src/compiler/code-assembler.h:461` | 后台编译 + 主线程按 `finalize_order` 收口 |
-| 86 | `CodeAssemblerTurboshaftCompilationJob` | `src/compiler/pipeline.cc:2465` | CSA builtin 实际走的 job 类 |
-| 87 | `TurboshaftPipelineKind::kCSA` | `src/compiler/pipeline.cc:2495` | builtin 图被标记为 kCSA |
-| 88 | `Pipeline::NewJSLinkageCodeStubBuiltinCompilationJob` | `src/compiler/pipeline.cc:2559` | JS linkage 的 job 工厂 |
-| 89 | `Pipeline::NewBytecodeHandlerCompilationJob` | `src/compiler/pipeline.cc:2576` | handler 的 job 工厂，`CodeKind::BYTECODE_HANDLER` |
-| 90 | `ComputeInitialGraphHash` | `src/compiler/pipeline.cc:2082` | PGO profile 与图的 hash 校验 |
-| 91 | `setup_delegate_->SetupBuiltins` | `src/execution/isolate.cc:6483` | `create_heap_objects == true` 分支 |
-| 92 | `setup_delegate_->SetupBuiltins` | `src/execution/isolate.cc:6496` | `else` 分支，传 `false` |
-| 93 | `CreateAndSetEmbeddedBlob` | `src/execution/isolate.cc:6494` | 编译完后把指令流收成 blob |
-| 94 | `Isolate::Init` | `src/execution/isolate.cc:6149` | 启动期两条路径的总分叉 |
-| 95 | `Isolate::InitWithoutSnapshot` | `src/execution/isolate.cc:5935` | 现场建堆路径 |
-| 96 | `concurrent_builtin_generation` | `src/flags/flag-definitions.h:1317` | 默认 false；打开时影响 `Isolate::Init` 的初始 |
-| 97 | `EmbeddedData` | `src/snapshot/embedded/embedded-data.h:55` | blob 的访问封装 |
-| 98 | `EmbeddedData::InstructionStartOf` | `src/snapshot/embedded/embedded-data.h:140` | 按 builtin id 取指令首地址 |
-| 99 | `builtin_entry_table_` | `src/execution/isolate-data.h:500` | 裸指令地址表（`kBuiltinCount` 项） |
-| 100 | `builtin_tier0_entry_table_` | `src/execution/isolate-data.h:406` | tier0 前缀拷贝表 |
-| 101 | `Builtins::name` | `src/builtins/builtins.cc:289` | 用 `name_offset` 索引 `kBuiltinNames` |
-| 102 | `Builtins::EmitCodeCreateEvents` | `src/builtins/builtins.cc:474` | 每个 builtin 一条 `CodeCreateEvent` |
-| 103 | `SandboxingModeOf` | `src/builtins/builtins.cc:596` | 按 kind 决定沙箱模式 |
-| 104 | `Builtins::HasJSLinkage` | `src/builtins/builtins.cc:284` | 用描述符是否 `JSTrampolineDescriptor` 判定 |
-| 105 | `WriteEmbeddedFile` | `src/snapshot/mksnapshot.cc:194` | mksnapshot 把 blob 写成 `.S`/`.cc` |
-| 106 | `reorder_builtins` | `src/flags/flag-definitions.h:1616` | 按 PGO 重排 builtin 在 blob 中的顺序 |
+| 55 | `ArrayMap` | [`src/gen/intl-wasm/builtin-definitions.h:64`](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L64) | Torque 生成的 `TFJ(ArrayMap, ...)` |
+| 56 | `ArrayMapLoopContinuation` | [`src/gen/intl-wasm/builtin-definitions.h:63`](../../../v8/src/gen/intl-wasm/builtin-definitions.h#L63) | Torque 的 stub builtin 落成 `TFC` |
+| 57 | `BUILTIN_LIST_BYTECODE_HANDLERS` | [`src/gen/intl-wasm/bytecodes-builtins-list.h:15`](../../../v8/src/gen/intl-wasm/bytecodes-builtins-list.h#L15) | checked-in 的 handler 清单 |
+| 58 | `V8_USE_CHECKED_IN_GENERATED_HEADERS` | [`src/builtins/builtins-definitions.h:23`](../../../v8/src/builtins/builtins-definitions.h#L23) | 二选一 include 的开关 |
+| 59 | `V8_USE_CHECKED_IN_GENERATED_HEADERS` | [`src/builtins/bytecodes-builtins-list.h:12`](../../../v8/src/builtins/bytecodes-builtins-list.h#L12) | 同一开关控制 handler 清单 |
+| 60 | `v8_use_checked_in_generated_headers` | [`BUILD.gn:604`](../../../v8/BUILD.gn#L604) | 一长串 AND 条件的 `declare_args` |
+| 61 | `checked_in_generated_headers_action` | [`BUILD.gn:3209`](../../../v8/BUILD.gn#L3209) | 调 `tools/compare-checked-in-headers.py` 做 verify |
+| 62 | `generate_bytecode_builtins_list` | [`BUILD.gn:3165`](../../../v8/BUILD.gn#L3165) | handler 清单的生成 action |
+| 63 | `V8_ENABLE_WEBASSEMBLY` | [`src/roots/static-roots.h:10`](../../../v8/src/roots/static-roots.h#L10) | static roots 按 intl×wasm 选 4 份之一 |
+| 64 | `instance-types.h` | [`src/objects/instance-types-gen.h:42`](../../../v8/src/objects/instance-types-gen.h#L42) | `torque-generated/` vs `metagen/` 的转发点 |
+| 65 | `SetupIsolateDelegate::SetupBuiltins` | [`src/init/setup-isolate-full.cc:23`](../../../v8/src/init/setup-isolate-full.cc#L23) | 能编译的版本（mksnapshot / tests） |
+| 66 | `SetupIsolateDelegate::SetupBuiltins` | [`src/init/setup-isolate-deserialize.cc:20`](../../../v8/src/init/setup-isolate-deserialize.cc#L20) | 只反序列化的版本，编译请求 `CHECK` 失败 |
+| 67 | `SetupIsolateDelegate::SetupHeap` | [`src/init/setup-isolate-full.cc:14`](../../../v8/src/init/setup-isolate-full.cc#L14) | 与 builtins 同构的 heap 二选一 |
+| 68 | `SetupIsolateDelegate::SetupHeap` | [`src/init/setup-isolate-deserialize.cc:12`](../../../v8/src/init/setup-isolate-deserialize.cc#L12) | deserialize 版什么都不做 |
+| 69 | `create_heap_objects` | [`src/init/setup-isolate.h:27`](../../../v8/src/init/setup-isolate.h#L27) | 链接期二选一的注释与开关名 |
+| 70 | `SetupBuiltinsInternal` | [`src/init/setup-isolate.h:43`](../../../v8/src/init/setup-isolate.h#L43) | `protected static` 的内部入口声明 |
+| 71 | `SetupIsolateDelegate::SetupBuiltinsInternal` | [`src/builtins/setup-builtins-internal.cc:470`](../../../v8/src/builtins/setup-builtins-internal.cc#L470) | 三阶段本体 |
+| 72 | `PopulateWithPlaceholders` | [`src/builtins/setup-builtins-internal.cc:404`](../../../v8/src/builtins/setup-builtins-internal.cc#L404) | Phase 1：铺占位符解环 |
+| 73 | `ReplacePlaceholders` | [`src/builtins/setup-builtins-internal.cc:418`](../../../v8/src/builtins/setup-builtins-internal.cc#L418) | Phase 3：扫 `RelocInfo` 回填真地址 |
+| 74 | `BuildPlaceholder` | [`src/builtins/setup-builtins-internal.cc:163`](../../../v8/src/builtins/setup-builtins-internal.cc#L163) | 占位符本体（`Move` + `Call`） |
+| 75 | `BuildAdaptor` | [`src/builtins/setup-builtins-internal.cc:251`](../../../v8/src/builtins/setup-builtins-internal.cc#L251) | C++ builtin 的跳板，转 `Generate_Adaptor` |
+| 76 | `BuildWithMacroAssembler` | [`src/builtins/setup-builtins-internal.cc:185`](../../../v8/src/builtins/setup-builtins-internal.cc#L185) | ASM builtin 的编译入口 |
+| 77 | `BuildWithTurboshaftAssemblerJS` | [`src/builtins/setup-builtins-internal.cc:274`](../../../v8/src/builtins/setup-builtins-internal.cc#L274) | TSA + JS linkage |
+| 78 | `BuildWithTurboshaftAssemblerCS` | [`src/builtins/setup-builtins-internal.cc:306`](../../../v8/src/builtins/setup-builtins-internal.cc#L306) | TSA + CallStub linkage |
+| 79 | `CompileJSLinkageCodeStubBuiltin` | [`src/builtins/setup-builtins-internal.cc:289`](../../../v8/src/builtins/setup-builtins-internal.cc#L289) | 建 `NewJSLinkageCodeStubBuiltinCompilationJob` |
+| 80 | `CompileCSLinkageCodeStubBuiltin` | [`src/builtins/setup-builtins-internal.cc:326`](../../../v8/src/builtins/setup-builtins-internal.cc#L326) | 建 `NewCSLinkageCodeStubBuiltinCompilationJob` |
+| 81 | `CompileBytecodeHandler` | [`src/builtins/setup-builtins-internal.cc:372`](../../../v8/src/builtins/setup-builtins-internal.cc#L372) | 建 bytecode handler job |
+| 82 | `BUILD_TFJ_WITH_JOB` | [`src/builtins/setup-builtins-internal.cc:519`](../../../v8/src/builtins/setup-builtins-internal.cc#L519) | 第二批宏之一（建 job） |
+| 83 | `BUILD_ASM_WITHOUT_JOB` | [`src/builtins/setup-builtins-internal.cc:565`](../../../v8/src/builtins/setup-builtins-internal.cc#L565) | 第一批宏之一（主线程同步） |
+| 84 | `GetProfileForBuiltin` | [`src/builtins/setup-builtins-internal.cc:80`](../../../v8/src/builtins/setup-builtins-internal.cc#L80) | builtin PGO 的 profile 读取 |
+| 85 | `BuiltinCompilationScheduler` | [`src/compiler/code-assembler.h:461`](../../../v8/src/compiler/code-assembler.h#L461) | 后台编译 + 主线程按 `finalize_order` 收口 |
+| 86 | `CodeAssemblerTurboshaftCompilationJob` | [`src/compiler/pipeline.cc:2465`](../../../v8/src/compiler/pipeline.cc#L2465) | CSA builtin 实际走的 job 类 |
+| 87 | `TurboshaftPipelineKind::kCSA` | [`src/compiler/pipeline.cc:2495`](../../../v8/src/compiler/pipeline.cc#L2495) | builtin 图被标记为 kCSA |
+| 88 | `Pipeline::NewJSLinkageCodeStubBuiltinCompilationJob` | [`src/compiler/pipeline.cc:2559`](../../../v8/src/compiler/pipeline.cc#L2559) | JS linkage 的 job 工厂 |
+| 89 | `Pipeline::NewBytecodeHandlerCompilationJob` | [`src/compiler/pipeline.cc:2576`](../../../v8/src/compiler/pipeline.cc#L2576) | handler 的 job 工厂，`CodeKind::BYTECODE_HANDLER` |
+| 90 | `ComputeInitialGraphHash` | [`src/compiler/pipeline.cc:2082`](../../../v8/src/compiler/pipeline.cc#L2082) | PGO profile 与图的 hash 校验 |
+| 91 | `setup_delegate_->SetupBuiltins` | [`src/execution/isolate.cc:6483`](../../../v8/src/execution/isolate.cc#L6483) | `create_heap_objects == true` 分支 |
+| 92 | `setup_delegate_->SetupBuiltins` | [`src/execution/isolate.cc:6496`](../../../v8/src/execution/isolate.cc#L6496) | `else` 分支，传 `false` |
+| 93 | `CreateAndSetEmbeddedBlob` | [`src/execution/isolate.cc:6494`](../../../v8/src/execution/isolate.cc#L6494) | 编译完后把指令流收成 blob |
+| 94 | `Isolate::Init` | [`src/execution/isolate.cc:6149`](../../../v8/src/execution/isolate.cc#L6149) | 启动期两条路径的总分叉 |
+| 95 | `Isolate::InitWithoutSnapshot` | [`src/execution/isolate.cc:5935`](../../../v8/src/execution/isolate.cc#L5935) | 现场建堆路径 |
+| 96 | `concurrent_builtin_generation` | [`src/flags/flag-definitions.h:1317`](../../../v8/src/flags/flag-definitions.h#L1317) | 默认 false；打开时影响 `Isolate::Init` 的初始 |
+| 97 | `EmbeddedData` | [`src/snapshot/embedded/embedded-data.h:55`](../../../v8/src/snapshot/embedded/embedded-data.h#L55) | blob 的访问封装 |
+| 98 | `EmbeddedData::InstructionStartOf` | [`src/snapshot/embedded/embedded-data.h:140`](../../../v8/src/snapshot/embedded/embedded-data.h#L140) | 按 builtin id 取指令首地址 |
+| 99 | `builtin_entry_table_` | [`src/execution/isolate-data.h:500`](../../../v8/src/execution/isolate-data.h#L500) | 裸指令地址表（`kBuiltinCount` 项） |
+| 100 | `builtin_tier0_entry_table_` | [`src/execution/isolate-data.h:406`](../../../v8/src/execution/isolate-data.h#L406) | tier0 前缀拷贝表 |
+| 101 | `Builtins::name` | [`src/builtins/builtins.cc:289`](../../../v8/src/builtins/builtins.cc#L289) | 用 `name_offset` 索引 `kBuiltinNames` |
+| 102 | `Builtins::EmitCodeCreateEvents` | [`src/builtins/builtins.cc:474`](../../../v8/src/builtins/builtins.cc#L474) | 每个 builtin 一条 `CodeCreateEvent` |
+| 103 | `SandboxingModeOf` | [`src/builtins/builtins.cc:596`](../../../v8/src/builtins/builtins.cc#L596) | 按 kind 决定沙箱模式 |
+| 104 | `Builtins::HasJSLinkage` | [`src/builtins/builtins.cc:284`](../../../v8/src/builtins/builtins.cc#L284) | 用描述符是否 `JSTrampolineDescriptor` 判定 |
+| 105 | `WriteEmbeddedFile` | [`src/snapshot/mksnapshot.cc:194`](../../../v8/src/snapshot/mksnapshot.cc#L194) | mksnapshot 把 blob 写成 `.S`/`.cc` |
+| 106 | `reorder_builtins` | [`src/flags/flag-definitions.h:1616`](../../../v8/src/flags/flag-definitions.h#L1616) | 按 PGO 重排 builtin 在 blob 中的顺序 |
 | 107 | `ArrayMap` | `src/builtins/array-map.tq:259` | 样板一主干 builtin（Torque） |
 | 108 | `FastArrayMap` | `src/builtins/array-map.tq:221` | 带 witness 的 fast loop，含 bailout 标签 |
 | 109 | `ArrayMapLoopContinuation` | `src/builtins/array-map.tq:62` | 慢路径循环，也是 3 个 deopt 续延的共同落点 |
 | 110 | `NewVector` | `src/builtins/array-map.tq:208` | 结果累积器（Smi/Double/Object 种类推断） |
 | 111 | `NewFastJSArrayForReadWitness` | `src/objects/js-array.tq:411` | 元素种类 witness 的构造点 |
 | 112 | `FastCreateDataProperty` | `src/builtins/base.tq:2114` | 写回元素时用的 Torque builtin |
-| 113 | `Builtin::kArrayMap` | `src/init/bootstrapper.cc:2407` | `Array.prototype.map` 的安装点 |
-| 114 | `SimpleInstallFunction` | `src/init/bootstrapper.cc:930` | 安装内建方法的通用入口 |
-| 115 | `SimpleCreateFunction` | `src/init/bootstrapper.cc:592` | `DCHECK(Builtins::HasJSLinkage(call))` |
-| 116 | `Genesis::InitializeGlobal` | `src/init/bootstrapper.cc:2052` | 快照缺失时才走的内建安装 |
-| 117 | `JSCallReducer::ReduceArrayMap` | `src/compiler/js-call-reducer.cc:4216` | 优化后 `map` 由 reducer 展开，而非 Torque builtin |
-| 118 | `IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeMap` | `src/compiler/js-call-reducer.cc:2253` | 真正把 `map` 展开成图循环 |
-| 119 | `Builtin::kArrayMap` | `src/compiler/js-call-reducer.cc:5502` | reducer 的 builtin id 分派表 |
-| 120 | `TF_BUILTIN` | `src/builtins/builtins-utils-gen.h:31` | CSA builtin 的宏定义（类 + `Generate_*`） |
-| 121 | `TS_BUILTIN` | `src/builtins/builtins-utils-gen.h:60` | Turboshaft Assembler 版宏 |
-| 122 | `Builtins::Generate_` | `src/builtins/builtins-utils-gen.h:52` | 宏展开出的 `Generate_<Name>` 定义 |
-| 123 | `ArrayPrototypePop` | `src/builtins/builtins-array-gen.cc:276` | 样板二：`TF_BUILTIN(ArrayPrototypePop, CodeStubAssembler)` |
-| 124 | `ArrayBuiltinsAssembler` | `src/builtins/builtins-array-gen.h:16` | array 家族 CSA 子类 |
-| 125 | `StringBuiltinsAssembler` | `src/builtins/builtins-string-gen.h:14` | string 家族 CSA 子类（同理） |
-| 126 | `CodeStubAssembler` | `src/codegen/code-stub-assembler.h:71` | builtin 图 API 的基类（本文 handoff 出口） |
-| 127 | `CodeStubAssembler::HandleBreakOnNode` | `src/codegen/code-stub-assembler.cc:97` | CSA 图节点的调试断点钩子 |
-| 128 | `CodeStubArguments` | `src/codegen/code-stub-assembler.h:5243` | 变参 builtin 的实参视图 |
-| 129 | `CodeAssembler::Parameter` | `src/compiler/code-assembler.h:757` | 强类型参数读取（`Descriptor::kXxx`） |
-| 130 | `CodeAssembler::CallRuntime` | `src/compiler/code-assembler.h:1417` | builtin 把活交给 runtime 的唯一通道 |
-| 131 | `ArrayPrototypePop` | `src/builtins/builtins-definitions.h:640` | 清单里声明为 `TFJ`（JS linkage + CSA 实现） |
+| 113 | `Builtin::kArrayMap` | [`src/init/bootstrapper.cc:2407`](../../../v8/src/init/bootstrapper.cc#L2407) | `Array.prototype.map` 的安装点 |
+| 114 | `SimpleInstallFunction` | [`src/init/bootstrapper.cc:930`](../../../v8/src/init/bootstrapper.cc#L930) | 安装内建方法的通用入口 |
+| 115 | `SimpleCreateFunction` | [`src/init/bootstrapper.cc:592`](../../../v8/src/init/bootstrapper.cc#L592) | `DCHECK(Builtins::HasJSLinkage(call))` |
+| 116 | `Genesis::InitializeGlobal` | [`src/init/bootstrapper.cc:2052`](../../../v8/src/init/bootstrapper.cc#L2052) | 快照缺失时才走的内建安装 |
+| 117 | `JSCallReducer::ReduceArrayMap` | [`src/compiler/js-call-reducer.cc:4216`](../../../v8/src/compiler/js-call-reducer.cc#L4216) | 优化后 `map` 由 reducer 展开，而非 Torque builtin |
+| 118 | `IteratingArrayBuiltinReducerAssembler::ReduceArrayPrototypeMap` | [`src/compiler/js-call-reducer.cc:2253`](../../../v8/src/compiler/js-call-reducer.cc#L2253) | 真正把 `map` 展开成图循环 |
+| 119 | `Builtin::kArrayMap` | [`src/compiler/js-call-reducer.cc:5502`](../../../v8/src/compiler/js-call-reducer.cc#L5502) | reducer 的 builtin id 分派表 |
+| 120 | `TF_BUILTIN` | [`src/builtins/builtins-utils-gen.h:31`](../../../v8/src/builtins/builtins-utils-gen.h#L31) | CSA builtin 的宏定义（类 + `Generate_*`） |
+| 121 | `TS_BUILTIN` | [`src/builtins/builtins-utils-gen.h:60`](../../../v8/src/builtins/builtins-utils-gen.h#L60) | Turboshaft Assembler 版宏 |
+| 122 | `Builtins::Generate_` | [`src/builtins/builtins-utils-gen.h:52`](../../../v8/src/builtins/builtins-utils-gen.h#L52) | 宏展开出的 `Generate_<Name>` 定义 |
+| 123 | `ArrayPrototypePop` | [`src/builtins/builtins-array-gen.cc:276`](../../../v8/src/builtins/builtins-array-gen.cc#L276) | 样板二：`TF_BUILTIN(ArrayPrototypePop, CodeStubAssembler)` |
+| 124 | `ArrayBuiltinsAssembler` | [`src/builtins/builtins-array-gen.h:16`](../../../v8/src/builtins/builtins-array-gen.h#L16) | array 家族 CSA 子类 |
+| 125 | `StringBuiltinsAssembler` | [`src/builtins/builtins-string-gen.h:14`](../../../v8/src/builtins/builtins-string-gen.h#L14) | string 家族 CSA 子类（同理） |
+| 126 | `CodeStubAssembler` | [`src/codegen/code-stub-assembler.h:71`](../../../v8/src/codegen/code-stub-assembler.h#L71) | builtin 图 API 的基类（本文 handoff 出口） |
+| 127 | `CodeStubAssembler::HandleBreakOnNode` | [`src/codegen/code-stub-assembler.cc:97`](../../../v8/src/codegen/code-stub-assembler.cc#L97) | CSA 图节点的调试断点钩子 |
+| 128 | `CodeStubArguments` | [`src/codegen/code-stub-assembler.h:5243`](../../../v8/src/codegen/code-stub-assembler.h#L5243) | 变参 builtin 的实参视图 |
+| 129 | `CodeAssembler::Parameter` | [`src/compiler/code-assembler.h:757`](../../../v8/src/compiler/code-assembler.h#L757) | 强类型参数读取（`Descriptor::kXxx`） |
+| 130 | `CodeAssembler::CallRuntime` | [`src/compiler/code-assembler.h:1417`](../../../v8/src/compiler/code-assembler.h#L1417) | builtin 把活交给 runtime 的唯一通道 |
+| 131 | `ArrayPrototypePop` | [`src/builtins/builtins-definitions.h:640`](../../../v8/src/builtins/builtins-definitions.h#L640) | 清单里声明为 `TFJ`（JS linkage + CSA 实现） |
 | 132 | `BranchIfFastJSArray` | `src/builtins/base.tq:2065` | `@export macro`，被手写 CSA 直接调用 |
-| 133 | `BranchIfFastJSArray` | `src/builtins/builtins-array-gen.cc:294` | 手写 CSA 调 Torque 生成宏的实证 |
-| 134 | `torque-generated/exported-macros-assembler.h` | `src/codegen/code-stub-assembler.h:49` | CSA 头直接 include Torque 产物 |
-| 135 | `TorqueGeneratedExportedMacrosAssembler` | `src/codegen/code-stub-assembler.h:73` | `CodeStubAssembler` 的第二个基类 |
-| 136 | `SharedFunctionInfo::GetInlineability` | `src/objects/shared-function-info-inl.h:440` | 通用内联器判定入口 |
-| 137 | `kIsBuiltin` | `src/objects/shared-function-info-inl.h:451` | builtin 被通用内联器拒绝的分支 |
-| 138 | `kIsInlineable` | `src/objects/shared-function-info.h:875` | 内联判定的最终档位 |
-| 139 | `Builtin::kDateNow` | `src/compiler/js-call-reducer.cc:5833` | C++ builtin 也能被 reducer 特化 |
-| 140 | `Builtin::kArrayShift` | `src/compiler/js-call-reducer.cc:6985` | `CPP(ArrayShift)` 在 reducer 里的引用点 |
-| 141 | `Builtins::Generate_InterpreterEntryTrampoline (x64)` | `src/builtins/x64/builtins-x64.cc:1208` | 样板三：手写汇编建解释器帧 |
-| 142 | `InterpreterEntryTrampoline` | `src/builtins/builtins-definitions.h:384` | 清单里声明为 `ASM(..., JSTrampoline)` |
-| 143 | `JSEntry` | `src/builtins/builtins-definitions.h:356` | 同类 ASM 入口（C++ → JS） |
-| 144 | `Builtins::Generate_Adaptor (x64)` | `src/builtins/x64/builtins-x64.cc:44` | C++ builtin 跳板的 x64 实现 |
-| 145 | `Generate_InterpreterEnterBytecode` | `src/builtins/x64/builtins-x64.cc:1886` | deopt/OSR 回流时重新入表 |
-| 146 | `Builtins::Generate_InterpreterEnterAtBytecode (x64)` | `src/builtins/x64/builtins-x64.cc:2028` | 对外暴露的 ASM builtin |
-| 147 | `kInterpreterDispatchTableRegister` | `src/builtins/x64/builtins-x64.cc:1368` | trampoline 查 dispatch table 的位置 |
-| 148 | `kJSFunctionRegister` | `src/codegen/x64/register-x64.h:442` | `rdi` = JSFunction |
-| 149 | `kContextRegister` | `src/codegen/x64/register-x64.h:443` | `rsi` = context |
-| 150 | `kJavaScriptCallTargetRegister` | `src/codegen/x64/register-x64.h:452` | 与 `kJSFunctionRegister` 同寄存器 |
-| 151 | `Interpreter::SetBytecodeHandler` | `src/interpreter/interpreter.cc:109` | 填 `dispatch_table_[index]` |
-| 152 | `Interpreter::Initialize` | `src/interpreter/interpreter.cc:334` | 把所有 handler 装进表 |
-| 153 | `IGNITION_HANDLER` | `src/interpreter/interpreter-generator.cc:46` | bytecode handler 的 CSA 宏 |
-| 154 | `GenerateBytecodeHandler` | `src/interpreter/interpreter-generator.cc:3674` | handler 的生成函数 |
-| 155 | `DECLARE_ASM` | `src/builtins/builtins.h:680` | 清单 → `Generate_*` 声明的宏 |
-| 156 | `IF_TSA` | `src/common/globals.h:459` | TSA/CSA 二选一的宏（实验开关） |
-| 157 | `print_builtin_code` | `src/flags/flag-definitions.h:4171` | 观察 builtin 机器码的调试 flag |
-| 158 | `v8_enable_torque_dwarf` | `BUILD.gn:82` | `is_debug && is_linux`，给 Torque 生成 DWARF |
-| 159 | `BUILTIN` | `src/builtins/builtins-utils.h:176` | C++ builtin 的宏（RCS / 非 RCS 二选一） |
-| 160 | `BUILTIN_NO_RCS` | `src/builtins/builtins-utils.h:160` | 生成 `Builtin_<Name>` 与 `Builtin_Impl_<Name>` |
-| 161 | `ObjectDefineProperty` | `src/builtins/builtins-object.cc:50` | C++ builtin 的函数体 |
-| 162 | `ObjectDefineProperty` | `src/builtins/builtins-definitions.h:1129` | 清单里声明为 `CPP(..., JSParameterCount(3))` |
-| 163 | `ArrayShift` | `src/builtins/builtins-definitions.h:643` | 另一个 `CPP` 例子 |
-| 164 | `V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA` | `BUILD.gn:1755` | Torque→TSA 的实验总开关（默认 false） |
-| 165 | `CreateFunctionForBuiltinWithoutPrototype` | `src/init/bootstrapper.cc:498` | 内建方法的 JSFunction 由 SFI + map 直接造出，无字节码 |
-| 166 | `CreateSharedFunctionInfoForBuiltin` | `src/init/bootstrapper.cc:416` | SFI 的 builtin id 在这里绑定；DEBUG 下校验参数个数 |
-| 167 | `Factory::NewSharedFunctionInfoForBuiltin` | `src/heap/factory.cc:4437` | SFI 落到堆上的位置 |
-| 168 | `BuiltinEntrySlotOffset` | `src/execution/isolate-data.h:165` | tier0 与非 tier0 用不同 offset，证明两张入口表并列 |
-| 169 | `BUILD_TFH_WITH_JOB` | `src/builtins/setup-builtins-internal.cc:548` | IC handler 与 TFC 共用一个 job 工厂 |
-| 170 | `BUILD_TFC_TSA_WITHOUT_JOB` | `src/builtins/setup-builtins-internal.cc:525` | TSA 变体属于「主线程同步」那批，不是后台 job |
+| 133 | `BranchIfFastJSArray` | [`src/builtins/builtins-array-gen.cc:294`](../../../v8/src/builtins/builtins-array-gen.cc#L294) | 手写 CSA 调 Torque 生成宏的实证 |
+| 134 | `torque-generated/exported-macros-assembler.h` | [`src/codegen/code-stub-assembler.h:49`](../../../v8/src/codegen/code-stub-assembler.h#L49) | CSA 头直接 include Torque 产物 |
+| 135 | `TorqueGeneratedExportedMacrosAssembler` | [`src/codegen/code-stub-assembler.h:73`](../../../v8/src/codegen/code-stub-assembler.h#L73) | `CodeStubAssembler` 的第二个基类 |
+| 136 | `SharedFunctionInfo::GetInlineability` | [`src/objects/shared-function-info-inl.h:440`](../../../v8/src/objects/shared-function-info-inl.h#L440) | 通用内联器判定入口 |
+| 137 | `kIsBuiltin` | [`src/objects/shared-function-info-inl.h:451`](../../../v8/src/objects/shared-function-info-inl.h#L451) | builtin 被通用内联器拒绝的分支 |
+| 138 | `kIsInlineable` | [`src/objects/shared-function-info.h:875`](../../../v8/src/objects/shared-function-info.h#L875) | 内联判定的最终档位 |
+| 139 | `Builtin::kDateNow` | [`src/compiler/js-call-reducer.cc:5833`](../../../v8/src/compiler/js-call-reducer.cc#L5833) | C++ builtin 也能被 reducer 特化 |
+| 140 | `Builtin::kArrayShift` | [`src/compiler/js-call-reducer.cc:6985`](../../../v8/src/compiler/js-call-reducer.cc#L6985) | `CPP(ArrayShift)` 在 reducer 里的引用点 |
+| 141 | `Builtins::Generate_InterpreterEntryTrampoline (x64)` | [`src/builtins/x64/builtins-x64.cc:1208`](../../../v8/src/builtins/x64/builtins-x64.cc#L1208) | 样板三：手写汇编建解释器帧 |
+| 142 | `InterpreterEntryTrampoline` | [`src/builtins/builtins-definitions.h:384`](../../../v8/src/builtins/builtins-definitions.h#L384) | 清单里声明为 `ASM(..., JSTrampoline)` |
+| 143 | `JSEntry` | [`src/builtins/builtins-definitions.h:356`](../../../v8/src/builtins/builtins-definitions.h#L356) | 同类 ASM 入口（C++ → JS） |
+| 144 | `Builtins::Generate_Adaptor (x64)` | [`src/builtins/x64/builtins-x64.cc:44`](../../../v8/src/builtins/x64/builtins-x64.cc#L44) | C++ builtin 跳板的 x64 实现 |
+| 145 | `Generate_InterpreterEnterBytecode` | [`src/builtins/x64/builtins-x64.cc:1886`](../../../v8/src/builtins/x64/builtins-x64.cc#L1886) | deopt/OSR 回流时重新入表 |
+| 146 | `Builtins::Generate_InterpreterEnterAtBytecode (x64)` | [`src/builtins/x64/builtins-x64.cc:2028`](../../../v8/src/builtins/x64/builtins-x64.cc#L2028) | 对外暴露的 ASM builtin |
+| 147 | `kInterpreterDispatchTableRegister` | [`src/builtins/x64/builtins-x64.cc:1368`](../../../v8/src/builtins/x64/builtins-x64.cc#L1368) | trampoline 查 dispatch table 的位置 |
+| 148 | `kJSFunctionRegister` | [`src/codegen/x64/register-x64.h:442`](../../../v8/src/codegen/x64/register-x64.h#L442) | `rdi` = JSFunction |
+| 149 | `kContextRegister` | [`src/codegen/x64/register-x64.h:443`](../../../v8/src/codegen/x64/register-x64.h#L443) | `rsi` = context |
+| 150 | `kJavaScriptCallTargetRegister` | [`src/codegen/x64/register-x64.h:452`](../../../v8/src/codegen/x64/register-x64.h#L452) | 与 `kJSFunctionRegister` 同寄存器 |
+| 151 | `Interpreter::SetBytecodeHandler` | [`src/interpreter/interpreter.cc:109`](../../../v8/src/interpreter/interpreter.cc#L109) | 填 `dispatch_table_[index]` |
+| 152 | `Interpreter::Initialize` | [`src/interpreter/interpreter.cc:334`](../../../v8/src/interpreter/interpreter.cc#L334) | 把所有 handler 装进表 |
+| 153 | `IGNITION_HANDLER` | [`src/interpreter/interpreter-generator.cc:46`](../../../v8/src/interpreter/interpreter-generator.cc#L46) | bytecode handler 的 CSA 宏 |
+| 154 | `GenerateBytecodeHandler` | [`src/interpreter/interpreter-generator.cc:3674`](../../../v8/src/interpreter/interpreter-generator.cc#L3674) | handler 的生成函数 |
+| 155 | `DECLARE_ASM` | [`src/builtins/builtins.h:680`](../../../v8/src/builtins/builtins.h#L680) | 清单 → `Generate_*` 声明的宏 |
+| 156 | `IF_TSA` | [`src/common/globals.h:459`](../../../v8/src/common/globals.h#L459) | TSA/CSA 二选一的宏（实验开关） |
+| 157 | `print_builtin_code` | [`src/flags/flag-definitions.h:4171`](../../../v8/src/flags/flag-definitions.h#L4171) | 观察 builtin 机器码的调试 flag |
+| 158 | `v8_enable_torque_dwarf` | [`BUILD.gn:82`](../../../v8/BUILD.gn#L82) | `is_debug && is_linux`，给 Torque 生成 DWARF |
+| 159 | `BUILTIN` | [`src/builtins/builtins-utils.h:176`](../../../v8/src/builtins/builtins-utils.h#L176) | C++ builtin 的宏（RCS / 非 RCS 二选一） |
+| 160 | `BUILTIN_NO_RCS` | [`src/builtins/builtins-utils.h:160`](../../../v8/src/builtins/builtins-utils.h#L160) | 生成 `Builtin_<Name>` 与 `Builtin_Impl_<Name>` |
+| 161 | `ObjectDefineProperty` | [`src/builtins/builtins-object.cc:50`](../../../v8/src/builtins/builtins-object.cc#L50) | C++ builtin 的函数体 |
+| 162 | `ObjectDefineProperty` | [`src/builtins/builtins-definitions.h:1129`](../../../v8/src/builtins/builtins-definitions.h#L1129) | 清单里声明为 `CPP(..., JSParameterCount(3))` |
+| 163 | `ArrayShift` | [`src/builtins/builtins-definitions.h:643`](../../../v8/src/builtins/builtins-definitions.h#L643) | 另一个 `CPP` 例子 |
+| 164 | `V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA` | [`BUILD.gn:1755`](../../../v8/BUILD.gn#L1755) | Torque→TSA 的实验总开关（默认 false） |
+| 165 | `CreateFunctionForBuiltinWithoutPrototype` | [`src/init/bootstrapper.cc:498`](../../../v8/src/init/bootstrapper.cc#L498) | 内建方法的 JSFunction 由 SFI + map 直接造出，无字节码 |
+| 166 | `CreateSharedFunctionInfoForBuiltin` | [`src/init/bootstrapper.cc:416`](../../../v8/src/init/bootstrapper.cc#L416) | SFI 的 builtin id 在这里绑定；DEBUG 下校验参数个数 |
+| 167 | `Factory::NewSharedFunctionInfoForBuiltin` | [`src/heap/factory.cc:4437`](../../../v8/src/heap/factory.cc#L4437) | SFI 落到堆上的位置 |
+| 168 | `BuiltinEntrySlotOffset` | [`src/execution/isolate-data.h:165`](../../../v8/src/execution/isolate-data.h#L165) | tier0 与非 tier0 用不同 offset，证明两张入口表并列 |
+| 169 | `BUILD_TFH_WITH_JOB` | [`src/builtins/setup-builtins-internal.cc:548`](../../../v8/src/builtins/setup-builtins-internal.cc#L548) | IC handler 与 TFC 共用一个 job 工厂 |
+| 170 | `BUILD_TFC_TSA_WITHOUT_JOB` | [`src/builtins/setup-builtins-internal.cc:525`](../../../v8/src/builtins/setup-builtins-internal.cc#L525) | TSA 变体属于「主线程同步」那批，不是后台 job |
 
 
 ## 5. 多实现说明
@@ -718,7 +718,7 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 - **覆盖（含代码级细节）**：Torque 全链路（`.tq` → `-tq-csa.cc` → `TF_BUILTIN` → `CodeAssemblerTurboshaftCompilationJob`）、`TF_BUILTIN` 的宏机制与一个完整样板、`CPP` builtin 的跳板机制（`BuildAdaptor` → `Generate_Adaptor` → `AdaptorWithBuiltinExitFrame`）、`ASM` builtin 的一个完整样板（x64 trampoline）。
 - **覆盖但只到「路由」层**：`TFJ_TSA` / `TFC_TSA` / `BCH_TSA`（TSA 变体）。理由：本树 `V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS` 与 `V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA` 默认都是 false，`IF_TSA(...)` 在两处开关下的分支（`globals.h` 的 459 / 462 行）只能读代码判断，无法确认实际采用哪支；且 checked-in 的 `builtin-definitions.h` 是在这两个开关**关闭**时生成的，里面 `TFJ_TSA` / `TFC_TSA` 出现 0 次。
-- **覆盖但只到「清单层」**：`TFH`（IC handler）。`BUILD_TFH_WITH_JOB` @ src/builtins/setup-builtins-internal.cc:548 与 `TFC` 的 `BUILD_TFC_WITH_JOB` 走同一个 `CompileCSLinkageCodeStubBuiltin`，差异只在描述符与 `CodeKind`；handler 的**语义**属于 FLOW-07。
+- **覆盖但只到「清单层」**：`TFH`（IC handler）。`BUILD_TFH_WITH_JOB` @ [src/builtins/setup-builtins-internal.cc:548](../../../v8/src/builtins/setup-builtins-internal.cc#L548) 与 `TFC` 的 `BUILD_TFC_WITH_JOB` 走同一个 `CompileCSLinkageCodeStubBuiltin`，差异只在描述符与 `CodeKind`；handler 的**语义**属于 FLOW-07。
 - **不覆盖**：`BCH` 的**指令语义**（属于 FLOW-04）。本文只说明它走 `CompileBytecodeHandler` / `Pipeline::NewBytecodeHandlerCompilationJob`（`CodeKind::BYTECODE_HANDLER`）以及 handler 表由 `Interpreter::Initialize` 填。
 - **不覆盖**：Gearbox 双版本（`V8_ENABLE_GEARBOX`）。理由：本树无法确认该宏是否开启；代码层面只到「`InitializeIsolateDataTables` 里若开启则从 `code(i)->builtin_id()` 重取 id」这一句，`_Generic` / `_ISX` 变体的实际选择需要运行期 CPU 能力查询。
 - **不覆盖**：`src/builtins/*.tq` 中 84 个 `src/objects/*.tq` 的对象布局生成部分（属于 FLOW-07）。本文只提它们与 builtins 共享同一次 `torque` 调用、同一份 `torque_files` 列表。
@@ -729,8 +729,8 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 
 - **E7：`TFH_TSA` 不存在。** `docs/builtins/architecture.md` 与 `docs/codegen/code-stub-assembler.md` 都把 `TFH_TSA` 列为一种 kind，但 `src/` 全树 grep `TFH_TSA` **0 命中**，命中的只有 `docs/` 自己。`Builtins::Kind` 枚举里也没有这一档。真实存在的是 `TFC_TSA`。
 - **E8：生成文件清单不一致。** `docs/torque/architecture.md` 第 5 节列了 `field-offsets.h`、`class-verifiers.{h,cc}`、`objects-printer.cc`、`objects-body-descriptors-inl.inc`、`bit-fields.h`、`*-tq-inl.inc` / `*-tq.inc`。实测：`BUILD.gn` 的 `run_torque` `outputs` 只有 15 个顶层文件 + 每 `.tq` 三件套（`-tq-csa.cc`、`-tq-csa.h`、`-tq.cc`）；`src/torque/` 里所有 `WriteFile` 的文件名常量只拼出 `-tq-csa.cc`、`-tq-csa.h`、`-tq.cc`、`-tq-tsa.cc`、`-tq-tsa.h`、`debug-macros.{h,cc}` 以及那 15 个顶层名。`field-offsets.h` / `class-verifiers` / `objects-printer` 在 `BUILD.gn` 里 grep 均为 0 命中。
-- **E9：`*FromDSLAssembler` 名字不存在。** `docs/torque/architecture.md:4` 与本文件引用的 `docs/codegen/code-stub-assembler.md:14` 都用 `*FromDSLAssembler` 指代 Torque 生成的 CSA 基类。`src/torque/` 全树 grep `FromDSLAssembler` **0 命中**。实际生成的是 `TorqueGeneratedExportedMacrosAssembler`（`src/torque/implementation-visitor.cc:4391` 里逐字写出的类名），以及每 `.tq` 文件独立的一对 `-tq-csa.h` / `-tq-csa.cc`（里面没有「类」，只有自由函数 `TF_BUILTIN` 与宏定义）。
-- **E10：`predeclaration-visitor.{h,cc}` 不存在。** `docs/torque/architecture.md` 的源文件表列出该文件，实际类是 `PredeclarationVisitor`，声明在 `src/torque/declaration-visitor.h:22`，实现在 `src/torque/declaration-visitor.cc`。`src/torque/` 目录下没有 `predeclaration-visitor*`。
+- **E9：`*FromDSLAssembler` 名字不存在。** `docs/torque/architecture.md:4` 与本文件引用的 `docs/codegen/code-stub-assembler.md:14` 都用 `*FromDSLAssembler` 指代 Torque 生成的 CSA 基类。`src/torque/` 全树 grep `FromDSLAssembler` **0 命中**。实际生成的是 `TorqueGeneratedExportedMacrosAssembler`（[`src/torque/implementation-visitor.cc:4391`](../../../v8/src/torque/implementation-visitor.cc#L4391) 里逐字写出的类名），以及每 `.tq` 文件独立的一对 `-tq-csa.h` / `-tq-csa.cc`（里面没有「类」，只有自由函数 `TF_BUILTIN` 与宏定义）。
+- **E10：`predeclaration-visitor.{h,cc}` 不存在。** `docs/torque/architecture.md` 的源文件表列出该文件，实际类是 `PredeclarationVisitor`，声明在 [`src/torque/declaration-visitor.h:22`](../../../v8/src/torque/declaration-visitor.h#L22)，实现在 `src/torque/declaration-visitor.cc`。`src/torque/` 目录下没有 `predeclaration-visitor*`。
 - **E11：Torque 不产出 `TFS`。** `docs/builtins/architecture.md` 的 kind 表写 `TFS` 可由「CSA 或 Torque（`builtin` / `macro`）」产生。实测：Torque 侧 `Builtin::Kind` 只有 `{kStub, kFixedArgsJavaScript, kVarArgsJavaScript}`，`GenerateBuiltinDefinitionsAndInterfaceDescriptors` 只发射 `TFC_TSA` / `TFC`（`kStub`）与 `TFJ_TSA` / `TFJ`（两种 javascript），没有 `TFS` 分支；checked-in 的 `src/gen/intl-wasm/builtin-definitions.h` 里 `^TFS(` 出现 **0 次**（`^TFJ(` 361 次、`^TFC(` 397 次）。
 - **E12：`docs/builtins/architecture.md` 的 Phase 2 描述有遗漏。** 它写「ASM 和 CPP adaptor builtins 同步汇编；BCH/BCH_TSA、TFJ/TFJ_TSA、TFC/TFC_TSA、TFS、TFH/TFH_TSA 提交给 scheduler」。实测 `SetupBuiltinsInternal` 的两次 `BUILTIN_LIST` 展开里，**第一批**还包括 `BUILD_TFJ_TSA_WITHOUT_JOB` 与 `BUILD_TFC_TSA_WITHOUT_JOB`（即 TSA 变体也是在主线程同步完成的），第二批才是 `BUILD_TFJ_WITH_JOB` / `BUILD_TFC_WITH_JOB` / `BUILD_TFS_WITH_JOB` / `BUILD_TFH_WITH_JOB` / `BUILD_BCH_WITH_JOB` / `BUILD_BCH_TSA_WITH_JOB`。文档把 TSA 的同步/异步归属弄反了。
 - **E13：`docs/builtins/architecture.md` 说 `TFJ` 走 `CodeAssemblerTurboshaftCompilationJob`（正确），但同时把它描述成「`TurboshaftPipelineKind::kCSA`」。** 实测 `EmplacePipeline` 里确实是 `kCSA`，但 `ExecuteJobImpl` 走的是 `turboshaft::BuiltinPipeline::CreateGraphFromTurbofan` + `OptimizeBuiltin`，**不是** `kTSABuiltin`。这条只是提醒：不要把 `kCSA` 误读成「CSA 图不经 Turboshaft」。
@@ -743,17 +743,17 @@ Phase 3 的存在说明「占位符」不是零成本的：它让每个 builtin 
 2. 因此 `.tq` 的任何改动**只有**通过重新生成 `-tq-csa.cc` / `builtin-definitions.h` 才能进入编译。如果跳过 torque，`.tq` 就是个死文件。
 3. 清单也是产物：`ArrayMap` 这个名字之所以能被 `Builtin::kArrayMap` 引用，是因为 `builtin-definitions.h` 里有 `TFJ(ArrayMap, ...)`；而引用它的三个地方（`bootstrapper.cc` 的安装、`js-call-reducer.cc` 的分派、`builtins-definitions.h` 的枚举）都靠这份产物。所以「改 `.tq`」经常同时意味着「改 `Builtins` 枚举」——枚举一变，`kBuiltinCount` 变，`IsolateData` 布局变，**整个快照都失效**。
 4. 走 checked-in 配置时更严格：`src/gen/intl-wasm/builtin-definitions.h` 是**提交进仓库的副本**，改了 `.tq` 而不重生成副本，`checked_in_generated_headers_action` 会用 `tools/compare-checked-in-headers.py` 比对生成物与副本，不一致直接 `sys.exit(1)` 让构建失败。所以在这套机制下「忘记跑 torque」不是静默 bug，而是**构建期硬失败**。
-5. 新增文件还有额外一步：`torque_files` 是手写列表（`BUILD.gn:2273`），新增 `.tq` 必须同步加进去，否则该文件既不被生成也不被检查。
+5. 新增文件还有额外一步：`torque_files` 是手写列表（[`BUILD.gn:2273`](../../../v8/BUILD.gn#L2273)），新增 `.tq` 必须同步加进去，否则该文件既不被生成也不被检查。
 
-torque 编译器在 `BUILD.gn` 里的位置：`v8_executable("torque")`（`BUILD.gn:8699`，源码仅 `src/torque/torque.cc`，依赖 `:torque_base`）+ `v8_source_set("torque_base")`（`BUILD.gn:7600`，`src/torque/` 除 `torque.cc` 外的 .cc/.h 与 `src/numbers/` 的两个头）+ `template("run_torque")`（`BUILD.gn:2826`，`action("run_torque")`，`deps = [ ":torque($toolchain)" ]`，`destination_folder = "$target_gen_dir/torque-generated$suffix"`）。另外有一个 `run_torque_to_tsa` 模板（仅在 `v8_enable_experimental_tq_to_tsa` 时启用）与一个 `compare_torque_runs` action（仅在 `v8_verify_torque_generation_invariance` 时启用，用来验证 32 位与 64 位生成的产物一致）。
+torque 编译器在 `BUILD.gn` 里的位置：`v8_executable("torque")`（[`BUILD.gn:8699`](../../../v8/BUILD.gn#L8699)，源码仅 `src/torque/torque.cc`，依赖 `:torque_base`）+ `v8_source_set("torque_base")`（[`BUILD.gn:7600`](../../../v8/BUILD.gn#L7600)，`src/torque/` 除 `torque.cc` 外的 .cc/.h 与 `src/numbers/` 的两个头）+ `template("run_torque")`（[`BUILD.gn:2826`](../../../v8/BUILD.gn#L2826)，`action("run_torque")`，`deps = [ ":torque($toolchain)" ]`，`destination_folder = "$target_gen_dir/torque-generated$suffix"`）。另外有一个 `run_torque_to_tsa` 模板（仅在 `v8_enable_experimental_tq_to_tsa` 时启用）与一个 `compare_torque_runs` action（仅在 `v8_verify_torque_generation_invariance` 时启用，用来验证 32 位与 64 位生成的产物一致）。
 
 ## 6. 与其他流程的衔接
 
 | anchor_id | 方向 | to（实测） | from（本文视角） |
 |---|---|---|---|
-| `H-BOOT-TO-BUILTINS` | 入 ← FLOW-02 | `SetupIsolateDelegate::SetupBuiltins @ src/init/setup-isolate-full.cc:23` | Isolate::Init 在 create_heap_objects 为 true 的分支里要求现场编译全部 builtin，此时 builtin 表还是空的 |
-| `H-PARSE-TO-BUILTIN` | 入 ← FLOW-01 | `Compiler::GetSharedFunctionInfoForScript @ src/codegen/compiler.cc:4439` | FLOW-01 的出口是「脚本被当脚本编译」；本文的边界是「**builtins 不走这条路**」——builtin 没有源码文本、不经 Parser，带 builtin id 的 SFI 直接指向指令入口 |
-| `H-BUILTINS-TO-BACKEND` | 出 → FLOW-06 | `CodeStubAssembler @ src/codegen/code-stub-assembler.h:71` | Torque 与手写 CSA 最终都变成 Turboshaft 图（kind 为 kCSA），和 JS 优化走**同一条**指令选择 / 寄存器分配 / 发射链路；差别只在 linkage（GetJSCallDescriptor vs GetStubCallDescriptor）与 CodeKind |
+| `H-BOOT-TO-BUILTINS` | 入 ← FLOW-02 | [`SetupIsolateDelegate::SetupBuiltins @ src/init/setup-isolate-full.cc:23`](../../../v8/src/init/setup-isolate-full.cc#L23) | Isolate::Init 在 create_heap_objects 为 true 的分支里要求现场编译全部 builtin，此时 builtin 表还是空的 |
+| `H-PARSE-TO-BUILTIN` | 入 ← FLOW-01 | [`Compiler::GetSharedFunctionInfoForScript @ src/codegen/compiler.cc:4439`](../../../v8/src/codegen/compiler.cc#L4439) | FLOW-01 的出口是「脚本被当脚本编译」；本文的边界是「**builtins 不走这条路**」——builtin 没有源码文本、不经 Parser，带 builtin id 的 SFI 直接指向指令入口 |
+| `H-BUILTINS-TO-BACKEND` | 出 → FLOW-06 | [`CodeStubAssembler @ src/codegen/code-stub-assembler.h:71`](../../../v8/src/codegen/code-stub-assembler.h#L71) | Torque 与手写 CSA 最终都变成 Turboshaft 图（kind 为 kCSA），和 JS 优化走**同一条**指令选择 / 寄存器分配 / 发射链路；差别只在 linkage（GetJSCallDescriptor vs GetStubCallDescriptor）与 CodeKind |
 
 补充交界（不进冻结表，只说明关系）：
 
@@ -770,5 +770,5 @@ torque 编译器在 `BUILD.gn` 里的位置：`v8_executable("torque")`（`BUILD
 4. **Torque 的 `transitioning` 到 deopt frame state 的完整映射**：本文只给到 `.tq` 侧（`ArrayMap` 的 4 个 Continuation builtin）与 gen 侧产物名，没有追到 Turboshaft 里 `MapLoopLazyFrameState` / `MapPreLoopLazyFrameState` 的构造点与 `FrameState` 的对应关系。这需要读 `cfg.cc` + `instructions.cc` + Turboshaft 的 frame state 构造，工作量独立。
 5. **Gearbox 的实际启用状态**：`V8_ENABLE_GEARBOX` 决定 `Builtins::Kind` 之外的一整套 `_Generic` / `_ISX` 双版本机制（`Constants::Name` 上的 `_Generic` / `_ISX` 后缀、`kGearboxISXBuiltinIdOffset = -1`、`kGearboxGenericBuiltinIdOffset = -2`）。本树无法确认该宏状态，也无法确认哪些 builtin 用了 `WITH_GEARBOX`。
 6. **`V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS` / `V8_ENABLE_EXPERIMENTAL_TQ_TO_TSA` 的采用率**：两者默认 false，但代码里 `IF_TSA(...)` 有 4 处、`run_torque_to_tsa` 模板与 `-output-tsa` 分支都在。本篇不能断言「TSA 变体在生产构建里不被使用」，只能说「默认关闭，且 checked-in 的清单里 TSA 变体为 0 条」。
-7. **`TF_BUILTIN` 生成的 `Code` 的 `instruction_start` 与 `Code` 头的相对关系**：`InitializeIsolateDataTables` 里 `DCHECK(!code->has_instruction_stream())` 说明表项指向 blob，但 `builtin_entry_table_` 里存的到底是 `InstructionStartOf(builtin)` 还是带 tag 的地址、以及 `kCodeObjectsAreInROSpace` 与 `V8_SHORT_BUILTIN_CALLS` 的交互，需要读 `EmbeddedData::InstructionStartOf` 的 `-inl` 实现与 `IsolateData::builtin_entry_table_offset`（`isolate-data.h:167` 附近）。本文未展开。
-8. **`docs/builtins/architecture.md` 的 Builtin PGO 描述未能全部验证**：文档称 `ProfileDataFromFile::TryRead(name)` 会校验 `profile->hash() == ComputeInitialGraphHash(graph)`，并称 `--turbo-profiling` 收集、`BlockPositioningPhase` 应用。实测 `TryRead` 与 `ComputeInitialGraphHash` 都存在，但 `BlockPositioningPhase` 与 `ProfileApplicationPhase` 的落点未逐条核对；`--dump-builtins-hashes-to-file` 在 flag 定义里存在（`flag-definitions.h:1626` 附近），但它的输出格式与消费方未追。
+7. **`TF_BUILTIN` 生成的 `Code` 的 `instruction_start` 与 `Code` 头的相对关系**：`InitializeIsolateDataTables` 里 `DCHECK(!code->has_instruction_stream())` 说明表项指向 blob，但 `builtin_entry_table_` 里存的到底是 `InstructionStartOf(builtin)` 还是带 tag 的地址、以及 `kCodeObjectsAreInROSpace` 与 `V8_SHORT_BUILTIN_CALLS` 的交互，需要读 `EmbeddedData::InstructionStartOf` 的 `-inl` 实现与 `IsolateData::builtin_entry_table_offset`（[`isolate-data.h:167`](../../../v8/src/execution/isolate-data.h#L167) 附近）。本文未展开。
+8. **`docs/builtins/architecture.md` 的 Builtin PGO 描述未能全部验证**：文档称 `ProfileDataFromFile::TryRead(name)` 会校验 `profile->hash() == ComputeInitialGraphHash(graph)`，并称 `--turbo-profiling` 收集、`BlockPositioningPhase` 应用。实测 `TryRead` 与 `ComputeInitialGraphHash` 都存在，但 `BlockPositioningPhase` 与 `ProfileApplicationPhase` 的落点未逐条核对；`--dump-builtins-hashes-to-file` 在 flag 定义里存在（[`flag-definitions.h:1626`](../../../v8/src/flags/flag-definitions.h#L1626) 附近），但它的输出格式与消费方未追。

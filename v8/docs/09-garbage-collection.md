@@ -64,7 +64,7 @@ open_questions:
 
 ## 1. 一句话总览
 
-一次 GC 从 `Heap::CollectGarbage` 进（`Heap::CollectGarbage @ src/heap/heap.cc:1339`），它先 `SealHandleScope`、禁 JS 执行、跑 prologue 回调，然后 `Heap::SelectGarbageCollector` 按 **space + 原因 + 增量标记是否在跑** 决定走年轻代还是老生代，再在 `IsolateSafepointScope` 里经 `Heap::PerformGarbageCollection` 分流：年轻代走 `Heap::Scavenge` → `ScavengerCollector::CollectGarbage`（复制式 semi-space + 并行），老生代走 `Heap::MarkCompact` → `MarkCompactCollector::Prepare` → `MarkCompactCollector::CollectGarbage`（标记 → 弱引用清理 → 清扫入队 → 疏散 → 起并发清扫），出口是 `MarkCompactCollector::CollectGarbage @ src/heap/mark-compact.cc:525`。
+一次 GC 从 `Heap::CollectGarbage` 进（[`Heap::CollectGarbage @ src/heap/heap.cc:1339`](../../../v8/src/heap/heap.cc#L1339)），它先 `SealHandleScope`、禁 JS 执行、跑 prologue 回调，然后 `Heap::SelectGarbageCollector` 按 **space + 原因 + 增量标记是否在跑** 决定走年轻代还是老生代，再在 `IsolateSafepointScope` 里经 `Heap::PerformGarbageCollection` 分流：年轻代走 `Heap::Scavenge` → `ScavengerCollector::CollectGarbage`（复制式 semi-space + 并行），老生代走 `Heap::MarkCompact` → `MarkCompactCollector::Prepare` → `MarkCompactCollector::CollectGarbage`（标记 → 弱引用清理 → 清扫入队 → 疏散 → 起并发清扫），出口是 [`MarkCompactCollector::CollectGarbage @ src/heap/mark-compact.cc:525`](../../../v8/src/heap/mark-compact.cc#L525)。
 
 中间跨 3 层：
 
@@ -165,22 +165,22 @@ sequenceDiagram
 
 **关键锚点**：
 
-- `Heap::AllocateRaw @ src/heap/heap-inl.h:215`
-- `MainAllocator::AllocateRaw @ src/heap/main-allocator-inl.h:18`
-- `MainAllocator::AllocateRawSlow @ src/heap/main-allocator.cc:190`
-- `NewSpaceAllocatorPolicy::EnsureAllocation @ src/heap/main-allocator.cc:441`
-- `PagedSpaceAllocatorPolicy::RefillLab @ src/heap/main-allocator.cc:546`
-- `PagedSpaceAllocatorPolicy::TryAllocationFromFreeList @ src/heap/main-allocator.cc:706`
-- `HeapAllocator::AllocateRawSlowPath @ src/heap/heap-allocator.cc:212`
-- `Factory::AllocateRaw @ src/heap/factory.cc:304`、`FactoryBase<Impl>::AllocateRaw @ src/heap/factory-base.cc:1333`、`Factory::New @ src/heap/factory.cc:311`
+- [`Heap::AllocateRaw @ src/heap/heap-inl.h:215`](../../../v8/src/heap/heap-inl.h#L215)
+- [`MainAllocator::AllocateRaw @ src/heap/main-allocator-inl.h:18`](../../../v8/src/heap/main-allocator-inl.h#L18)
+- [`MainAllocator::AllocateRawSlow @ src/heap/main-allocator.cc:190`](../../../v8/src/heap/main-allocator.cc#L190)
+- [`NewSpaceAllocatorPolicy::EnsureAllocation @ src/heap/main-allocator.cc:441`](../../../v8/src/heap/main-allocator.cc#L441)
+- [`PagedSpaceAllocatorPolicy::RefillLab @ src/heap/main-allocator.cc:546`](../../../v8/src/heap/main-allocator.cc#L546)
+- [`PagedSpaceAllocatorPolicy::TryAllocationFromFreeList @ src/heap/main-allocator.cc:706`](../../../v8/src/heap/main-allocator.cc#L706)
+- [`HeapAllocator::AllocateRawSlowPath @ src/heap/heap-allocator.cc:212`](../../../v8/src/heap/heap-allocator.cc#L212)
+- [`Factory::AllocateRaw @ src/heap/factory.cc:304`](../../../v8/src/heap/factory.cc#L304)、[`FactoryBase<Impl>::AllocateRaw @ src/heap/factory-base.cc:1333`](../../../v8/src/heap/factory-base.cc#L1333)、[`Factory::New @ src/heap/factory.cc:311`](../../../v8/src/heap/factory.cc#L311)
 
 **为什么这么设计**：`FactoryBase<Impl>::AllocateRaw` 只是一行转发 `impl()->AllocateRaw(...)`，`Factory` 再转发到 `allocator()->AllocateRawWith<HeapAllocator::kRetryOrFail>`。这三层转发不是抽象洁癖：`Factory` 是「带 handle 的分配接口」，`FactoryBase<Impl>` 让 main-thread 与 background-thread 两个 Factory 共享同一份模板代码，`HeapAllocator` 才持有 LocalHeap 与重试策略。把 GC 触发放在最底层的 `HeapAllocator` 而不是 Factory，才能让「重试一次分配」这个动作与「谁在分配」解耦 —— `HeapAllocator::RetryCustomAllocate` 先试年轻代 GC，再试一次老生代 GC，最后 `CollectAllAvailableGarbage` 兜底。
 
-**常见误解**：以为「分配失败 = 直接 full GC」。实际 `RetryCustomAllocate` 的第一次尝试是**按原 allocation type 收集**（年轻代请求就触发 minor GC），只有年轻代那次也失败、或者请求本来就是老生代，才会升级到 `AllocationType::kOld` 再收一次，`kLastResort` 是第三级。见 `HeapAllocator::RetryCustomAllocate @ src/heap/heap-allocator.cc:500`。
+**常见误解**：以为「分配失败 = 直接 full GC」。实际 `RetryCustomAllocate` 的第一次尝试是**按原 allocation type 收集**（年轻代请求就触发 minor GC），只有年轻代那次也失败、或者请求本来就是老生代，才会升级到 `AllocationType::kOld` 再收一次，`kLastResort` 是第三级。见 [`HeapAllocator::RetryCustomAllocate @ src/heap/heap-allocator.cc:500`](../../../v8/src/heap/heap-allocator.cc#L500)。
 
 ### 3.2 触发：`GarbageCollectionReason` 的全部 29 个值，以及谁真的会发
 
-**做什么**：`GarbageCollectionReason` 是一个 `int` 枚举，定义在 `src/common/globals.h`，注释明确要求「值会写进日志，不得重编号、不得复用」。实测共 **29 个具名值 + `NUM_REASONS = 31`**，其中 26 与 30 已被删除并留了注释占位。上限常量在 `include/v8-internal.h:1577` 的 `kGarbageCollectionReasonMaxValue = 30`，由 `globals.h` 里的 `static_assert` 与 `NUM_REASONS - 1` 对齐。
+**做什么**：`GarbageCollectionReason` 是一个 `int` 枚举，定义在 `src/common/globals.h`，注释明确要求「值会写进日志，不得重编号、不得复用」。实测共 **29 个具名值 + `NUM_REASONS = 31`**，其中 26 与 30 已被删除并留了注释占位。上限常量在 [`include/v8-internal.h:1577`](../../../v8/include/v8-internal.h#L1577) 的 `kGarbageCollectionReasonMaxValue = 30`，由 `globals.h` 里的 `static_assert` 与 `NUM_REASONS - 1` 对齐。
 
 | 值 | 行 | 实测生产者（`src/` 内，除 globals.h） | 内部/外部 |
 | --- | --- | --- | --- |
@@ -189,20 +189,20 @@ sequenceDiagram
 | `kAllocationLimit` | :1700 | `Heap::StartIncrementalMarkingIfAllocationLimitIsReached` | 内部（老生代限额） |
 | `kContextDisposal` | :1701 | **0 命中** | 死值（见 open_questions） |
 | `kCountersExtension` | :1702 | `StatisticsExtension::GetCounters` | 外部（`%GetCounters(true)`） |
-| `kDebugger` | :1703 | `Debug::GetLoadedScripts`（debug.cc:2725） | 外部（调试器 API） |
+| `kDebugger` | :1703 | `Debug::GetLoadedScripts`（[debug.cc:2725](../../../v8/src/debug/debug.cc#L2725)） | 外部（调试器 API） |
 | `kDeserializer` | :1704 | **0 命中** | 死值 |
-| `kExternalMemoryPressure` | :1705 | `Heap::UpdateExternalMemory`（heap.cc:6544）、`AllocateExternalBackingStore` 路径 | 外部驱动（`AdjustAmountOfExternalAllocatedMemory`），原因内部生成 |
+| `kExternalMemoryPressure` | :1705 | `Heap::UpdateExternalMemory`（[heap.cc:6544](../../../v8/src/heap/heap.cc#L6544)）、`AllocateExternalBackingStore` 路径 | 外部驱动（`AdjustAmountOfExternalAllocatedMemory`），原因内部生成 |
 | `kFinalizeMarkingViaStackGuard` | :1706 | `IncrementalMarking::AdvanceAndFinalizeIfNecessary` | 内部（stack guard 中断） |
 | `kFinalizeMarkingViaTask` | :1707 | `IncrementalMarking::AdvanceAndFinalizeIfComplete` | 内部（增量标记任务） |
 | `kFullHashtable` | :1708 | `objects.cc` 里 hash table 扩容失败时连收两次 | 内部 |
 | `kHeapProfiler` | :1709 | `HeapProfiler` 多条路径、heap snapshot generator | 外部（profiler API） |
 | `kTask` | :1710 | `MinorGCJob::Task::RunInternal`、`IncrementalMarkingJob::Task` | 内部（后台任务） |
 | `kLastResort` | :1711 | `HeapAllocator::CollectAllAvailableGarbage`、`Heap::PerformRequestedGC` | 内部（兜底） |
-| `kLowMemoryNotification` | :1712 | `Isolate::LowMemoryNotification`（api.cc:10825） | 外部（embedder API） |
+| `kLowMemoryNotification` | :1712 | `Isolate::LowMemoryNotification`（[api.cc:10825](../../../v8/src/api/api.cc#L10825)） | 外部（embedder API） |
 | `kMakeHeapIterable` | :1713 | **0 命中** | 死值 |
 | `kMemoryPressure` | :1714 | `Heap::CheckMemoryPressure` / `CollectGarbageOnMemoryPressure` | 外部（`MemoryPressureNotification`） |
 | `kMemoryReducer` | :1715 | `MemoryReducer` 定时器 | 内部（空闲启发式） |
-| `kRuntime` | :1716 | `Runtime_CollectGarbage`（runtime-debug.cc:609） | 外部（`%CollectGarbage`） |
+| `kRuntime` | :1716 | `Runtime_CollectGarbage`（[runtime-debug.cc:609](../../../v8/src/runtime/runtime-debug.cc#L609)） | 外部（`%CollectGarbage`） |
 | `kSamplingProfiler` | :1717 | `SamplingHeapProfiler` | 外部（采样堆 profiler） |
 | `kSnapshotCreator` | :1718 | `src/snapshot/snapshot.cc` | 外部（快照构建） |
 | `kTesting` | :1719 | `GCExtension::InvokeGC`、`Isolate::RequestGarbageCollectionForTesting`、`Runtime_MajorGCForCompilerTesting`、`Runtime_SharedGC` | **最容易被外界驱动** |
@@ -211,40 +211,40 @@ sequenceDiagram
 | `kMeasureMemory` | :1722 | `memory-measurement.cc` | 外部（`MeasureMemory`） |
 | `kBackgroundAllocationFailure` | :1723 | `Heap::PerformRequestedGC`（后台线程请求 GC 后，主线程执行） | 内部 |
 | `kCppHeapAllocationFailure` | :1725 | `CppHeap` 分配失败 | 外部（Oilpan） |
-| `kFrozen` | :1726 | `Isolate::Freeze` → `Isolate::Freeze(bool)`（`src/execution/isolate.h:2528`），受 flag 门控 | 外部（但默认不可达） |
+| `kFrozen` | :1726 | `Isolate::Freeze` → `Isolate::Freeze(bool)`（[`src/execution/isolate.h:2528`](../../../v8/src/execution/isolate.h#L2528)），受 flag 门控 | 外部（但默认不可达） |
 | `kIdleContextDisposal` | :1727 | `Heap::NotifyContextDisposed` 派生的空闲任务 | 外部（`ContextDisposedNotification`） |
 | `NUM_REASONS` | :1730 | 哨兵值 31 | — |
 
 **关键锚点**：
 
-- `GarbageCollectionReason @ src/common/globals.h:1697`
-- `ToString @ src/common/globals.h:1737`（每个值到人可读字符串的映射；新增值必须同步这里，否则 `UNREACHABLE`）
-- `GarbageCollector @ src/common/globals.h:1863`（只有 `SCAVENGER` / `MARK_COMPACTOR` 两个收集器）
-- `kGarbageCollectionReasonMaxValue @ include/v8-internal.h:1577`
-- `Heap::SelectGarbageCollector @ src/heap/heap.cc:558`
-- `Heap::CollectGarbage @ src/heap/heap.cc:1339`
-- `Heap::CollectAllGarbage @ src/heap/heap.cc:1159`
-- `Heap::CollectAllAvailableGarbage @ src/heap/heap.cc:1203`
-- `Heap::PreciseCollectAllGarbage @ src/heap/heap.cc:1285`
-- `Heap::CollectGarbageWithRetry @ src/heap/heap.cc:1986`
-- `Heap::CollectGarbageShared @ src/heap/heap.cc:2268`
-- `Heap::TriggerAndWaitForGCFromBackgroundThread @ src/heap/heap.cc:2289`
-- `Heap::PerformRequestedGC @ src/heap/heap.cc:2013`
-- `Heap::StartIncrementalMarkingIfAllocationLimitIsReached @ src/heap/heap.cc:1816`
-- `Heap::IncrementalMarkingLimitReached @ src/heap/heap.cc:5147`
-- `Heap::CheckMemoryPressure @ src/heap/heap.cc:3588`
-- `Heap::CollectGarbageOnMemoryPressure @ src/heap/heap.cc:3610`
-- `Heap::MemoryPressureNotification @ src/heap/heap.cc:3645`
-- `Heap::NotifyContextDisposed @ src/heap/heap.cc:1674`
-- `Heap::UpdateExternalMemory @ src/heap/heap.cc:6544`
-- `Isolate::LowMemoryNotification @ src/api/api.cc:10825`
-- `Isolate::MemoryPressureNotification @ src/api/api.cc:10881`
-- `Isolate::RequestGarbageCollectionForTesting @ src/api/api.cc:10145`
-- `Isolate::Freeze @ src/api/api.cc:10917`
-- `Runtime_CollectGarbage @ src/runtime/runtime-debug.cc:609`
-- `InvokeGC @ src/extensions/gc-extension.cc:191`
-- `MemoryReducerBase::Create @ src/heap/memory-reducer.cc:33`
-- `MemoryReducer::NotifyPossibleGarbage @ src/heap/memory-reducer.cc:145`
+- [`GarbageCollectionReason @ src/common/globals.h:1697`](../../../v8/src/common/globals.h#L1697)
+- [`ToString @ src/common/globals.h:1737`](../../../v8/src/common/globals.h#L1737)（每个值到人可读字符串的映射；新增值必须同步这里，否则 `UNREACHABLE`）
+- [`GarbageCollector @ src/common/globals.h:1863`](../../../v8/src/common/globals.h#L1863)（只有 `SCAVENGER` / `MARK_COMPACTOR` 两个收集器）
+- [`kGarbageCollectionReasonMaxValue @ include/v8-internal.h:1577`](../../../v8/include/v8-internal.h#L1577)
+- [`Heap::SelectGarbageCollector @ src/heap/heap.cc:558`](../../../v8/src/heap/heap.cc#L558)
+- [`Heap::CollectGarbage @ src/heap/heap.cc:1339`](../../../v8/src/heap/heap.cc#L1339)
+- [`Heap::CollectAllGarbage @ src/heap/heap.cc:1159`](../../../v8/src/heap/heap.cc#L1159)
+- [`Heap::CollectAllAvailableGarbage @ src/heap/heap.cc:1203`](../../../v8/src/heap/heap.cc#L1203)
+- [`Heap::PreciseCollectAllGarbage @ src/heap/heap.cc:1285`](../../../v8/src/heap/heap.cc#L1285)
+- [`Heap::CollectGarbageWithRetry @ src/heap/heap.cc:1986`](../../../v8/src/heap/heap.cc#L1986)
+- [`Heap::CollectGarbageShared @ src/heap/heap.cc:2268`](../../../v8/src/heap/heap.cc#L2268)
+- [`Heap::TriggerAndWaitForGCFromBackgroundThread @ src/heap/heap.cc:2289`](../../../v8/src/heap/heap.cc#L2289)
+- [`Heap::PerformRequestedGC @ src/heap/heap.cc:2013`](../../../v8/src/heap/heap.cc#L2013)
+- [`Heap::StartIncrementalMarkingIfAllocationLimitIsReached @ src/heap/heap.cc:1816`](../../../v8/src/heap/heap.cc#L1816)
+- [`Heap::IncrementalMarkingLimitReached @ src/heap/heap.cc:5147`](../../../v8/src/heap/heap.cc#L5147)
+- [`Heap::CheckMemoryPressure @ src/heap/heap.cc:3588`](../../../v8/src/heap/heap.cc#L3588)
+- [`Heap::CollectGarbageOnMemoryPressure @ src/heap/heap.cc:3610`](../../../v8/src/heap/heap.cc#L3610)
+- [`Heap::MemoryPressureNotification @ src/heap/heap.cc:3645`](../../../v8/src/heap/heap.cc#L3645)
+- [`Heap::NotifyContextDisposed @ src/heap/heap.cc:1674`](../../../v8/src/heap/heap.cc#L1674)
+- [`Heap::UpdateExternalMemory @ src/heap/heap.cc:6544`](../../../v8/src/heap/heap.cc#L6544)
+- [`Isolate::LowMemoryNotification @ src/api/api.cc:10825`](../../../v8/src/api/api.cc#L10825)
+- [`Isolate::MemoryPressureNotification @ src/api/api.cc:10881`](../../../v8/src/api/api.cc#L10881)
+- [`Isolate::RequestGarbageCollectionForTesting @ src/api/api.cc:10145`](../../../v8/src/api/api.cc#L10145)
+- [`Isolate::Freeze @ src/api/api.cc:10917`](../../../v8/src/api/api.cc#L10917)
+- [`Runtime_CollectGarbage @ src/runtime/runtime-debug.cc:609`](../../../v8/src/runtime/runtime-debug.cc#L609)
+- [`InvokeGC @ src/extensions/gc-extension.cc:191`](../../../v8/src/extensions/gc-extension.cc#L191)
+- [`MemoryReducerBase::Create @ src/heap/memory-reducer.cc:33`](../../../v8/src/heap/memory-reducer.cc#L33)
+- [`MemoryReducer::NotifyPossibleGarbage @ src/heap/memory-reducer.cc:145`](../../../v8/src/heap/memory-reducer.cc#L145)
 
 **为什么这么设计**：`SelectGarbageCollector` 的判据是**四层短路**，顺序本身就是设计：
 
@@ -265,14 +265,14 @@ sequenceDiagram
 
 **关键锚点**：
 
-- `Heap::PerformGarbageCollection @ src/heap/heap.cc:2096`
-- `IsolateSafepointScope @ src/heap/safepoint.h:168`
-- `IsolateSafepoint::EnterLocalSafepointScope @ src/heap/safepoint.cc:35`
-- `IsolateSafepoint::Barrier::WaitUntilRunningThreadsInSafepoint @ src/heap/safepoint.cc:225`
-- `GCTracer @ src/heap/gc-tracer.h:114`
-- `GCTracer::StartAtomicPause @ src/heap/gc-tracer.h:358`
-- `Heap::FreeLinearAllocationAreas @ src/heap/heap.cc:3054`
-- `Heap::CompleteSweepingFull @ src/heap/heap.cc:1802`
+- [`Heap::PerformGarbageCollection @ src/heap/heap.cc:2096`](../../../v8/src/heap/heap.cc#L2096)
+- [`IsolateSafepointScope @ src/heap/safepoint.h:168`](../../../v8/src/heap/safepoint.h#L168)
+- [`IsolateSafepoint::EnterLocalSafepointScope @ src/heap/safepoint.cc:35`](../../../v8/src/heap/safepoint.cc#L35)
+- [`IsolateSafepoint::Barrier::WaitUntilRunningThreadsInSafepoint @ src/heap/safepoint.cc:225`](../../../v8/src/heap/safepoint.cc#L225)
+- [`GCTracer @ src/heap/gc-tracer.h:114`](../../../v8/src/heap/gc-tracer.h#L114)
+- [`GCTracer::StartAtomicPause @ src/heap/gc-tracer.h:358`](../../../v8/src/heap/gc-tracer.h#L358)
+- [`Heap::FreeLinearAllocationAreas @ src/heap/heap.cc:3054`](../../../v8/src/heap/heap.cc#L3054)
+- [`Heap::CompleteSweepingFull @ src/heap/heap.cc:1802`](../../../v8/src/heap/heap.cc#L1802)
 
 **为什么这么设计**：暂停的语义是「**没有 mutator 在改堆**」，而 mutator 不只是 JS 线程：后台编译线程持有 `LocalHeap` 并会分配、会写屏障。所以 safepoint 是 per-LocalHeap 的，`LocalHeap::SafepointSlowPath` 在检查点主动睡进屏障。到达 safepoint 之后再 `FreeLinearAllocationAreas`：把每个 LocalHeap 的 LAB 退回空间，两个原因 —— 让疏散候选页选择不必处理页上的 LAB（`IncrementalMarking::Start` 里也有同样一行，注释明说「While we don't need this for correctness, we want to avoid creating additional work for evacuation」），并且保证暂停期间没有线程在 LAB 里写。
 
@@ -291,22 +291,22 @@ sequenceDiagram
 
 **关键锚点**：
 
-- `Heap::Scavenge @ src/heap/heap.cc:2443`
-- `ScavengerCollector @ src/heap/scavenger.h:15`
-- `ScavengerCollector::CollectGarbage @ src/heap/scavenger.cc:1628`
-- `NewSpace::SwapSemiSpaces @ src/heap/new-spaces.cc:663`
-- `ScavengerJobTask::Run @ src/heap/scavenger.cc:757`
-- `Scavenger::ScavengePage @ src/heap/scavenger.cc:2433`
-- `Scavenger::Process @ src/heap/scavenger.cc:2524`
-- `Scavenger::EvacuateObjectDefault @ src/heap/scavenger.cc:2116`
-- `Scavenger::SemiSpaceCopyObject @ src/heap/scavenger.cc:2019`
-- `Scavenger::PromoteObject @ src/heap/scavenger.cc:2038`
-- `Scavenger::TryMigrateObject @ src/heap/scavenger.cc:1963`
-- `NewSpace::ShouldBePromoted @ src/heap/new-spaces-inl.h:92`
-- `ShouldPromoteAllYoungObjects @ src/heap/scavenger.cc:1568`
-- `age_mark @ src/heap/new-spaces.h:278`
+- [`Heap::Scavenge @ src/heap/heap.cc:2443`](../../../v8/src/heap/heap.cc#L2443)
+- [`ScavengerCollector @ src/heap/scavenger.h:15`](../../../v8/src/heap/scavenger.h#L15)
+- [`ScavengerCollector::CollectGarbage @ src/heap/scavenger.cc:1628`](../../../v8/src/heap/scavenger.cc#L1628)
+- [`NewSpace::SwapSemiSpaces @ src/heap/new-spaces.cc:663`](../../../v8/src/heap/new-spaces.cc#L663)
+- [`ScavengerJobTask::Run @ src/heap/scavenger.cc:757`](../../../v8/src/heap/scavenger.cc#L757)
+- [`Scavenger::ScavengePage @ src/heap/scavenger.cc:2433`](../../../v8/src/heap/scavenger.cc#L2433)
+- [`Scavenger::Process @ src/heap/scavenger.cc:2524`](../../../v8/src/heap/scavenger.cc#L2524)
+- [`Scavenger::EvacuateObjectDefault @ src/heap/scavenger.cc:2116`](../../../v8/src/heap/scavenger.cc#L2116)
+- [`Scavenger::SemiSpaceCopyObject @ src/heap/scavenger.cc:2019`](../../../v8/src/heap/scavenger.cc#L2019)
+- [`Scavenger::PromoteObject @ src/heap/scavenger.cc:2038`](../../../v8/src/heap/scavenger.cc#L2038)
+- [`Scavenger::TryMigrateObject @ src/heap/scavenger.cc:1963`](../../../v8/src/heap/scavenger.cc#L1963)
+- [`NewSpace::ShouldBePromoted @ src/heap/new-spaces-inl.h:92`](../../../v8/src/heap/new-spaces-inl.h#L92)
+- [`ShouldPromoteAllYoungObjects @ src/heap/scavenger.cc:1568`](../../../v8/src/heap/scavenger.cc#L1568)
+- [`age_mark @ src/heap/new-spaces.h:278`](../../../v8/src/heap/new-spaces.h#L278)
 
-**为什么这么设计**：复制式收集的「happens-before」全靠 **map word 的原子 CAS**。`Scavenger::TryMigrateObject` 先分配目标空间，再用 `relaxed_compare_and_swap_map_word_forwarded` 把源对象的 map word 换成指向目标的转发指针；CAS 失败说明别的 worker 已经搬过，本线程把自己的目标块 `FreeLast` 退回，然后读回转发地址更新槽位。顺序是「**先 CAS 占坑，再拷贝内容**」，注释给了理由：避免在失败路径上白拷贝，也避免依赖非 relaxed 的内存序。转发指针的编码在 `include/v8-internal.h:67`：`kForwardingTag = 0`、`kForwardingTagMask` 取低 2 位，而正常 map 指针低 2 位是 1（tagged pointer），所以「低 2 位为 0」即可判转发。
+**为什么这么设计**：复制式收集的「happens-before」全靠 **map word 的原子 CAS**。`Scavenger::TryMigrateObject` 先分配目标空间，再用 `relaxed_compare_and_swap_map_word_forwarded` 把源对象的 map word 换成指向目标的转发指针；CAS 失败说明别的 worker 已经搬过，本线程把自己的目标块 `FreeLast` 退回，然后读回转发地址更新槽位。顺序是「**先 CAS 占坑，再拷贝内容**」，注释给了理由：避免在失败路径上白拷贝，也避免依赖非 relaxed 的内存序。转发指针的编码在 [`include/v8-internal.h:67`](../../../v8/include/v8-internal.h#L67)：`kForwardingTag = 0`、`kForwardingTagMask` 取低 2 位，而正常 map 指针低 2 位是 1（tagged pointer），所以「低 2 位为 0」即可判转发。
 
 晋升判据是 `IsAddressBelowAgeMark(object)` —— 对象地址在 `age_mark` 之下说明它活过了上一轮（semi-space 是 bump 分配，越老地址越低），于是直接晋升老生代。这是一个**用地址顺序代替年龄字段**的技巧，省掉每个对象一个 age 字节。
 
@@ -314,7 +314,7 @@ sequenceDiagram
 
 ### 3.5 三色标记：一个 markbit + 两个 worklist
 
-**做什么**：V8 **没有两个颜色位**。每个页有一张 `MarkingBitmap`（`MarkingBitmap @ src/heap/marking.h:93`），每个 `kTaggedSize` 一个字对应 1 bit。`MarkBit::Set` 把 0→1 的原子转换当作「首次标记成功」的判据：返回 true 表示本线程抢到了这个对象，于是把它 push 进 `MarkingWorklists`。于是：
+**做什么**：V8 **没有两个颜色位**。每个页有一张 `MarkingBitmap`（[`MarkingBitmap @ src/heap/marking.h:93`](../../../v8/src/heap/marking.h#L93)），每个 `kTaggedSize` 一个字对应 1 bit。`MarkBit::Set` 把 0→1 的原子转换当作「首次标记成功」的判据：返回 true 表示本线程抢到了这个对象，于是把它 push 进 `MarkingWorklists`。于是：
 
 - **白** = markbit 0，且不在任何 worklist；
 - **灰** = markbit 1，且还在 worklist 里（或被 `MarkingProgressTracker` 记为大数组未扫完的段）；
@@ -324,16 +324,16 @@ sequenceDiagram
 
 **关键锚点**：
 
-- `MarkBit @ src/heap/marking.h:19`
-- `MarkingBitmap @ src/heap/marking.h:93`
-- `MarkingHelper::TryMarkAndPush @ src/heap/marking-inl.h:347`
-- `MarkingState @ src/heap/marking-state.h:38`
-- `MarkingWorklists @ src/heap/marking-worklist.h:68`
-- `MarkingProgressTracker @ src/heap/marking-progress-tracker.h:30`
-- `MarkCompactCollector::MarkRoots @ src/heap/mark-compact.cc:1872`
-- `MarkCompactCollector::MarkTransitiveClosureFixpoint @ src/heap/mark-compact.cc:2087`
-- `MarkCompactCollector::MarkRootsFromConservativeStack @ src/heap/mark-compact.cc:1919`
-- `MarkCompactCollector::MarkLiveObjects @ src/heap/mark-compact.cc:2507`
+- [`MarkBit @ src/heap/marking.h:19`](../../../v8/src/heap/marking.h#L19)
+- [`MarkingBitmap @ src/heap/marking.h:93`](../../../v8/src/heap/marking.h#L93)
+- [`MarkingHelper::TryMarkAndPush @ src/heap/marking-inl.h:347`](../../../v8/src/heap/marking-inl.h#L347)
+- [`MarkingState @ src/heap/marking-state.h:38`](../../../v8/src/heap/marking-state.h#L38)
+- [`MarkingWorklists @ src/heap/marking-worklist.h:68`](../../../v8/src/heap/marking-worklist.h#L68)
+- [`MarkingProgressTracker @ src/heap/marking-progress-tracker.h:30`](../../../v8/src/heap/marking-progress-tracker.h#L30)
+- [`MarkCompactCollector::MarkRoots @ src/heap/mark-compact.cc:1872`](../../../v8/src/heap/mark-compact.cc#L1872)
+- [`MarkCompactCollector::MarkTransitiveClosureFixpoint @ src/heap/mark-compact.cc:2087`](../../../v8/src/heap/mark-compact.cc#L2087)
+- [`MarkCompactCollector::MarkRootsFromConservativeStack @ src/heap/mark-compact.cc:1919`](../../../v8/src/heap/mark-compact.cc#L1919)
+- [`MarkCompactCollector::MarkLiveObjects @ src/heap/mark-compact.cc:2507`](../../../v8/src/heap/mark-compact.cc#L2507)
 
 **为什么这么设计**：单 bit + worklist 的存在性来编码灰/黑，省掉一半位图。代价是「黑」不是显式状态，任何需要「这个对象是否已扫完」的判断都得靠 worklist 是否为空 —— 所以 `MarkLiveObjects` 结尾那串 `CHECK(local_marking_worklists_->IsEmpty())` 不是冗余，它是**正确性断言**：worklist 空了才意味着所有灰都变黑。
 
@@ -352,27 +352,27 @@ sequenceDiagram
 
 **关键锚点**：
 
-- `Heap::StartIncrementalMarking @ src/heap/heap.cc:1699`
-- `Heap::StartIncrementalMarkingIfAllocationLimitIsReached @ src/heap/heap.cc:1816`
-- `Heap::IncrementalMarkingLimitReached @ src/heap/heap.cc:5147`
-- `IncrementalMarking @ src/heap/incremental-marking.h:55`
-- `IncrementalMarking::Start @ src/heap/incremental-marking.cc:137`
-- `IncrementalMarking::Step @ src/heap/incremental-marking.cc:647`
-- `IncrementalMarking::AdvanceOnAllocation @ src/heap/incremental-marking.cc:601`
-- `IncrementalMarking::StartBlackAllocation @ src/heap/incremental-marking.cc:274`
-- `IncrementalMarking::Stop @ src/heap/incremental-marking.cc:388`
-- `IncrementalMarkingJob::ScheduleTask @ src/heap/incremental-marking-job.cc:53`
-- `MarkCompactCollector::StartMarking @ src/heap/mark-compact.cc:442`
-- `MarkCompactCollector::StartCompaction @ src/heap/mark-compact.cc:354`
-- `MarkCompactCollector::CollectEvacuationCandidates @ src/heap/mark-compact.cc:649`
-- `MarkingBarrier::ActivateAll @ src/heap/marking-barrier.cc:264`
-- `MarkingBarrier::DeactivateAll @ src/heap/marking-barrier.cc:301`
-- `MarkingBarrier::PublishAll @ src/heap/marking-barrier.cc:335`
-- `ConcurrentMarking @ src/heap/concurrent-marking.h:34`
-- `ConcurrentMarking::Run @ src/heap/concurrent-marking.cc:297`
-- `ConcurrentMarking::TryScheduleJob @ src/heap/concurrent-marking.cc:441`
-- `ConcurrentMarking::Join @ src/heap/concurrent-marking.cc:511`
-- `Heap::FinalizeIncrementalMarkingAtomicallyIfRunning @ src/heap/heap.cc:3363`
+- [`Heap::StartIncrementalMarking @ src/heap/heap.cc:1699`](../../../v8/src/heap/heap.cc#L1699)
+- [`Heap::StartIncrementalMarkingIfAllocationLimitIsReached @ src/heap/heap.cc:1816`](../../../v8/src/heap/heap.cc#L1816)
+- [`Heap::IncrementalMarkingLimitReached @ src/heap/heap.cc:5147`](../../../v8/src/heap/heap.cc#L5147)
+- [`IncrementalMarking @ src/heap/incremental-marking.h:55`](../../../v8/src/heap/incremental-marking.h#L55)
+- [`IncrementalMarking::Start @ src/heap/incremental-marking.cc:137`](../../../v8/src/heap/incremental-marking.cc#L137)
+- [`IncrementalMarking::Step @ src/heap/incremental-marking.cc:647`](../../../v8/src/heap/incremental-marking.cc#L647)
+- [`IncrementalMarking::AdvanceOnAllocation @ src/heap/incremental-marking.cc:601`](../../../v8/src/heap/incremental-marking.cc#L601)
+- [`IncrementalMarking::StartBlackAllocation @ src/heap/incremental-marking.cc:274`](../../../v8/src/heap/incremental-marking.cc#L274)
+- [`IncrementalMarking::Stop @ src/heap/incremental-marking.cc:388`](../../../v8/src/heap/incremental-marking.cc#L388)
+- [`IncrementalMarkingJob::ScheduleTask @ src/heap/incremental-marking-job.cc:53`](../../../v8/src/heap/incremental-marking-job.cc#L53)
+- [`MarkCompactCollector::StartMarking @ src/heap/mark-compact.cc:442`](../../../v8/src/heap/mark-compact.cc#L442)
+- [`MarkCompactCollector::StartCompaction @ src/heap/mark-compact.cc:354`](../../../v8/src/heap/mark-compact.cc#L354)
+- [`MarkCompactCollector::CollectEvacuationCandidates @ src/heap/mark-compact.cc:649`](../../../v8/src/heap/mark-compact.cc#L649)
+- [`MarkingBarrier::ActivateAll @ src/heap/marking-barrier.cc:264`](../../../v8/src/heap/marking-barrier.cc#L264)
+- [`MarkingBarrier::DeactivateAll @ src/heap/marking-barrier.cc:301`](../../../v8/src/heap/marking-barrier.cc#L301)
+- [`MarkingBarrier::PublishAll @ src/heap/marking-barrier.cc:335`](../../../v8/src/heap/marking-barrier.cc#L335)
+- [`ConcurrentMarking @ src/heap/concurrent-marking.h:34`](../../../v8/src/heap/concurrent-marking.h#L34)
+- [`ConcurrentMarking::Run @ src/heap/concurrent-marking.cc:297`](../../../v8/src/heap/concurrent-marking.cc#L297)
+- [`ConcurrentMarking::TryScheduleJob @ src/heap/concurrent-marking.cc:441`](../../../v8/src/heap/concurrent-marking.cc#L441)
+- [`ConcurrentMarking::Join @ src/heap/concurrent-marking.cc:511`](../../../v8/src/heap/concurrent-marking.cc#L511)
+- [`Heap::FinalizeIncrementalMarkingAtomicallyIfRunning @ src/heap/heap.cc:3363`](../../../v8/src/heap/heap.cc#L3363)
 
 **为什么这么设计**：`IncrementalMarkingLimit` 分 `kNoLimit / kSoftLimit / kHardLimit / kFallbackForEmbedderLimit` 四档。`kHardLimit` 且主线程在跑 → 立刻 `StartIncrementalMarking`；主线程不在跑（后台线程撞限额）→ 只能 `RequestStartIncrementalMarking` 打中断位并 `ScheduleTask`，因为 GC 必须在主线程发起（`CollectGarbage` 里 `CHECK(isolate_->IsOnCentralStack())` 就是这条约束）。`kSoftLimit` 只排任务不强制。这套分层是为了让「限额到了」不等于「立刻停世界」：先排一个可以被打断的标记任务。
 
@@ -385,28 +385,28 @@ sequenceDiagram
 **做什么**：`MarkCompactCollector::Evacuate` 是固定四段：
 
 1. `EvacuatePrologue` —— 把 new space 里 live_bytes > 0 的页塞进 `new_space_evacuation_pages_` 并 `SwapSemiSpaces`，new_lo_space `Flip()`；
-2. `EvacuatePagesInParallel` —— 先 `PinPreciseRootsIfNeeded`，再 `PostJob` 起 `Evacuator` 并行搬页；每个 `Evacuator::EvacuatePage` 用 `LiveObjectVisitor::VisitMarkedObjects` 遍历页上被标黑的对象，`RawMigrateObject` 分配目标块 + `Heap::CopyBlock` + `set_map_word_forwarded`（实测在 `mark-compact.cc:1605`），然后 `RecordMigratedSlotVisitor` 把「新副本里指向年轻代 / 指向别的疏散候选 / 指向 shared」的槽重新记到目标页的 remembered set 上；
+2. `EvacuatePagesInParallel` —— 先 `PinPreciseRootsIfNeeded`，再 `PostJob` 起 `Evacuator` 并行搬页；每个 `Evacuator::EvacuatePage` 用 `LiveObjectVisitor::VisitMarkedObjects` 遍历页上被标黑的对象，`RawMigrateObject` 分配目标块 + `Heap::CopyBlock` + `set_map_word_forwarded`（实测在 [`mark-compact.cc:1605`](../../../v8/src/heap/mark-compact.cc#L1605)），然后 `RecordMigratedSlotVisitor` 把「新副本里指向年轻代 / 指向别的疏散候选 / 指向 shared」的槽重新记到目标页的 remembered set 上；
 3. `UpdatePointersAfterEvacuation` —— 遍历所有根（`PointersUpdatingVisitor`，跳过 external string table / 保守栈 / read-only builtins），再 `UpdatePointersInClientHeaps`，再按页处理 `OLD_TO_OLD` 的 `RememberedSetUpdatingItem`，最后 `UpdatePointersInPointerTables` 处理 TrustedPointerTable / ExternalPointerTable / JSDispatchTable 里指向被搬对象的表项；
 4. `EvacuateEpilogue` —— 释放被搬空的页，中止的候选页走 `PostProcessAbortedEvacuationCandidates`（`NormalPage::AbortEvacuation` 之后要补记这些页上未搬对象的槽）。
 
 **关键锚点**：
 
-- `MarkCompactCollector::CollectGarbage @ src/heap/mark-compact.cc:525`
-- `MarkCompactCollector::Evacuate @ src/heap/mark-compact.cc:5003`
-- `MarkCompactCollector::EvacuatePrologue @ src/heap/mark-compact.cc:4306`
-- `MarkCompactCollector::EvacuatePagesInParallel @ src/heap/mark-compact.cc:4868`
-- `MarkCompactCollector::UpdatePointersAfterEvacuation @ src/heap/mark-compact.cc:5472`
-- `MarkCompactCollector::UpdatePointersInPointerTables @ src/heap/mark-compact.cc:5633`
-- `MarkCompactCollector::RecordSlot @ src/heap/mark-compact-inl.h:59`
-- `MarkCompactCollector::PostProcessAbortedEvacuationCandidates @ src/heap/mark-compact.cc:5761`
-- `CollectRememberedSetUpdatingItems @ src/heap/mark-compact.cc:5454`
-- `Evacuator::EvacuatePage @ src/heap/mark-compact.cc:4477`
-- `LiveObjectVisitor::VisitMarkedObjects @ src/heap/mark-compact.cc:4532`
-- `RecordMigratedSlotVisitor @ src/heap/mark-compact.cc:1280`
-- `PointersUpdatingVisitor @ src/heap/mark-compact.cc:4201`
-- `NormalPage::MarkEvacuationCandidate @ src/heap/normal-page.cc:107`
-- `NormalPage::AbortEvacuation @ src/heap/normal-page.cc:124`
-- `MarkCompactCollector::AddEvacuationCandidate @ src/heap/mark-compact.cc:330`
+- [`MarkCompactCollector::CollectGarbage @ src/heap/mark-compact.cc:525`](../../../v8/src/heap/mark-compact.cc#L525)
+- [`MarkCompactCollector::Evacuate @ src/heap/mark-compact.cc:5003`](../../../v8/src/heap/mark-compact.cc#L5003)
+- [`MarkCompactCollector::EvacuatePrologue @ src/heap/mark-compact.cc:4306`](../../../v8/src/heap/mark-compact.cc#L4306)
+- [`MarkCompactCollector::EvacuatePagesInParallel @ src/heap/mark-compact.cc:4868`](../../../v8/src/heap/mark-compact.cc#L4868)
+- [`MarkCompactCollector::UpdatePointersAfterEvacuation @ src/heap/mark-compact.cc:5472`](../../../v8/src/heap/mark-compact.cc#L5472)
+- [`MarkCompactCollector::UpdatePointersInPointerTables @ src/heap/mark-compact.cc:5633`](../../../v8/src/heap/mark-compact.cc#L5633)
+- [`MarkCompactCollector::RecordSlot @ src/heap/mark-compact-inl.h:59`](../../../v8/src/heap/mark-compact-inl.h#L59)
+- [`MarkCompactCollector::PostProcessAbortedEvacuationCandidates @ src/heap/mark-compact.cc:5761`](../../../v8/src/heap/mark-compact.cc#L5761)
+- [`CollectRememberedSetUpdatingItems @ src/heap/mark-compact.cc:5454`](../../../v8/src/heap/mark-compact.cc#L5454)
+- [`Evacuator::EvacuatePage @ src/heap/mark-compact.cc:4477`](../../../v8/src/heap/mark-compact.cc#L4477)
+- [`LiveObjectVisitor::VisitMarkedObjects @ src/heap/mark-compact.cc:4532`](../../../v8/src/heap/mark-compact.cc#L4532)
+- [`RecordMigratedSlotVisitor @ src/heap/mark-compact.cc:1280`](../../../v8/src/heap/mark-compact.cc#L1280)
+- [`PointersUpdatingVisitor @ src/heap/mark-compact.cc:4201`](../../../v8/src/heap/mark-compact.cc#L4201)
+- [`NormalPage::MarkEvacuationCandidate @ src/heap/normal-page.cc:107`](../../../v8/src/heap/normal-page.cc#L107)
+- [`NormalPage::AbortEvacuation @ src/heap/normal-page.cc:124`](../../../v8/src/heap/normal-page.cc#L124)
+- [`MarkCompactCollector::AddEvacuationCandidate @ src/heap/mark-compact.cc:330`](../../../v8/src/heap/mark-compact.cc#L330)
 
 **为什么这么设计**：压缩是**选择性**的，不是每次 full GC 都压。`StartCompaction` 有一串 bailout：`--no-compact`、序列化器开启、既不是 `compaction_on_regular_gcs` 也不是各种 stress flag 也不是 `ShouldReduceMemory()` / `ShouldOptimizeForMemoryUsage()`、以及 `--no-compact-with-stack` 且当前 GC 带着栈 —— 任一成立就直接 `return false`。原因是压缩的代价全在「改指针」：必须把所有指向被搬对象的位置都找出来。V8 把这个代价压到最低的办法是**只记录指向疏散候选页的槽**（`RecordSlot` 里 `!value_chunk->IsEvacuationCandidate()` 就 return），而不是记录所有老生代指针。
 
@@ -420,23 +420,23 @@ sequenceDiagram
 
 **关键锚点**：
 
-- `MarkCompactCollector::Sweep @ src/heap/mark-compact.cc:5933`
-- `MarkCompactCollector::StartSweepSpace @ src/heap/mark-compact.cc:5844`
-- `Sweeper @ src/heap/sweeper.h:36`
-- `Sweeper::StartSweeping @ src/heap/sweeper.cc:314`
-- `Sweeper::StartSweeperTasks @ src/heap/sweeper.cc:330`
-- `Sweeper::RawSweep @ src/heap/sweeper.cc:577`
-- `Sweeper::ParallelSweepPage @ src/heap/sweeper.cc:266`
-- `Sweeper::FreeAndProcessFreedMemory @ src/heap/sweeper.cc:417`
-- `Sweeper::FinishJobs @ src/heap/sweeper.cc:356`
-- `Sweeper::EnsureCompleted @ src/heap/sweeper.cc:387`
-- `PagedSpaceBase::FreeDuringSweep @ src/heap/paged-spaces-inl.h:138`
-- `PagedSpaceBase::RefillFreeList @ src/heap/paged-spaces.cc:456`
-- `FreeList @ src/heap/free-list.h:153`
-- `FreeList::Free @ src/heap/free-list.cc:187`
-- `FreeList::Allocate @ src/heap/free-list.cc:233`
-- `MarkCompactCollector::Finish @ src/heap/mark-compact.cc:868`
-- `Heap::EnsureSweepingCompleted @ src/heap/heap.cc:7151`
+- [`MarkCompactCollector::Sweep @ src/heap/mark-compact.cc:5933`](../../../v8/src/heap/mark-compact.cc#L5933)
+- [`MarkCompactCollector::StartSweepSpace @ src/heap/mark-compact.cc:5844`](../../../v8/src/heap/mark-compact.cc#L5844)
+- [`Sweeper @ src/heap/sweeper.h:36`](../../../v8/src/heap/sweeper.h#L36)
+- [`Sweeper::StartSweeping @ src/heap/sweeper.cc:314`](../../../v8/src/heap/sweeper.cc#L314)
+- [`Sweeper::StartSweeperTasks @ src/heap/sweeper.cc:330`](../../../v8/src/heap/sweeper.cc#L330)
+- [`Sweeper::RawSweep @ src/heap/sweeper.cc:577`](../../../v8/src/heap/sweeper.cc#L577)
+- [`Sweeper::ParallelSweepPage @ src/heap/sweeper.cc:266`](../../../v8/src/heap/sweeper.cc#L266)
+- [`Sweeper::FreeAndProcessFreedMemory @ src/heap/sweeper.cc:417`](../../../v8/src/heap/sweeper.cc#L417)
+- [`Sweeper::FinishJobs @ src/heap/sweeper.cc:356`](../../../v8/src/heap/sweeper.cc#L356)
+- [`Sweeper::EnsureCompleted @ src/heap/sweeper.cc:387`](../../../v8/src/heap/sweeper.cc#L387)
+- [`PagedSpaceBase::FreeDuringSweep @ src/heap/paged-spaces-inl.h:138`](../../../v8/src/heap/paged-spaces-inl.h#L138)
+- [`PagedSpaceBase::RefillFreeList @ src/heap/paged-spaces.cc:456`](../../../v8/src/heap/paged-spaces.cc#L456)
+- [`FreeList @ src/heap/free-list.h:153`](../../../v8/src/heap/free-list.h#L153)
+- [`FreeList::Free @ src/heap/free-list.cc:187`](../../../v8/src/heap/free-list.cc#L187)
+- [`FreeList::Allocate @ src/heap/free-list.cc:233`](../../../v8/src/heap/free-list.cc#L233)
+- [`MarkCompactCollector::Finish @ src/heap/mark-compact.cc:868`](../../../v8/src/heap/mark-compact.cc#L868)
+- [`Heap::EnsureSweepingCompleted @ src/heap/heap.cc:7151`](../../../v8/src/heap/heap.cc#L7151)
 
 **为什么这么设计**：清扫能并发，是因为**它只读标记位、只写本页的空闲列表**：一个页同一时刻只被一个 sweeper 持有（`ParallelSweepPage` 里先 `base::MutexGuard guard(page->mutex())` 并把 `ConcurrentSweepingState` 从 `kPendingSweeping` 置成 `kInProgress`），页与页之间不需要同步。分配器要拿新页时走 `Sweeper::GetSweptPageSafe`（已扫完列表），要在一个还没扫的页上分配则走 `Sweeper::EnsurePageIsSwept` → 必要时 `WaitForPageToBeSwept`。所以「并发清扫」不是无锁，而是**锁粒度 = 页**。
 
@@ -460,24 +460,24 @@ value_chunk->PointersToHereAreInteresting()  == false  -> return（标值不是�
 
 **关键锚点**：
 
-- `WriteBarrier @ src/heap/heap-write-barrier.h:70`
-- `WriteBarrier::CombinedWriteBarrierInternal @ src/heap/heap-write-barrier-inl.h:65`
-- `WriteBarrier::CombinedWriteBarrierInternalSlow @ src/heap/heap-write-barrier.cc:426`
-- `WriteBarrier::GenerationalBarrierSlow @ src/heap/heap-write-barrier.cc:452`
-- `WriteBarrier::MarkingSlow @ src/heap/heap-write-barrier.cc:34`
-- `MarkingBarrier @ src/heap/marking-barrier.h:26`
-- `MarkingBarrier::Write @ src/heap/marking-barrier.cc:40`
-- `MacroAssembler::RecordWrite @ src/codegen/x64/macro-assembler-x64.cc:1205`（Sparkplug 路径，x64）
-- `RememberedSet @ src/heap/remembered-set.h:90`
-- `RememberedSetOperations @ src/heap/remembered-set.h:25`
-- `RememberedSetType @ src/heap/mutable-page.h:30`
-- `SlotSet @ src/heap/slot-set.h:127`
-- `GlobalHandles @ src/handles/global-handles.h:31`
-- `GlobalHandles::IterateStrongRoots @ src/handles/global-handles.h:89`
-- `GlobalHandles::IterateYoungStrongAndDependentRoots @ src/handles/global-handles.cc:719`
-- `GlobalHandles::InvokeFirstPassWeakCallbacks @ src/handles/global-handles.cc:826`
-- `GlobalHandles::PostGarbageCollectionProcessing @ src/handles/global-handles.cc:872`
-- `TracedHandles::SetIsMarking @ src/handles/traced-handles.h:302`
+- [`WriteBarrier @ src/heap/heap-write-barrier.h:70`](../../../v8/src/heap/heap-write-barrier.h#L70)
+- [`WriteBarrier::CombinedWriteBarrierInternal @ src/heap/heap-write-barrier-inl.h:65`](../../../v8/src/heap/heap-write-barrier-inl.h#L65)
+- [`WriteBarrier::CombinedWriteBarrierInternalSlow @ src/heap/heap-write-barrier.cc:426`](../../../v8/src/heap/heap-write-barrier.cc#L426)
+- [`WriteBarrier::GenerationalBarrierSlow @ src/heap/heap-write-barrier.cc:452`](../../../v8/src/heap/heap-write-barrier.cc#L452)
+- [`WriteBarrier::MarkingSlow @ src/heap/heap-write-barrier.cc:34`](../../../v8/src/heap/heap-write-barrier.cc#L34)
+- [`MarkingBarrier @ src/heap/marking-barrier.h:26`](../../../v8/src/heap/marking-barrier.h#L26)
+- [`MarkingBarrier::Write @ src/heap/marking-barrier.cc:40`](../../../v8/src/heap/marking-barrier.cc#L40)
+- [`MacroAssembler::RecordWrite @ src/codegen/x64/macro-assembler-x64.cc:1205`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L1205)（Sparkplug 路径，x64）
+- [`RememberedSet @ src/heap/remembered-set.h:90`](../../../v8/src/heap/remembered-set.h#L90)
+- [`RememberedSetOperations @ src/heap/remembered-set.h:25`](../../../v8/src/heap/remembered-set.h#L25)
+- [`RememberedSetType @ src/heap/mutable-page.h:30`](../../../v8/src/heap/mutable-page.h#L30)
+- [`SlotSet @ src/heap/slot-set.h:127`](../../../v8/src/heap/slot-set.h#L127)
+- [`GlobalHandles @ src/handles/global-handles.h:31`](../../../v8/src/handles/global-handles.h#L31)
+- [`GlobalHandles::IterateStrongRoots @ src/handles/global-handles.h:89`](../../../v8/src/handles/global-handles.h#L89)
+- [`GlobalHandles::IterateYoungStrongAndDependentRoots @ src/handles/global-handles.cc:719`](../../../v8/src/handles/global-handles.cc#L719)
+- [`GlobalHandles::InvokeFirstPassWeakCallbacks @ src/handles/global-handles.cc:826`](../../../v8/src/handles/global-handles.cc#L826)
+- [`GlobalHandles::PostGarbageCollectionProcessing @ src/handles/global-handles.cc:872`](../../../v8/src/handles/global-handles.cc#L872)
+- [`TracedHandles::SetIsMarking @ src/handles/traced-handles.h:302`](../../../v8/src/handles/traced-handles.h#L302)
 
 **为什么这么设计**：`RememberedSetType` 有 8 个值（另一个 `NUMBER_OF_REMEMBERED_SET_TYPES` 是哨兵）：`OLD_TO_NEW`、`OLD_TO_NEW_BACKGROUND`、`OLD_TO_OLD`、`OLD_TO_SHARED`、`TRUSTED_TO_CODE`、`TRUSTED_TO_TRUSTED`、`TRUSTED_TO_SHARED_TRUSTED`、`SURVIVOR_TO_EXTERNAL_POINTER`。分这么细是因为每一对的**维护者与消费者都不同**：
 
@@ -499,15 +499,15 @@ value_chunk->PointersToHereAreInteresting()  == false  -> return（标值不是�
 
 **关键锚点**：
 
-- `Heap::GarbageCollectionEpilogue @ src/heap/heap.cc:1108`
-- `Heap::RecomputeLimits @ src/heap/heap.cc:2350`
-- `Heap::UpdateSurvivalStatistics @ src/heap/heap.cc:2028`
-- `HeapLimits::UpdateAllocationLimits @ src/heap/heap-controller.cc:240`
-- `Heap::IterateRoots @ src/heap/heap.cc:4132`
-- `Heap::ClearPagesWithOldToNewSlots @ src/heap/heap.cc:6504`
-- `Heap::CollectPagesWithOldToNewSlots @ src/heap/heap.cc:6514`
-- `Heap::MakeHeapIterable @ src/heap/heap.cc:3034`
-- `MarkCompactCollector::ClearNonLiveReferences @ src/heap/mark-compact.cc:2772`
+- [`Heap::GarbageCollectionEpilogue @ src/heap/heap.cc:1108`](../../../v8/src/heap/heap.cc#L1108)
+- [`Heap::RecomputeLimits @ src/heap/heap.cc:2350`](../../../v8/src/heap/heap.cc#L2350)
+- [`Heap::UpdateSurvivalStatistics @ src/heap/heap.cc:2028`](../../../v8/src/heap/heap.cc#L2028)
+- [`HeapLimits::UpdateAllocationLimits @ src/heap/heap-controller.cc:240`](../../../v8/src/heap/heap-controller.cc#L240)
+- [`Heap::IterateRoots @ src/heap/heap.cc:4132`](../../../v8/src/heap/heap.cc#L4132)
+- [`Heap::ClearPagesWithOldToNewSlots @ src/heap/heap.cc:6504`](../../../v8/src/heap/heap.cc#L6504)
+- [`Heap::CollectPagesWithOldToNewSlots @ src/heap/heap.cc:6514`](../../../v8/src/heap/heap.cc#L6514)
+- [`Heap::MakeHeapIterable @ src/heap/heap.cc:3034`](../../../v8/src/heap/heap.cc#L3034)
+- [`MarkCompactCollector::ClearNonLiveReferences @ src/heap/mark-compact.cc:2772`](../../../v8/src/heap/mark-compact.cc#L2772)
 
 **为什么这么设计**：两遍弱回调是硬约束。第一遍在暂停里跑，声明「不许分配」，因为此时堆还处于「已标完但还没完全恢复可分配状态」；第二遍被推迟到 `PostGarbageCollectionProcessing`，允许分配，因此可能在回调里递归触发 GC —— `CollectGarbage` 的注释专门提醒这点，并说这类回调「cannot be related exactly to garbage collection cycles」，所以它们被放在 tracer 的 GC scope 之外。
 
@@ -523,170 +523,170 @@ value_chunk->PointersToHereAreInteresting()  == false  -> return（标值不是�
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 1 | `Heap::AllocateRaw` | `src/heap/heap-inl.h:215` | 分配总入口，一行转发到 HeapAllocator |
-| 2 | `MainAllocator::AllocateRaw` | `src/heap/main-allocator-inl.h:18` | LAB bump 快路径 |
-| 3 | `MainAllocator::AllocateRawSlow` | `src/heap/main-allocator.cc:190` | 快路径失败后的慢路径 |
-| 4 | `NewSpaceAllocatorPolicy::EnsureAllocation` | `src/heap/main-allocator.cc:441` | 新生代取页/LAB 重置 |
-| 5 | `PagedSpaceAllocatorPolicy::RefillLab` | `src/heap/main-allocator.cc:546` | 老生代 LAB 补充，先试空闲列表 |
-| 6 | `PagedSpaceAllocatorPolicy::TryAllocationFromFreeList` | `src/heap/main-allocator.cc:706` | 清扫产出的空闲列表在此被消费 |
-| 7 | `HeapAllocator::AllocateRawSlowPath` | `src/heap/heap-allocator.cc:212` | 带重试的分配，GC 的实际触发点 |
-| 8 | `HeapAllocator::RetryCustomAllocate` | `src/heap/heap-allocator.cc:500` | 三级重试：原类型 → 老生代 → last resort |
-| 9 | `HeapAllocator::CollectGarbage` | `src/heap/heap-allocator.cc:163` | 主线程直接收，后台线程转请求 |
-| 10 | `Heap::CollectGarbageWithRetry` | `src/heap/heap.cc:1986` | 按 space 推 allocation type 后重试 |
-| 11 | `Factory::AllocateRaw` | `src/heap/factory.cc:304` | handle 层分配到 HeapAllocator 的桥 |
-| 12 | `FactoryBase<Impl>::AllocateRaw` | `src/heap/factory-base.cc:1333` | 模板转发，main/background Factory 共用 |
-| 13 | `Factory::New` | `src/heap/factory.cc:311` | 按 Map 造对象的常用入口 |
+| 1 | `Heap::AllocateRaw` | [`src/heap/heap-inl.h:215`](../../../v8/src/heap/heap-inl.h#L215) | 分配总入口，一行转发到 HeapAllocator |
+| 2 | `MainAllocator::AllocateRaw` | [`src/heap/main-allocator-inl.h:18`](../../../v8/src/heap/main-allocator-inl.h#L18) | LAB bump 快路径 |
+| 3 | `MainAllocator::AllocateRawSlow` | [`src/heap/main-allocator.cc:190`](../../../v8/src/heap/main-allocator.cc#L190) | 快路径失败后的慢路径 |
+| 4 | `NewSpaceAllocatorPolicy::EnsureAllocation` | [`src/heap/main-allocator.cc:441`](../../../v8/src/heap/main-allocator.cc#L441) | 新生代取页/LAB 重置 |
+| 5 | `PagedSpaceAllocatorPolicy::RefillLab` | [`src/heap/main-allocator.cc:546`](../../../v8/src/heap/main-allocator.cc#L546) | 老生代 LAB 补充，先试空闲列表 |
+| 6 | `PagedSpaceAllocatorPolicy::TryAllocationFromFreeList` | [`src/heap/main-allocator.cc:706`](../../../v8/src/heap/main-allocator.cc#L706) | 清扫产出的空闲列表在此被消费 |
+| 7 | `HeapAllocator::AllocateRawSlowPath` | [`src/heap/heap-allocator.cc:212`](../../../v8/src/heap/heap-allocator.cc#L212) | 带重试的分配，GC 的实际触发点 |
+| 8 | `HeapAllocator::RetryCustomAllocate` | [`src/heap/heap-allocator.cc:500`](../../../v8/src/heap/heap-allocator.cc#L500) | 三级重试：原类型 → 老生代 → last resort |
+| 9 | `HeapAllocator::CollectGarbage` | [`src/heap/heap-allocator.cc:163`](../../../v8/src/heap/heap-allocator.cc#L163) | 主线程直接收，后台线程转请求 |
+| 10 | `Heap::CollectGarbageWithRetry` | [`src/heap/heap.cc:1986`](../../../v8/src/heap/heap.cc#L1986) | 按 space 推 allocation type 后重试 |
+| 11 | `Factory::AllocateRaw` | [`src/heap/factory.cc:304`](../../../v8/src/heap/factory.cc#L304) | handle 层分配到 HeapAllocator 的桥 |
+| 12 | `FactoryBase<Impl>::AllocateRaw` | [`src/heap/factory-base.cc:1333`](../../../v8/src/heap/factory-base.cc#L1333) | 模板转发，main/background Factory 共用 |
+| 13 | `Factory::New` | [`src/heap/factory.cc:311`](../../../v8/src/heap/factory.cc#L311) | 按 Map 造对象的常用入口 |
 
 ### 4.2 触发与调度
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 14 | `GarbageCollectionReason` | `src/common/globals.h:1697` | 29 个具名值 + NUM_REASONS 哨兵 |
-| 15 | `ToString` | `src/common/globals.h:1737` | reason 到字符串，新增值必须同步 |
-| 16 | `GarbageCollector` | `src/common/globals.h:1863` | 只有 SCAVENGER 与 MARK_COMPACTOR |
-| 17 | `kGarbageCollectionReasonMaxValue` | `include/v8-internal.h:1577` | 直方图桶上限 30 |
-| 18 | `Heap::SelectGarbageCollector` | `src/heap/heap.cc:558` | 四层短路决定年轻代还是老生代 |
-| 19 | `Heap::CollectGarbage` | `src/heap/heap.cc:1339` | 本次流程入口，三段式 prologue/main/epilogue |
-| 20 | `Heap::PerformGarbageCollection` | `src/heap/heap.cc:2096` | safepoint + 起 tracer + 分流 |
-| 21 | `Heap::CollectAllGarbage` | `src/heap/heap.cc:1159` | 以 OLD_SPACE 为参数转调 CollectGarbage |
-| 22 | `Heap::CollectAllAvailableGarbage` | `src/heap/heap.cc:1203` | 反复收直到根集稳定，最少 2 次最多 7 次 |
-| 23 | `Heap::PreciseCollectAllGarbage` | `src/heap/heap.cc:1285` | 先原子终结增量标记再收 |
-| 24 | `Heap::CollectGarbageShared` | `src/heap/heap.cc:2268` | shared space GC 入口，跨 isolate |
-| 25 | `Heap::TriggerAndWaitForGCFromBackgroundThread` | `src/heap/heap.cc:2289` | 后台线程请求主线程收并等待 |
-| 26 | `Heap::PerformRequestedGC` | `src/heap/heap.cc:2013` | 主线程执行被请求的 GC |
-| 27 | `Heap::StartIncrementalMarkingIfAllocationLimitIsReached` | `src/heap/heap.cc:1816` | 按 kHard/kSoft 限额决定起点 |
-| 28 | `Heap::IncrementalMarkingLimitReached` | `src/heap/heap.cc:5147` | 返回 (limit, reason 字符串) |
-| 29 | `Heap::CheckMemoryPressure` | `src/heap/heap.cc:3588` | critical 直接收，moderate 起增量标记 |
-| 30 | `Heap::CollectGarbageOnMemoryPressure` | `src/heap/heap.cc:3610` | 内存压力下的 full GC 与二次决策 |
-| 31 | `Heap::MemoryPressureNotification` | `src/heap/heap.cc:3645` | embedder 通知的落点 |
-| 32 | `Heap::NotifyContextDisposed` | `src/heap/heap.cc:1674` | 派发空闲期年轻代 GC |
-| 33 | `Heap::UpdateExternalMemory` | `src/heap/heap.cc:6544` | 外部内存超限或撞堆上限时触发 |
-| 34 | `Isolate::LowMemoryNotification` | `src/api/api.cc:10825` | 公开 API 到 kLowMemoryNotification |
-| 35 | `Isolate::MemoryPressureNotification` | `src/api/api.cc:10881` | 公开 API 到 kMemoryPressure |
-| 36 | `Isolate::RequestGarbageCollectionForTesting` | `src/api/api.cc:10145` | 公开 API 到 kTesting，需 --expose-gc |
-| 37 | `Isolate::Freeze` | `src/api/api.cc:10917` | frozen 通知，受 flag 门控 |
-| 38 | `Runtime_CollectGarbage` | `src/runtime/runtime-debug.cc:609` | %CollectGarbage 到 kRuntime |
-| 39 | `InvokeGC` | `src/extensions/gc-extension.cc:191` | gc() 扩展，minor/major/last-resort 分支 |
-| 40 | `MemoryReducerBase::Create` | `src/heap/memory-reducer.cc:33` | 空闲启发式的工厂 |
-| 41 | `MemoryReducer::NotifyPossibleGarbage` | `src/heap/memory-reducer.cc:145` | 上下文销毁等信号喂给 reducer |
+| 14 | `GarbageCollectionReason` | [`src/common/globals.h:1697`](../../../v8/src/common/globals.h#L1697) | 29 个具名值 + NUM_REASONS 哨兵 |
+| 15 | `ToString` | [`src/common/globals.h:1737`](../../../v8/src/common/globals.h#L1737) | reason 到字符串，新增值必须同步 |
+| 16 | `GarbageCollector` | [`src/common/globals.h:1863`](../../../v8/src/common/globals.h#L1863) | 只有 SCAVENGER 与 MARK_COMPACTOR |
+| 17 | `kGarbageCollectionReasonMaxValue` | [`include/v8-internal.h:1577`](../../../v8/include/v8-internal.h#L1577) | 直方图桶上限 30 |
+| 18 | `Heap::SelectGarbageCollector` | [`src/heap/heap.cc:558`](../../../v8/src/heap/heap.cc#L558) | 四层短路决定年轻代还是老生代 |
+| 19 | `Heap::CollectGarbage` | [`src/heap/heap.cc:1339`](../../../v8/src/heap/heap.cc#L1339) | 本次流程入口，三段式 prologue/main/epilogue |
+| 20 | `Heap::PerformGarbageCollection` | [`src/heap/heap.cc:2096`](../../../v8/src/heap/heap.cc#L2096) | safepoint + 起 tracer + 分流 |
+| 21 | `Heap::CollectAllGarbage` | [`src/heap/heap.cc:1159`](../../../v8/src/heap/heap.cc#L1159) | 以 OLD_SPACE 为参数转调 CollectGarbage |
+| 22 | `Heap::CollectAllAvailableGarbage` | [`src/heap/heap.cc:1203`](../../../v8/src/heap/heap.cc#L1203) | 反复收直到根集稳定，最少 2 次最多 7 次 |
+| 23 | `Heap::PreciseCollectAllGarbage` | [`src/heap/heap.cc:1285`](../../../v8/src/heap/heap.cc#L1285) | 先原子终结增量标记再收 |
+| 24 | `Heap::CollectGarbageShared` | [`src/heap/heap.cc:2268`](../../../v8/src/heap/heap.cc#L2268) | shared space GC 入口，跨 isolate |
+| 25 | `Heap::TriggerAndWaitForGCFromBackgroundThread` | [`src/heap/heap.cc:2289`](../../../v8/src/heap/heap.cc#L2289) | 后台线程请求主线程收并等待 |
+| 26 | `Heap::PerformRequestedGC` | [`src/heap/heap.cc:2013`](../../../v8/src/heap/heap.cc#L2013) | 主线程执行被请求的 GC |
+| 27 | `Heap::StartIncrementalMarkingIfAllocationLimitIsReached` | [`src/heap/heap.cc:1816`](../../../v8/src/heap/heap.cc#L1816) | 按 kHard/kSoft 限额决定起点 |
+| 28 | `Heap::IncrementalMarkingLimitReached` | [`src/heap/heap.cc:5147`](../../../v8/src/heap/heap.cc#L5147) | 返回 (limit, reason 字符串) |
+| 29 | `Heap::CheckMemoryPressure` | [`src/heap/heap.cc:3588`](../../../v8/src/heap/heap.cc#L3588) | critical 直接收，moderate 起增量标记 |
+| 30 | `Heap::CollectGarbageOnMemoryPressure` | [`src/heap/heap.cc:3610`](../../../v8/src/heap/heap.cc#L3610) | 内存压力下的 full GC 与二次决策 |
+| 31 | `Heap::MemoryPressureNotification` | [`src/heap/heap.cc:3645`](../../../v8/src/heap/heap.cc#L3645) | embedder 通知的落点 |
+| 32 | `Heap::NotifyContextDisposed` | [`src/heap/heap.cc:1674`](../../../v8/src/heap/heap.cc#L1674) | 派发空闲期年轻代 GC |
+| 33 | `Heap::UpdateExternalMemory` | [`src/heap/heap.cc:6544`](../../../v8/src/heap/heap.cc#L6544) | 外部内存超限或撞堆上限时触发 |
+| 34 | `Isolate::LowMemoryNotification` | [`src/api/api.cc:10825`](../../../v8/src/api/api.cc#L10825) | 公开 API 到 kLowMemoryNotification |
+| 35 | `Isolate::MemoryPressureNotification` | [`src/api/api.cc:10881`](../../../v8/src/api/api.cc#L10881) | 公开 API 到 kMemoryPressure |
+| 36 | `Isolate::RequestGarbageCollectionForTesting` | [`src/api/api.cc:10145`](../../../v8/src/api/api.cc#L10145) | 公开 API 到 kTesting，需 --expose-gc |
+| 37 | `Isolate::Freeze` | [`src/api/api.cc:10917`](../../../v8/src/api/api.cc#L10917) | frozen 通知，受 flag 门控 |
+| 38 | `Runtime_CollectGarbage` | [`src/runtime/runtime-debug.cc:609`](../../../v8/src/runtime/runtime-debug.cc#L609) | %CollectGarbage 到 kRuntime |
+| 39 | `InvokeGC` | [`src/extensions/gc-extension.cc:191`](../../../v8/src/extensions/gc-extension.cc#L191) | gc() 扩展，minor/major/last-resort 分支 |
+| 40 | `MemoryReducerBase::Create` | [`src/heap/memory-reducer.cc:33`](../../../v8/src/heap/memory-reducer.cc#L33) | 空闲启发式的工厂 |
+| 41 | `MemoryReducer::NotifyPossibleGarbage` | [`src/heap/memory-reducer.cc:145`](../../../v8/src/heap/memory-reducer.cc#L145) | 上下文销毁等信号喂给 reducer |
 
 ### 4.3 新生代（Scavenge）
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 42 | `Heap::Scavenge` | `src/heap/heap.cc:2443` | 只切 GC 状态，实活在 ScavengerCollector |
-| 43 | `ScavengerCollector` | `src/heap/scavenger.h:15` | 注释即写明「semi-space copying GC」 |
-| 44 | `ScavengerCollector::CollectGarbage` | `src/heap/scavenger.cc:1628` | 翻转 + pinning + PostJob + 主线程扫根 + Join |
-| 45 | `NewSpace::SwapSemiSpaces` | `src/heap/new-spaces.cc:663` | to/from 翻转，全堆活对象此刻都在 from |
-| 46 | `ScavengerJobTask::Run` | `src/heap/scavenger.cc:757` | 并行 scavenge 的任务体，区分 joining/background |
-| 47 | `Scavenger::ScavengePage` | `src/heap/scavenger.cc:2433` | 扫一页，消费 OLD_TO_NEW 的 SlotSet 与 TypedSlotSet |
-| 48 | `Scavenger::Process` | `src/heap/scavenger.cc:2524` | 从 worklist 取对象直到空 |
-| 49 | `Scavenger::EvacuateObjectDefault` | `src/heap/scavenger.cc:2116` | 复制/晋升/回退的三级决策 |
-| 50 | `Scavenger::SemiSpaceCopyObject` | `src/heap/scavenger.cc:2019` | 拷到 to-space，ObjectsWithPointers 进 copied_list |
-| 51 | `Scavenger::PromoteObject` | `src/heap/scavenger.cc:2038` | 拷到老生代，进 promoted_list |
-| 52 | `Scavenger::TryMigrateObject` | `src/heap/scavenger.cc:1963` | 先 CAS 转发指针再拷贝内容 |
-| 53 | `NewSpace::ShouldBePromoted` | `src/heap/new-spaces-inl.h:92` | 地址低于 age_mark 即晋升 |
-| 54 | `ShouldPromoteAllYoungObjects` | `src/heap/scavenger.cc:1568` | 高存活率时整代晋升的开关 |
-| 55 | `age_mark` | `src/heap/new-spaces.h:278` | 用地址顺序编码「活过一轮」 |
+| 42 | `Heap::Scavenge` | [`src/heap/heap.cc:2443`](../../../v8/src/heap/heap.cc#L2443) | 只切 GC 状态，实活在 ScavengerCollector |
+| 43 | `ScavengerCollector` | [`src/heap/scavenger.h:15`](../../../v8/src/heap/scavenger.h#L15) | 注释即写明「semi-space copying GC」 |
+| 44 | `ScavengerCollector::CollectGarbage` | [`src/heap/scavenger.cc:1628`](../../../v8/src/heap/scavenger.cc#L1628) | 翻转 + pinning + PostJob + 主线程扫根 + Join |
+| 45 | `NewSpace::SwapSemiSpaces` | [`src/heap/new-spaces.cc:663`](../../../v8/src/heap/new-spaces.cc#L663) | to/from 翻转，全堆活对象此刻都在 from |
+| 46 | `ScavengerJobTask::Run` | [`src/heap/scavenger.cc:757`](../../../v8/src/heap/scavenger.cc#L757) | 并行 scavenge 的任务体，区分 joining/background |
+| 47 | `Scavenger::ScavengePage` | [`src/heap/scavenger.cc:2433`](../../../v8/src/heap/scavenger.cc#L2433) | 扫一页，消费 OLD_TO_NEW 的 SlotSet 与 TypedSlotSet |
+| 48 | `Scavenger::Process` | [`src/heap/scavenger.cc:2524`](../../../v8/src/heap/scavenger.cc#L2524) | 从 worklist 取对象直到空 |
+| 49 | `Scavenger::EvacuateObjectDefault` | [`src/heap/scavenger.cc:2116`](../../../v8/src/heap/scavenger.cc#L2116) | 复制/晋升/回退的三级决策 |
+| 50 | `Scavenger::SemiSpaceCopyObject` | [`src/heap/scavenger.cc:2019`](../../../v8/src/heap/scavenger.cc#L2019) | 拷到 to-space，ObjectsWithPointers 进 copied_list |
+| 51 | `Scavenger::PromoteObject` | [`src/heap/scavenger.cc:2038`](../../../v8/src/heap/scavenger.cc#L2038) | 拷到老生代，进 promoted_list |
+| 52 | `Scavenger::TryMigrateObject` | [`src/heap/scavenger.cc:1963`](../../../v8/src/heap/scavenger.cc#L1963) | 先 CAS 转发指针再拷贝内容 |
+| 53 | `NewSpace::ShouldBePromoted` | [`src/heap/new-spaces-inl.h:92`](../../../v8/src/heap/new-spaces-inl.h#L92) | 地址低于 age_mark 即晋升 |
+| 54 | `ShouldPromoteAllYoungObjects` | [`src/heap/scavenger.cc:1568`](../../../v8/src/heap/scavenger.cc#L1568) | 高存活率时整代晋升的开关 |
+| 55 | `age_mark` | [`src/heap/new-spaces.h:278`](../../../v8/src/heap/new-spaces.h#L278) | 用地址顺序编码「活过一轮」 |
 
 ### 4.4 老生代：标记
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 56 | `Heap::MarkCompact` | `src/heap/heap.cc:2390` | 置 MARK_COMPACT、Prepare、CollectGarbage、Epilogue |
-| 57 | `MarkCompactCollector` | `src/heap/mark-compact.h:59` | 注释：young 与 old 两代共用的收集器 |
-| 58 | `MarkCompactCollector::CollectGarbage` | `src/heap/mark-compact.cc:525` | 本次流程出口，固定七步顺序 |
-| 59 | `MarkCompactCollector::Prepare` | `src/heap/mark-compact.cc:799` | 非增量路径在此 StartCompaction+StartMarking |
-| 60 | `MarkCompactCollector::StartCompaction` | `src/heap/mark-compact.cc:354` | 压缩的总开关与多处 bailout |
-| 61 | `MarkCompactCollector::CollectEvacuationCandidates` | `src/heap/mark-compact.cc:649` | 按碎片率选页，按空间分别执行 |
-| 62 | `MarkCompactCollector::AddEvacuationCandidate` | `src/heap/mark-compact.cc:330` | 标 flag 并入列 |
-| 63 | `MarkCompactCollector::StartMarking` | `src/heap/mark-compact.cc:442` | 建 worklist / visitor，清 ephemeron 表 |
-| 64 | `MarkCompactCollector::MarkLiveObjects` | `src/heap/mark-compact.cc:2507` | 收尾增量标记 + 根 + 闭包 + 并行 |
-| 65 | `MarkCompactCollector::MarkRoots` | `src/heap/mark-compact.cc:1872` | 精确根扫描 |
-| 66 | `MarkCompactCollector::MarkRootsFromConservativeStack` | `src/heap/mark-compact.cc:1919` | 保守栈扫描，之后才能定位精确根 |
-| 67 | `MarkCompactCollector::MarkTransitiveClosureFixpoint` | `src/heap/mark-compact.cc:2087` | ephemeron 不动点迭代 + 并行项 |
-| 68 | `MarkCompactCollector::FinishConcurrentMarking` | `src/heap/mark-compact.cc:822` | Join 并发任务并 flush chunk/native-context 数据 |
-| 69 | `MarkCompactCollector::ClearNonLiveReferences` | `src/heap/mark-compact.cc:2772` | 弱引用、transition array、flush bytecode |
-| 70 | `ConcurrentMarking` | `src/heap/concurrent-marking.h:34` | 注释即写明对象不可移动 |
-| 71 | `ConcurrentMarking::Run` | `src/heap/concurrent-marking.cc:297` | 每 64KB / 1000 对象检查一次中断 |
-| 72 | `ConcurrentMarking::TryScheduleJob` | `src/heap/concurrent-marking.cc:441` | 投递后台标记任务 |
-| 73 | `ConcurrentMarking::Join` | `src/heap/concurrent-marking.cc:511` | 暂停内等并发标记收尾 |
-| 74 | `MarkingWorklists` | `src/heap/marking-worklist.h:68` | 全局池 + 每线程 Local 视图 |
-| 75 | `MarkingProgressTracker` | `src/heap/marking-progress-tracker.h:30` | 大数组按 kMaxRegularHeapObjectSize 分块 |
-| 76 | `MarkBit` | `src/heap/marking.h:19` | 0→1 的原子转换就是「抢到标记权」 |
-| 77 | `MarkingBitmap` | `src/heap/marking.h:93` | 每 kTaggedSize 一字 1 bit，物理上只有一色位 |
-| 78 | `MarkingHelper::TryMarkAndPush` | `src/heap/marking-inl.h:347` | TryMark 与入队合成一个原子动作 |
-| 79 | `MarkingState` | `src/heap/marking-state.h:38` | 原子版标记状态，另有 NonAtomic 版供扫描后用 |
-| 80 | `IncrementalMarking` | `src/heap/incremental-marking.h:55` | 增量标记状态机 |
-| 81 | `IncrementalMarking::Start` | `src/heap/incremental-marking.cc:137` | 装配顺序：候选页→worklist→屏障→黑分配→根→并发任务 |
-| 82 | `IncrementalMarking::Step` | `src/heap/incremental-marking.cc:647` | 主线程小步，合并 on-hold 队列 |
-| 83 | `IncrementalMarking::AdvanceOnAllocation` | `src/heap/incremental-marking.cc:601` | 分配观察者驱动的步进 |
-| 84 | `IncrementalMarking::StartBlackAllocation` | `src/heap/incremental-marking.cc:274` | 黑分配：让新对象天生是黑 |
-| 85 | `IncrementalMarking::Stop` | `src/heap/incremental-marking.cc:388` | 暂停内终结增量标记 |
-| 86 | `IncrementalMarkingJob::ScheduleTask` | `src/heap/incremental-marking-job.cc:53` | 排一个可取消的标记任务 |
-| 87 | `Heap::FinalizeIncrementalMarkingAtomicallyIfRunning` | `src/heap/heap.cc:3363` | 需要「精确一次」GC 时的前置动作 |
+| 56 | `Heap::MarkCompact` | [`src/heap/heap.cc:2390`](../../../v8/src/heap/heap.cc#L2390) | 置 MARK_COMPACT、Prepare、CollectGarbage、Epilogue |
+| 57 | `MarkCompactCollector` | [`src/heap/mark-compact.h:59`](../../../v8/src/heap/mark-compact.h#L59) | 注释：young 与 old 两代共用的收集器 |
+| 58 | `MarkCompactCollector::CollectGarbage` | [`src/heap/mark-compact.cc:525`](../../../v8/src/heap/mark-compact.cc#L525) | 本次流程出口，固定七步顺序 |
+| 59 | `MarkCompactCollector::Prepare` | [`src/heap/mark-compact.cc:799`](../../../v8/src/heap/mark-compact.cc#L799) | 非增量路径在此 StartCompaction+StartMarking |
+| 60 | `MarkCompactCollector::StartCompaction` | [`src/heap/mark-compact.cc:354`](../../../v8/src/heap/mark-compact.cc#L354) | 压缩的总开关与多处 bailout |
+| 61 | `MarkCompactCollector::CollectEvacuationCandidates` | [`src/heap/mark-compact.cc:649`](../../../v8/src/heap/mark-compact.cc#L649) | 按碎片率选页，按空间分别执行 |
+| 62 | `MarkCompactCollector::AddEvacuationCandidate` | [`src/heap/mark-compact.cc:330`](../../../v8/src/heap/mark-compact.cc#L330) | 标 flag 并入列 |
+| 63 | `MarkCompactCollector::StartMarking` | [`src/heap/mark-compact.cc:442`](../../../v8/src/heap/mark-compact.cc#L442) | 建 worklist / visitor，清 ephemeron 表 |
+| 64 | `MarkCompactCollector::MarkLiveObjects` | [`src/heap/mark-compact.cc:2507`](../../../v8/src/heap/mark-compact.cc#L2507) | 收尾增量标记 + 根 + 闭包 + 并行 |
+| 65 | `MarkCompactCollector::MarkRoots` | [`src/heap/mark-compact.cc:1872`](../../../v8/src/heap/mark-compact.cc#L1872) | 精确根扫描 |
+| 66 | `MarkCompactCollector::MarkRootsFromConservativeStack` | [`src/heap/mark-compact.cc:1919`](../../../v8/src/heap/mark-compact.cc#L1919) | 保守栈扫描，之后才能定位精确根 |
+| 67 | `MarkCompactCollector::MarkTransitiveClosureFixpoint` | [`src/heap/mark-compact.cc:2087`](../../../v8/src/heap/mark-compact.cc#L2087) | ephemeron 不动点迭代 + 并行项 |
+| 68 | `MarkCompactCollector::FinishConcurrentMarking` | [`src/heap/mark-compact.cc:822`](../../../v8/src/heap/mark-compact.cc#L822) | Join 并发任务并 flush chunk/native-context 数据 |
+| 69 | `MarkCompactCollector::ClearNonLiveReferences` | [`src/heap/mark-compact.cc:2772`](../../../v8/src/heap/mark-compact.cc#L2772) | 弱引用、transition array、flush bytecode |
+| 70 | `ConcurrentMarking` | [`src/heap/concurrent-marking.h:34`](../../../v8/src/heap/concurrent-marking.h#L34) | 注释即写明对象不可移动 |
+| 71 | `ConcurrentMarking::Run` | [`src/heap/concurrent-marking.cc:297`](../../../v8/src/heap/concurrent-marking.cc#L297) | 每 64KB / 1000 对象检查一次中断 |
+| 72 | `ConcurrentMarking::TryScheduleJob` | [`src/heap/concurrent-marking.cc:441`](../../../v8/src/heap/concurrent-marking.cc#L441) | 投递后台标记任务 |
+| 73 | `ConcurrentMarking::Join` | [`src/heap/concurrent-marking.cc:511`](../../../v8/src/heap/concurrent-marking.cc#L511) | 暂停内等并发标记收尾 |
+| 74 | `MarkingWorklists` | [`src/heap/marking-worklist.h:68`](../../../v8/src/heap/marking-worklist.h#L68) | 全局池 + 每线程 Local 视图 |
+| 75 | `MarkingProgressTracker` | [`src/heap/marking-progress-tracker.h:30`](../../../v8/src/heap/marking-progress-tracker.h#L30) | 大数组按 kMaxRegularHeapObjectSize 分块 |
+| 76 | `MarkBit` | [`src/heap/marking.h:19`](../../../v8/src/heap/marking.h#L19) | 0→1 的原子转换就是「抢到标记权」 |
+| 77 | `MarkingBitmap` | [`src/heap/marking.h:93`](../../../v8/src/heap/marking.h#L93) | 每 kTaggedSize 一字 1 bit，物理上只有一色位 |
+| 78 | `MarkingHelper::TryMarkAndPush` | [`src/heap/marking-inl.h:347`](../../../v8/src/heap/marking-inl.h#L347) | TryMark 与入队合成一个原子动作 |
+| 79 | `MarkingState` | [`src/heap/marking-state.h:38`](../../../v8/src/heap/marking-state.h#L38) | 原子版标记状态，另有 NonAtomic 版供扫描后用 |
+| 80 | `IncrementalMarking` | [`src/heap/incremental-marking.h:55`](../../../v8/src/heap/incremental-marking.h#L55) | 增量标记状态机 |
+| 81 | `IncrementalMarking::Start` | [`src/heap/incremental-marking.cc:137`](../../../v8/src/heap/incremental-marking.cc#L137) | 装配顺序：候选页→worklist→屏障→黑分配→根→并发任务 |
+| 82 | `IncrementalMarking::Step` | [`src/heap/incremental-marking.cc:647`](../../../v8/src/heap/incremental-marking.cc#L647) | 主线程小步，合并 on-hold 队列 |
+| 83 | `IncrementalMarking::AdvanceOnAllocation` | [`src/heap/incremental-marking.cc:601`](../../../v8/src/heap/incremental-marking.cc#L601) | 分配观察者驱动的步进 |
+| 84 | `IncrementalMarking::StartBlackAllocation` | [`src/heap/incremental-marking.cc:274`](../../../v8/src/heap/incremental-marking.cc#L274) | 黑分配：让新对象天生是黑 |
+| 85 | `IncrementalMarking::Stop` | [`src/heap/incremental-marking.cc:388`](../../../v8/src/heap/incremental-marking.cc#L388) | 暂停内终结增量标记 |
+| 86 | `IncrementalMarkingJob::ScheduleTask` | [`src/heap/incremental-marking-job.cc:53`](../../../v8/src/heap/incremental-marking-job.cc#L53) | 排一个可取消的标记任务 |
+| 87 | `Heap::FinalizeIncrementalMarkingAtomicallyIfRunning` | [`src/heap/heap.cc:3363`](../../../v8/src/heap/heap.cc#L3363) | 需要「精确一次」GC 时的前置动作 |
 
 ### 4.5 老生代：压缩与清扫
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 88 | `MarkCompactCollector::Sweep` | `src/heap/mark-compact.cc:5933` | 只入队不扫，按空间逐个 StartSweepSpace |
-| 89 | `MarkCompactCollector::StartSweepSpace` | `src/heap/mark-compact.cc:5844` | 跳过候选页/黑页，零存活页直接释放 |
-| 90 | `Sweeper` | `src/heap/sweeper.h:36` | 清扫状态机与并发任务持有者 |
-| 91 | `Sweeper::StartSweeping` | `src/heap/sweeper.cc:314` | 按空闲字节降序排序，为疏散铺路 |
-| 92 | `Sweeper::StartSweeperTasks` | `src/heap/sweeper.cc:330` | 真正 PostJob 起并发清扫 |
-| 93 | `Sweeper::RawSweep` | `src/heap/sweeper.cc:577` | 按标记位切出空洞并挂回空闲列表 |
-| 94 | `Sweeper::ParallelSweepPage` | `src/heap/sweeper.cc:266` | 页锁 + 状态机，锁粒度即页 |
-| 95 | `Sweeper::FreeAndProcessFreedMemory` | `src/heap/sweeper.cc:417` | 释放区间并可选 zap/丢弃系统页 |
-| 96 | `Sweeper::FinishJobs` | `src/heap/sweeper.cc:356` | 扫完剩余页并 Join 所有任务 |
-| 97 | `Sweeper::EnsureCompleted` | `src/heap/sweeper.cc:387` | 主线程强制完成清扫的入口 |
-| 98 | `PagedSpaceBase::FreeDuringSweep` | `src/heap/paged-spaces-inl.h:138` | 清扫期释放走 FreeInternal<true> |
-| 99 | `PagedSpaceBase::RefillFreeList` | `src/heap/paged-spaces.cc:456` | 分配侧从已扫页补充空闲列表 |
-| 100 | `FreeList` | `src/heap/free-list.h:153` | 分类空闲列表，按大小分桶 |
-| 101 | `FreeList::Free` | `src/heap/free-list.cc:187` | 合并相邻空洞后挂入分类 |
-| 102 | `FreeList::Allocate` | `src/heap/free-list.cc:233` | 按大小选桶并切块返回 |
-| 103 | `MarkCompactCollector::Evacuate` | `src/heap/mark-compact.cc:5003` | 四段固定：prologue→并行搬→改指针→epilogue |
-| 104 | `MarkCompactCollector::EvacuatePrologue` | `src/heap/mark-compact.cc:4306` | 收集新空间待疏散页并翻转 semi-space |
-| 105 | `MarkCompactCollector::EvacuatePagesInParallel` | `src/heap/mark-compact.cc:4868` | 精确根 pinning 后 PostJob 并行搬页 |
-| 106 | `MarkCompactCollector::UpdatePointersAfterEvacuation` | `src/heap/mark-compact.cc:5472` | 根 → client heap → 页槽 → 指针表 |
-| 107 | `MarkCompactCollector::UpdatePointersInPointerTables` | `src/heap/mark-compact.cc:5633` | 间接指针表里指向被搬对象的表项 |
-| 108 | `MarkCompactCollector::RecordSlot` | `src/heap/mark-compact-inl.h:59` | 只记指向候选页/年轻代的槽 |
-| 109 | `MarkCompactCollector::PostProcessAbortedEvacuationCandidates` | `src/heap/mark-compact.cc:5761` | 中止页要补记未搬对象的槽 |
-| 110 | `CollectRememberedSetUpdatingItems` | `src/heap/mark-compact.cc:5454` | 把候选页变成待改指针的工作项 |
-| 111 | `Evacuator::EvacuatePage` | `src/heap/mark-compact.cc:4477` | 单页搬迁任务体 |
-| 112 | `LiveObjectVisitor::VisitMarkedObjects` | `src/heap/mark-compact.cc:4532` | 用标记位遍历存活对象 |
-| 113 | `RecordMigratedSlotVisitor` | `src/heap/mark-compact.cc:1280` | 新副本的槽重新登记到目标页 |
-| 114 | `PointersUpdatingVisitor` | `src/heap/mark-compact.cc:4201` | 根槽改写访问器，跳过保守栈与只读根 |
-| 115 | `NormalPage::MarkEvacuationCandidate` | `src/heap/normal-page.cc:107` | 置 flag 并从空闲列表摘除该页 |
-| 116 | `NormalPage::AbortEvacuation` | `src/heap/normal-page.cc:124` | 疏散中止标记，供保守栈 pinning 兜底 |
-| 117 | `MarkCompactCollector::Finish` | `src/heap/mark-compact.cc:868` | 重置标志、`StartSweeperTasks`、延迟释放页 |
-| 118 | `Heap::EnsureSweepingCompleted` | `src/heap/heap.cc:7151` | 下一次 GC 前强制收完上一次的清扫 |
+| 88 | `MarkCompactCollector::Sweep` | [`src/heap/mark-compact.cc:5933`](../../../v8/src/heap/mark-compact.cc#L5933) | 只入队不扫，按空间逐个 StartSweepSpace |
+| 89 | `MarkCompactCollector::StartSweepSpace` | [`src/heap/mark-compact.cc:5844`](../../../v8/src/heap/mark-compact.cc#L5844) | 跳过候选页/黑页，零存活页直接释放 |
+| 90 | `Sweeper` | [`src/heap/sweeper.h:36`](../../../v8/src/heap/sweeper.h#L36) | 清扫状态机与并发任务持有者 |
+| 91 | `Sweeper::StartSweeping` | [`src/heap/sweeper.cc:314`](../../../v8/src/heap/sweeper.cc#L314) | 按空闲字节降序排序，为疏散铺路 |
+| 92 | `Sweeper::StartSweeperTasks` | [`src/heap/sweeper.cc:330`](../../../v8/src/heap/sweeper.cc#L330) | 真正 PostJob 起并发清扫 |
+| 93 | `Sweeper::RawSweep` | [`src/heap/sweeper.cc:577`](../../../v8/src/heap/sweeper.cc#L577) | 按标记位切出空洞并挂回空闲列表 |
+| 94 | `Sweeper::ParallelSweepPage` | [`src/heap/sweeper.cc:266`](../../../v8/src/heap/sweeper.cc#L266) | 页锁 + 状态机，锁粒度即页 |
+| 95 | `Sweeper::FreeAndProcessFreedMemory` | [`src/heap/sweeper.cc:417`](../../../v8/src/heap/sweeper.cc#L417) | 释放区间并可选 zap/丢弃系统页 |
+| 96 | `Sweeper::FinishJobs` | [`src/heap/sweeper.cc:356`](../../../v8/src/heap/sweeper.cc#L356) | 扫完剩余页并 Join 所有任务 |
+| 97 | `Sweeper::EnsureCompleted` | [`src/heap/sweeper.cc:387`](../../../v8/src/heap/sweeper.cc#L387) | 主线程强制完成清扫的入口 |
+| 98 | `PagedSpaceBase::FreeDuringSweep` | [`src/heap/paged-spaces-inl.h:138`](../../../v8/src/heap/paged-spaces-inl.h#L138) | 清扫期释放走 FreeInternal<true> |
+| 99 | `PagedSpaceBase::RefillFreeList` | [`src/heap/paged-spaces.cc:456`](../../../v8/src/heap/paged-spaces.cc#L456) | 分配侧从已扫页补充空闲列表 |
+| 100 | `FreeList` | [`src/heap/free-list.h:153`](../../../v8/src/heap/free-list.h#L153) | 分类空闲列表，按大小分桶 |
+| 101 | `FreeList::Free` | [`src/heap/free-list.cc:187`](../../../v8/src/heap/free-list.cc#L187) | 合并相邻空洞后挂入分类 |
+| 102 | `FreeList::Allocate` | [`src/heap/free-list.cc:233`](../../../v8/src/heap/free-list.cc#L233) | 按大小选桶并切块返回 |
+| 103 | `MarkCompactCollector::Evacuate` | [`src/heap/mark-compact.cc:5003`](../../../v8/src/heap/mark-compact.cc#L5003) | 四段固定：prologue→并行搬→改指针→epilogue |
+| 104 | `MarkCompactCollector::EvacuatePrologue` | [`src/heap/mark-compact.cc:4306`](../../../v8/src/heap/mark-compact.cc#L4306) | 收集新空间待疏散页并翻转 semi-space |
+| 105 | `MarkCompactCollector::EvacuatePagesInParallel` | [`src/heap/mark-compact.cc:4868`](../../../v8/src/heap/mark-compact.cc#L4868) | 精确根 pinning 后 PostJob 并行搬页 |
+| 106 | `MarkCompactCollector::UpdatePointersAfterEvacuation` | [`src/heap/mark-compact.cc:5472`](../../../v8/src/heap/mark-compact.cc#L5472) | 根 → client heap → 页槽 → 指针表 |
+| 107 | `MarkCompactCollector::UpdatePointersInPointerTables` | [`src/heap/mark-compact.cc:5633`](../../../v8/src/heap/mark-compact.cc#L5633) | 间接指针表里指向被搬对象的表项 |
+| 108 | `MarkCompactCollector::RecordSlot` | [`src/heap/mark-compact-inl.h:59`](../../../v8/src/heap/mark-compact-inl.h#L59) | 只记指向候选页/年轻代的槽 |
+| 109 | `MarkCompactCollector::PostProcessAbortedEvacuationCandidates` | [`src/heap/mark-compact.cc:5761`](../../../v8/src/heap/mark-compact.cc#L5761) | 中止页要补记未搬对象的槽 |
+| 110 | `CollectRememberedSetUpdatingItems` | [`src/heap/mark-compact.cc:5454`](../../../v8/src/heap/mark-compact.cc#L5454) | 把候选页变成待改指针的工作项 |
+| 111 | `Evacuator::EvacuatePage` | [`src/heap/mark-compact.cc:4477`](../../../v8/src/heap/mark-compact.cc#L4477) | 单页搬迁任务体 |
+| 112 | `LiveObjectVisitor::VisitMarkedObjects` | [`src/heap/mark-compact.cc:4532`](../../../v8/src/heap/mark-compact.cc#L4532) | 用标记位遍历存活对象 |
+| 113 | `RecordMigratedSlotVisitor` | [`src/heap/mark-compact.cc:1280`](../../../v8/src/heap/mark-compact.cc#L1280) | 新副本的槽重新登记到目标页 |
+| 114 | `PointersUpdatingVisitor` | [`src/heap/mark-compact.cc:4201`](../../../v8/src/heap/mark-compact.cc#L4201) | 根槽改写访问器，跳过保守栈与只读根 |
+| 115 | `NormalPage::MarkEvacuationCandidate` | [`src/heap/normal-page.cc:107`](../../../v8/src/heap/normal-page.cc#L107) | 置 flag 并从空闲列表摘除该页 |
+| 116 | `NormalPage::AbortEvacuation` | [`src/heap/normal-page.cc:124`](../../../v8/src/heap/normal-page.cc#L124) | 疏散中止标记，供保守栈 pinning 兜底 |
+| 117 | `MarkCompactCollector::Finish` | [`src/heap/mark-compact.cc:868`](../../../v8/src/heap/mark-compact.cc#L868) | 重置标志、`StartSweeperTasks`、延迟释放页 |
+| 118 | `Heap::EnsureSweepingCompleted` | [`src/heap/heap.cc:7151`](../../../v8/src/heap/heap.cc#L7151) | 下一次 GC 前强制收完上一次的清扫 |
 
 ### 4.6 写屏障、remembered set 与句柄
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 119 | `WriteBarrier` | `src/heap/heap-write-barrier.h:70` | 所有屏障静态入口的宿主 |
-| 120 | `WriteBarrier::CombinedWriteBarrierInternal` | `src/heap/heap-write-barrier-inl.h:65` | C++ 快速路径，两个 chunk flag 剪枝 |
-| 121 | `WriteBarrier::CombinedWriteBarrierInternalSlow` | `src/heap/heap-write-barrier.cc:426` | 分代/shared + 标记两条慢路径 |
-| 122 | `WriteBarrier::GenerationalBarrierSlow` | `src/heap/heap-write-barrier.cc:452` | 主线程 OLD_TO_NEW、后台 OLD_TO_NEW_BACKGROUND |
-| 123 | `WriteBarrier::MarkingSlow` | `src/heap/heap-write-barrier.cc:34` | 落到 MarkingBarrier 的标灰与记槽 |
-| 124 | `MarkingBarrier` | `src/heap/marking-barrier.h:26` | 每 LocalHeap 一个标记屏障 |
-| 125 | `MarkingBarrier::Write` | `src/heap/marking-barrier.cc:40` | 标灰 + 必要时记 OLD_TO_OLD |
-| 126 | `MarkingBarrier::ActivateAll` | `src/heap/marking-barrier.cc:264` | 增量标记启动时全线程开启 |
-| 127 | `MarkingBarrier::DeactivateAll` | `src/heap/marking-barrier.cc:301` | 标记收尾后关闭，避免与候选页位冲突 |
-| 128 | `MarkingBarrier::PublishAll` | `src/heap/marking-barrier.cc:335` | 把各线程本地槽集合刷进全局 |
-| 129 | `MacroAssembler::RecordWrite` | `src/codegen/x64/macro-assembler-x64.cc:1205` | Sparkplug 的屏障生成，x64 |
-| 130 | `RememberedSet` | `src/heap/remembered-set.h:90` | 按类型参数化的插入/合并/迭代 |
-| 131 | `RememberedSetOperations` | `src/heap/remembered-set.h:25` | SlotSet 位操作的无状态封装 |
-| 132 | `RememberedSetType` | `src/heap/mutable-page.h:30` | 8 个类型 + 哨兵，方向语义各不相同 |
-| 133 | `SlotSet` | `src/heap/slot-set.h:127` | kTaggedSize 对齐槽的稀疏位图 |
-| 134 | `GlobalHandles` | `src/handles/global-handles.h:31` | 全局句柄即根，也是弱回调载体 |
-| 135 | `GlobalHandles::IterateStrongRoots` | `src/handles/global-handles.h:89` | full GC 的强根扫描 |
-| 136 | `GlobalHandles::IterateYoungStrongAndDependentRoots` | `src/handles/global-handles.cc:719` | minor GC 只扫年轻相关的全局句柄 |
-| 137 | `GlobalHandles::InvokeFirstPassWeakCallbacks` | `src/handles/global-handles.cc:826` | 第一遍弱回调，禁止分配 |
-| 138 | `GlobalHandles::PostGarbageCollectionProcessing` | `src/handles/global-handles.cc:872` | 第二遍 phantom 回调，允许分配 |
-| 139 | `TracedHandles::SetIsMarking` | `src/handles/traced-handles.h:302` | 让 traced handle 参与标记，而非只靠句柄表 |
+| 119 | `WriteBarrier` | [`src/heap/heap-write-barrier.h:70`](../../../v8/src/heap/heap-write-barrier.h#L70) | 所有屏障静态入口的宿主 |
+| 120 | `WriteBarrier::CombinedWriteBarrierInternal` | [`src/heap/heap-write-barrier-inl.h:65`](../../../v8/src/heap/heap-write-barrier-inl.h#L65) | C++ 快速路径，两个 chunk flag 剪枝 |
+| 121 | `WriteBarrier::CombinedWriteBarrierInternalSlow` | [`src/heap/heap-write-barrier.cc:426`](../../../v8/src/heap/heap-write-barrier.cc#L426) | 分代/shared + 标记两条慢路径 |
+| 122 | `WriteBarrier::GenerationalBarrierSlow` | [`src/heap/heap-write-barrier.cc:452`](../../../v8/src/heap/heap-write-barrier.cc#L452) | 主线程 OLD_TO_NEW、后台 OLD_TO_NEW_BACKGROUND |
+| 123 | `WriteBarrier::MarkingSlow` | [`src/heap/heap-write-barrier.cc:34`](../../../v8/src/heap/heap-write-barrier.cc#L34) | 落到 MarkingBarrier 的标灰与记槽 |
+| 124 | `MarkingBarrier` | [`src/heap/marking-barrier.h:26`](../../../v8/src/heap/marking-barrier.h#L26) | 每 LocalHeap 一个标记屏障 |
+| 125 | `MarkingBarrier::Write` | [`src/heap/marking-barrier.cc:40`](../../../v8/src/heap/marking-barrier.cc#L40) | 标灰 + 必要时记 OLD_TO_OLD |
+| 126 | `MarkingBarrier::ActivateAll` | [`src/heap/marking-barrier.cc:264`](../../../v8/src/heap/marking-barrier.cc#L264) | 增量标记启动时全线程开启 |
+| 127 | `MarkingBarrier::DeactivateAll` | [`src/heap/marking-barrier.cc:301`](../../../v8/src/heap/marking-barrier.cc#L301) | 标记收尾后关闭，避免与候选页位冲突 |
+| 128 | `MarkingBarrier::PublishAll` | [`src/heap/marking-barrier.cc:335`](../../../v8/src/heap/marking-barrier.cc#L335) | 把各线程本地槽集合刷进全局 |
+| 129 | `MacroAssembler::RecordWrite` | [`src/codegen/x64/macro-assembler-x64.cc:1205`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L1205) | Sparkplug 的屏障生成，x64 |
+| 130 | `RememberedSet` | [`src/heap/remembered-set.h:90`](../../../v8/src/heap/remembered-set.h#L90) | 按类型参数化的插入/合并/迭代 |
+| 131 | `RememberedSetOperations` | [`src/heap/remembered-set.h:25`](../../../v8/src/heap/remembered-set.h#L25) | SlotSet 位操作的无状态封装 |
+| 132 | `RememberedSetType` | [`src/heap/mutable-page.h:30`](../../../v8/src/heap/mutable-page.h#L30) | 8 个类型 + 哨兵，方向语义各不相同 |
+| 133 | `SlotSet` | [`src/heap/slot-set.h:127`](../../../v8/src/heap/slot-set.h#L127) | kTaggedSize 对齐槽的稀疏位图 |
+| 134 | `GlobalHandles` | [`src/handles/global-handles.h:31`](../../../v8/src/handles/global-handles.h#L31) | 全局句柄即根，也是弱回调载体 |
+| 135 | `GlobalHandles::IterateStrongRoots` | [`src/handles/global-handles.h:89`](../../../v8/src/handles/global-handles.h#L89) | full GC 的强根扫描 |
+| 136 | `GlobalHandles::IterateYoungStrongAndDependentRoots` | [`src/handles/global-handles.cc:719`](../../../v8/src/handles/global-handles.cc#L719) | minor GC 只扫年轻相关的全局句柄 |
+| 137 | `GlobalHandles::InvokeFirstPassWeakCallbacks` | [`src/handles/global-handles.cc:826`](../../../v8/src/handles/global-handles.cc#L826) | 第一遍弱回调，禁止分配 |
+| 138 | `GlobalHandles::PostGarbageCollectionProcessing` | [`src/handles/global-handles.cc:872`](../../../v8/src/handles/global-handles.cc#L872) | 第二遍 phantom 回调，允许分配 |
+| 139 | `TracedHandles::SetIsMarking` | [`src/handles/traced-handles.h:302`](../../../v8/src/handles/traced-handles.h#L302) | 让 traced handle 参与标记，而非只靠句柄表 |
 
 **合计 139 条**：分配与失败路径 13 条（4.1）、触发与调度 28 条（4.2）、**新生代 14 条**（4.3）、**老生代 63 条**（4.4 标记 32 条 + 4.5 压缩与清扫 31 条）、写屏障与句柄 21 条（4.6）。满足「锚点表 ≥18 条、新生代与老生代各 ≥5 条」的硬约束。
 
@@ -712,11 +712,11 @@ value_chunk->PointersToHereAreInteresting()  == false  -> return（标值不是�
 
 残留有三处，容易误读：
 
-1. `--minor-ms` 还留着，但改成只读且默认 false、描述写着 DEPRECATED（`minor_ms @ src/flags/flag-definitions.h:3836`）。它仍被 `NumberOfSemiSpaces` 读（`NumberOfSemiSpaces @ src/heap/heap.cc:403`），因为 `new_space` 数量按 `minor_ms ? 1 : 2` 算 —— 但该 flag 是只读常量 false，所以实际恒为 2。
+1. `--minor-ms` 还留着，但改成只读且默认 false、描述写着 DEPRECATED（[`minor_ms @ src/flags/flag-definitions.h:3836`](../../../v8/src/flags/flag-definitions.h#L3836)）。它仍被 `NumberOfSemiSpaces` 读（[`NumberOfSemiSpaces @ src/heap/heap.cc:403`](../../../v8/src/heap/heap.cc#L403)），因为 `new_space` 数量按 `minor_ms ? 1 : 2` 算 —— 但该 flag 是只读常量 false，所以实际恒为 2。
 2. `GarbageCollectionReason` 里 26 与 30 被删，注释写着 "was kFinalizeConcurrentMinorMS / kFinalizeMinorMSForMajorGC (deprecated, do not reuse)"。
-3. `RememberedSetType::SURVIVOR_TO_EXTERNAL_POINTER` 仍在（`src/heap/mutable-page.h:30`），但现在的注释与用法已经转到 ExternalPointerTable 的疏散（`src/sandbox/external-pointer-table.h:247` 有说明），不再是「MinorMS 标记产物」。
+3. `RememberedSetType::SURVIVOR_TO_EXTERNAL_POINTER` 仍在（[`src/heap/mutable-page.h:30`](../../../v8/src/heap/mutable-page.h#L30)），但现在的注释与用法已经转到 ExternalPointerTable 的疏散（[`src/sandbox/external-pointer-table.h:247`](../../../v8/src/sandbox/external-pointer-table.h#L247) 有说明），不再是「MinorMS 标记产物」。
 
-本文因此**只描述 Scavenger 一条年轻代路径**：`GarbageCollector` 枚举本身就只剩 `SCAVENGER` 与 `MARK_COMPACTOR` 两个值（`GarbageCollector @ src/common/globals.h:1863`），`YoungGenerationCollector()` 恒返回 `SCAVENGER`。
+本文因此**只描述 Scavenger 一条年轻代路径**：`GarbageCollector` 枚举本身就只剩 `SCAVENGER` 与 `MARK_COMPACTOR` 两个值（[`GarbageCollector @ src/common/globals.h:1863`](../../../v8/src/common/globals.h#L1863)），`YoungGenerationCollector()` 恒返回 `SCAVENGER`。
 
 ### 5.2 老生代：本文只覆盖 Mark-Sweep-Compact，压缩是可选的子路径
 
@@ -738,9 +738,9 @@ V8 没有独立的「mark-sweep only」收集器：`MarkCompactCollector` 一个
 `src/heap/WRITE_BARRIER.md` 把屏障实现分为 4 段（inline 快路径 / 延迟出线块 / shared CSA builtin / C++ 慢路径），并明确「CSA 与 interpreter 没有自己的屏障，复用 Turbofan 的」。本文覆盖：
 
 - **C++ 路径**：`WriteBarrier::CombinedWriteBarrierInternal`（§3.9）；
-- **Sparkplug (x64)**：`MacroAssembler::RecordWrite @ src/codegen/x64/macro-assembler-x64.cc:1205`，该实现没有延迟出线块，host 与 value 两个 flag 都在 inline 检查。
+- **Sparkplug (x64)**：[`MacroAssembler::RecordWrite @ src/codegen/x64/macro-assembler-x64.cc:1205`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L1205)，该实现没有延迟出线块，host 与 value 两个 flag 都在 inline 检查。
 
-**不覆盖**：TurboFan/Turboshaft 的 `kArchAtomicStoreWithWriteBarrier`（实测在 `src/compiler/backend/x64/code-generator-x64.cc:2272`，26 处引用）与 Maglev 的 `CheckAndEmitDeferredWriteBarrier`（6 处引用）的指令级生成细节 —— 那属于 FLOW-06 的后端发射范围。本文只用到它们的**语义契约**（快路径检查 host flag、延迟块检查 value flag），而这个契约在 `src/heap/WRITE_BARRIER.md` 与本树的 C++ 实现里是一致的。
+**不覆盖**：TurboFan/Turboshaft 的 `kArchAtomicStoreWithWriteBarrier`（实测在 [`src/compiler/backend/x64/code-generator-x64.cc:2272`](../../../v8/src/compiler/backend/x64/code-generator-x64.cc#L2272)，26 处引用）与 Maglev 的 `CheckAndEmitDeferredWriteBarrier`（6 处引用）的指令级生成细节 —— 那属于 FLOW-06 的后端发射范围。本文只用到它们的**语义契约**（快路径检查 host flag、延迟块检查 value flag），而这个契约在 `src/heap/WRITE_BARRIER.md` 与本树的 C++ 实现里是一致的。
 
 ### 5.5 明确不覆盖
 
@@ -755,37 +755,37 @@ V8 没有独立的「mark-sweep only」收集器：`MarkCompactCollector` 一个
 
 ### 6.1 入 ← FLOW-02（`H-BOOT-TO-HEAP`）
 
-- **from**：`SetupIsolateDelegate::SetupHeap @ src/init/setup-isolate-full.cc:14`
-- **to**：`Heap::SetUp @ src/heap/heap.cc:5276`
+- **from**：[`SetupIsolateDelegate::SetupHeap @ src/init/setup-isolate-full.cc:14`](../../../v8/src/init/setup-isolate-full.cc#L14)
+- **to**：[`Heap::SetUp @ src/heap/heap.cc:5276`](../../../v8/src/heap/heap.cc#L5276)
 - **衔接语义**：启动期 heap 的构造在这里完成。对 GC 重要的三件事在 `SetUp` 之后才成立：`deserialization_complete_` 必须为真（否则 `CollectGarbage` 里 `CHECK(always_allocate())` + `FatalProcessOutOfMemory("GC during deserialization")`，见 `CollectGarbage` 开头），`mark_compact_collector_` / `sweeper_` / `incremental_marking_` 必须已构造，`limits()` 必须已初始化（否则 `RecomputeLimits` 没有初值）。
 
 ### 6.2 入 ← FLOW-07（`H-OBJECTS-TO-GC`）
 
-- **from**：`Map::CopyWithField @ src/objects/map.cc:572`
-- **to**：`Heap::AllocateRaw @ src/heap/heap-inl.h:215`
+- **from**：[`Map::CopyWithField @ src/objects/map.cc:572`](../../../v8/src/objects/map.cc#L572)
+- **to**：[`Heap::AllocateRaw @ src/heap/heap-inl.h:215`](../../../v8/src/heap/heap-inl.h#L215)
 - **衔接语义**：对象模型一侧任何「造新对象」的动作最终都汇到 `Heap::AllocateRaw`，再进 §3.1 的分配链。这条 handoff 的方向是**单向**的：GC 不反向调用 Map 的构建逻辑，但 GC 会改 Map —— `MarkCompactCollector::ClearNonLiveReferences` 负责清 `ClearPotentialSimpleMapTransition` / `ClearFullMapTransitions` / `TrimDescriptorArray`，并把 `have_code_to_deoptimize_` 的代码交给 deoptimizer。也就是说「Map 的 transition tree 会被 GC 剪枝」，这是 FLOW-07 侧需要知道的约束。
 
 ### 6.3 出 → FLOW-11（`H-GC-TO-WASM`）
 
-- **from**：`Heap::CollectAllAvailableGarbage @ src/heap/heap.cc:1203`
-- **to**：`WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`（GC 侧调用点 `src/heap/heap.cc:1196`）
-- **裁定结果（契约 v1.1 已修订）**：原契约的 `to` 是 `CompilationState::TierUpAllFunctions @ src/wasm/module-compiler.cc:918`，行号本身正确，但**GC 侧不调用它**——全树 `TierUpAllFunctions()` 的调用点只有 `src/wasm/c-api.cc:1333`（`WasmSerializer` 序列化前强制把所有函数提到顶层），与 GC 无关。总控已把 `to` 改为 `WasmEngine::FlushLiftoffCode`。
+- **from**：[`Heap::CollectAllAvailableGarbage @ src/heap/heap.cc:1203`](../../../v8/src/heap/heap.cc#L1203)
+- **to**：[`WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)（GC 侧调用点 [`src/heap/heap.cc:1196`](../../../v8/src/heap/heap.cc#L1196)）
+- **裁定结果（契约 v1.1 已修订）**：原契约的 `to` 是 [`CompilationState::TierUpAllFunctions @ src/wasm/module-compiler.cc:918`](../../../v8/src/wasm/module-compiler.cc#L918)，行号本身正确，但**GC 侧不调用它**——全树 `TierUpAllFunctions()` 的调用点只有 [`src/wasm/c-api.cc:1333`](../../../v8/src/wasm/c-api.cc#L1333)（`WasmSerializer` 序列化前强制把所有函数提到顶层），与 GC 无关。总控已把 `to` 改为 `WasmEngine::FlushLiftoffCode`。
 - GC 与 wasm 的真实接触点实测有两条：
-  1. `CollectAllAvailableGarbage` → `FreeCachesOnMemoryPressure` → `wasm::GetWasmEngine()->FlushLiftoffCode()`（调用点 `src/heap/heap.cc:1196`，实现在 `WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`），条件是 `gc_reason` 为 `kLastResort` 或 `kMemoryPressure` **且** `v8_flags.flush_liftoff_code` 为真；
-  2. `mark-compact.cc:3100` 在标记收尾的并行项里调 `GetProcessWideWasmCodePointerTable()->SweepSegments()`（`V8_ENABLE_WEBASSEMBLY` 保护）。
+  1. `CollectAllAvailableGarbage` → `FreeCachesOnMemoryPressure` → `wasm::GetWasmEngine()->FlushLiftoffCode()`（调用点 [`src/heap/heap.cc:1196`](../../../v8/src/heap/heap.cc#L1196)，实现在 [`WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)），条件是 `gc_reason` 为 `kLastResort` 或 `kMemoryPressure` **且** `v8_flags.flush_liftoff_code` 为真；
+  2. [`mark-compact.cc:3100`](../../../v8/src/heap/mark-compact.cc#L3100) 在标记收尾的并行项里调 `GetProcessWideWasmCodePointerTable()->SweepSegments()`（`V8_ENABLE_WEBASSEMBLY` 保护）。
 - 因此本文按「GC 会回收 wasm 的 liftoff 代码与代码指针表段」这一实测语义写 §5.5 的边界；契约 v1.1 已据此把 `H-GC-TO-WASM` 的 `to` 定为 `WasmEngine::FlushLiftoffCode`。
 
 ---
 
 ## 7. open_questions
 
-1. **【已裁定】`H-GC-TO-WASM` 的语义**：契约 v1.1 已把 `to` 改为 `WasmEngine::FlushLiftoffCode`（`src/wasm/wasm-engine.cc:1075`），语义定为「GC 在最后手段/内存压力下冲刷 Liftoff 代码」，并补辅锚点 `SweepSegments`（`src/heap/mark-compact.cc:3100`）。原 `TierUpAllFunctions` 属 wasm 序列化路径，与 GC 无关。
-2. **三个枚举值无生产者**：`kContextDisposal`（`globals.h:1701`）、`kDeserializer`（:1704）、`kMakeHeapIterable`（:1713）除枚举定义与 `ToString` 分支外全树 0 命中。是历史残留、还是被某个未在本树体现的构建开关使用，本树无法判定。
-3. **`kFrozen` 默认不可达**：`Isolate::Freeze` → `Isolate::Freeze(bool)`（`src/execution/isolate.h:2528`）只在 `v8_flags.freeze_forces_marking_finalization` 为真时产生 `kFrozen`，而该 flag 默认 false（`src/flags/flag-definitions.h:2724`）。默认配置下这条路径是否真的永不触发，需要运行时确认。
-4. **`--concurrent-marking` 的实际生效值**：`src/flags/flag-definitions.h:2620` 定义为 true，但同文件 `:2624` 在缺少 `V8_ATOMIC_OBJECT_FIELD_WRITES` 的构建里把它定义为 false。本树没有 build 配置，无法判定目标产物选了哪支。这直接决定 §3.6 的「并发标记是否真的并发」。
+1. **【已裁定】`H-GC-TO-WASM` 的语义**：契约 v1.1 已把 `to` 改为 `WasmEngine::FlushLiftoffCode`（[`src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)），语义定为「GC 在最后手段/内存压力下冲刷 Liftoff 代码」，并补辅锚点 `SweepSegments`（[`src/heap/mark-compact.cc:3100`](../../../v8/src/heap/mark-compact.cc#L3100)）。原 `TierUpAllFunctions` 属 wasm 序列化路径，与 GC 无关。
+2. **三个枚举值无生产者**：`kContextDisposal`（[`globals.h:1701`](../../../v8/src/common/globals.h#L1701)）、`kDeserializer`（:1704）、`kMakeHeapIterable`（:1713）除枚举定义与 `ToString` 分支外全树 0 命中。是历史残留、还是被某个未在本树体现的构建开关使用，本树无法判定。
+3. **`kFrozen` 默认不可达**：`Isolate::Freeze` → `Isolate::Freeze(bool)`（[`src/execution/isolate.h:2528`](../../../v8/src/execution/isolate.h#L2528)）只在 `v8_flags.freeze_forces_marking_finalization` 为真时产生 `kFrozen`，而该 flag 默认 false（[`src/flags/flag-definitions.h:2724`](../../../v8/src/flags/flag-definitions.h#L2724)）。默认配置下这条路径是否真的永不触发，需要运行时确认。
+4. **`--concurrent-marking` 的实际生效值**：[`src/flags/flag-definitions.h:2620`](../../../v8/src/flags/flag-definitions.h#L2620) 定义为 true，但同文件 `:2624` 在缺少 `V8_ATOMIC_OBJECT_FIELD_WRITES` 的构建里把它定义为 false。本树没有 build 配置，无法判定目标产物选了哪支。这直接决定 §3.6 的「并发标记是否真的并发」。
 5. **疏散预算的常量**：`docs/heap/compaction.md` 提到 `v8_flags.max_compaction_pages`，但该 flag 全树 0 命中（不存在）。疏散页数上限实际由 `MarkCompactCollector::ComputeEvacuationHeuristics` 与 `CollectEvacuationCandidates` 内部常量决定，这些常量本文未逐条列出，其相互约束关系需要在有构建的环境里验证。
-6. **`docs/heap/marking-and-sweeping.md` 的 `kChunkSize` 数值**：文档写作 32KB，实测 `MarkingProgressTracker::kChunkSize = kMaxRegularHeapObjectSize`（`src/heap/marking-progress-tracker.h:32`），而 `kMaxRegularHeapObjectSize = 1 << (kPageSizeBits - 1)`（`src/common/globals.h:808`），x64 上 `kPageSizeBits = 18`（`src/base/build_config.h:80`）故为 128 KB。文档的 32KB 与本树不符，本文按 128 KB 理解，但未在运行中验证分块行为。
+6. **`docs/heap/marking-and-sweeping.md` 的 `kChunkSize` 数值**：文档写作 32KB，实测 `MarkingProgressTracker::kChunkSize = kMaxRegularHeapObjectSize`（[`src/heap/marking-progress-tracker.h:32`](../../../v8/src/heap/marking-progress-tracker.h#L32)），而 `kMaxRegularHeapObjectSize = 1 << (kPageSizeBits - 1)`（[`src/common/globals.h:808`](../../../v8/src/common/globals.h#L808)），x64 上 `kPageSizeBits = 18`（[`src/base/build_config.h:80`](../../../v8/src/base/build_config.h#L80)）故为 128 KB。文档的 32KB 与本树不符，本文按 128 KB 理解，但未在运行中验证分块行为。
 7. **`SlotSet` 的位图布局**：本文只写到「每 kTaggedSize 一槽、稀疏位图、按 bucket 分配」。`BasicSlotSet` 的两级结构与 `PossiblyEmptyBuckets` 的回收时机未逐行核对，属 FLOW-08/堆元数据细节。
-8. **`SURVIVOR_TO_EXTERNAL_POINTER` 的现状**：MinorMS 已删除，但该 remembered set 类型仍在。它现在由「年轻代提升时 EPT 迁移」使用（`src/sandbox/external-pointer-table.h:247` 的注释），完整迁移流程未展开，属 FLOW-08。
+8. **`SURVIVOR_TO_EXTERNAL_POINTER` 的现状**：MinorMS 已删除，但该 remembered set 类型仍在。它现在由「年轻代提升时 EPT 迁移」使用（[`src/sandbox/external-pointer-table.h:247`](../../../v8/src/sandbox/external-pointer-table.h#L247) 的注释），完整迁移流程未展开，属 FLOW-08。
 9. **暂停内的并行度**：`MarkLiveObjects` 里 `parallel_marking` 会 `MarkTransitiveClosureFixpoint` 起并行项，`ClearNonLiveReferences` 里也有 `ParallelItem`。这些并行项在暂停内的实际线程数由 platform worker 数决定，本文不给出任何数量或耗时结论。
 10. **本文未评价任何性能**：全文没有、也不应有暂停时长、吞吐、GC 频率的数字。凡涉及「快 / 慢」的判断都只基于代码里的分支顺序与注释给出的理由。

@@ -153,15 +153,15 @@ $ python3 verify_anchors.py _seed-anchors.md --strict   # 零漂移窗口
 
 1. **`docs/parsing/lazy-parsing-and-preparser.md` 有三处与代码不符**（`flow-parsing`）：
    - 该文引用的 `MustEagerlyCompile`、`track_unresolved_variables_` **全树不存在**（`grep -r` 0 命中）；
-   - 该文称 `SkipFunction` 调 `RestoreScopeAllocationData`，实测在 `Analyze`（`src/ast/scopes.cc:813`）；
-   - 该文称一元 `+` 触发 eager 编译，代码只找到 `(`（`parser.cc:2283`）与 `!`（`parser.cc:3811`）两处。
+   - 该文称 `SkipFunction` 调 `RestoreScopeAllocationData`，实测在 `Analyze`（[`src/ast/scopes.cc:813`](../../../v8/src/ast/scopes.cc#L813)）；
+   - 该文称一元 `+` 触发 eager 编译，代码只找到 `(`（`parser.cc:2283`）与 `!`（[`parser.cc:3811`](../../../v8/src/parsing/parser.cc#L3811)）两处。
 2. **`docs/runtime/hidden-classes-and-ics.md` 的 IC 状态表过时**（`flow-objects`）：
-   该文列 4 态，实测 `InlineCacheState`（`src/common/globals.h:1968`）有 **8 态**
+   该文列 4 态，实测 `InlineCacheState`（[`src/common/globals.h:1968`](../../../v8/src/common/globals.h#L1968)）有 **8 态**
    （多 `NO_FEEDBACK` / `RECOMPUTE_HANDLER` / `HOMOMORPHIC` / `GENERIC`）。
 3. **`docs/objects/fields-and-elements.md` 的 "Double 字段易致 map 废弃" 反了**（`flow-objects`）：
-   `MightCauseMapDeprecation()`（`src/objects/property-details.h:141`）对 Double 返回 false，
+   `MightCauseMapDeprecation()`（[`src/objects/property-details.h:141`](../../../v8/src/objects/property-details.h#L141)）对 Double 返回 false，
    只有 None/Smi 返回 true；废弃发生在「Smi→Double 需要分配 HeapNumber」时，不是「含 Double」时。
-4. **`src/parsing/rewriter.h:30` 注释陈旧**（`flow-parsing`）：注释称 "scopes have been analyzed"，
+4. **[`src/parsing/rewriter.h:30`](../../../v8/src/parsing/rewriter.h#L30) 注释陈旧**（`flow-parsing`）：注释称 "scopes have been analyzed"，
    而 `parser.cc:937` 的实际顺序是 Rewrite 先于 Analyze；该注释自 2010 年起未更新。
 
 ### 契约修订
@@ -210,7 +210,7 @@ $ python3 verify_anchors.py _seed-anchors.md --strict   # 零漂移窗口
 
 | # | 契约原文 | 实测 | 裁决 |
 | --- | --- | --- | --- |
-| R2 | `H-GC-TO-WASM` 的 to = `CompilationState::TierUpAllFunctions @ src/wasm/module-compiler.cc:918`，语义为"GC 与 wasm 代码空间管理" | 该函数**全树唯一调用点是 `src/wasm/c-api.cc:1333`（序列化 API）**，GC 侧从不调用。GC↔wasm 真实接触点：① `Heap::CollectAllAvailableGarbage` → `FlushLiftoffCode`（`src/heap/heap.cc:1196` → `src/wasm/wasm-engine.cc:1075`，条件 emergency/内存压力 + `v8_flags.flush_liftoff_code`）；② 并行清扫 `SweepWasmCodePointerTable` → `GetProcessWideWasmCodePointerTable()->SweepSegments()`（`src/heap/mark-compact.cc:3100`） | **采纳，已修订**：`H-GC-TO-WASM` 的 to 改为 `WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`，并把 `SweepSegments @ src/heap/mark-compact.cc:3100` 作为辅锚点。同步改了 `plan/00-execution-plan.md` §3、`plan/02-agent-prompts.md` FLOW-09/FLOW-11、`docs/_seed-anchors.md` |
+| R2 | `H-GC-TO-WASM` 的 to = [`CompilationState::TierUpAllFunctions @ src/wasm/module-compiler.cc:918`](../../../v8/src/wasm/module-compiler.cc#L918)，语义为"GC 与 wasm 代码空间管理" | 该函数**全树唯一调用点是 [`src/wasm/c-api.cc:1333`](../../../v8/src/wasm/c-api.cc#L1333)（序列化 API）**，GC 侧从不调用。GC↔wasm 真实接触点：① `Heap::CollectAllAvailableGarbage` → `FlushLiftoffCode`（[`src/heap/heap.cc:1196`](../../../v8/src/heap/heap.cc#L1196) → [`src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)，条件 emergency/内存压力 + `v8_flags.flush_liftoff_code`）；② 并行清扫 `SweepWasmCodePointerTable` → `GetProcessWideWasmCodePointerTable()->SweepSegments()`（[`src/heap/mark-compact.cc:3100`](../../../v8/src/heap/mark-compact.cc#L3100)） | **采纳，已修订**：`H-GC-TO-WASM` 的 to 改为 [`WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)，并把 [`SweepSegments @ src/heap/mark-compact.cc:3100`](../../../v8/src/heap/mark-compact.cc#L3100) 作为辅锚点。同步改了 `plan/00-execution-plan.md` §3、`plan/02-agent-prompts.md` FLOW-09/FLOW-11、`docs/_seed-anchors.md` |
 | R3 | plan §1.1 写 `include/` **33,948 行** | `.h` 实为 **33,741 行**（112 个）；33,948 是**含 json/pdl/README 等全部 123 个文件**的总行数 | **采纳，已修正**：计划表格改为两个口径分列 |
 | R4 | 提示词写 `src/builtins/x64/builtins-x64.cc` **9488 行** | 实为 **6410 行**；9488 属 `src/compiler/backend/x64/code-generator-x64.cc` | **采纳，已修正**：计划 §4.5 与提示词 §0/§3/§6 共 3 处 |
 
@@ -222,8 +222,8 @@ $ python3 verify_anchors.py _seed-anchors.md --strict   # 零漂移窗口
 | E8 | `docs/heap/compaction.md` | 引用 `v8_flags.max_compaction_pages` | 该 flag **全树 0 命中** |
 | E9 | `docs/heap/marking-and-sweeping.md:46` | 称 `kChunkSize` 为 32KB | 实测 `kMaxRegularHeapObjectSize = 1<<(18-1) = 128KB`（x64） |
 | E10 | `docs/runtime/`（异常相关） | `pending_exception` / `scheduled_exception` / `Isolate::FindHandler` / `PromoteScheduledException` / `BytecodeArray::LookupRange` 等 | 全树 0 命中；实际为 `ThreadLocalTop::exception_` + `Isolate::UnwindAndFindHandler` + `HandlerTable::LookupHandlerIndexForRange`（双槽已统一，见 `12203e0c46b`） |
-| E11 | `src/interpreter/interpreter.h:74-75` 注释 | 称 `GetBytecodeHandler` 惰性反序列化 | 该语义已于 `f5ef9f363ae`(2018) 删除；且该函数生产代码已无调用者 |
-| E12 | `include/v8-fast-api-calls.h:37` 注释 | 引用 `CFunction::MakeWithFallbackSupport` | 全树仅此 1 处命中，**无定义**；`FastApiCallbackOptions`（`:461`）也无 `fallback` 成员 |
+| E11 | [`src/interpreter/interpreter.h:74-75`](../../../v8/src/interpreter/interpreter.h#L74-L75) 注释 | 称 `GetBytecodeHandler` 惰性反序列化 | 该语义已于 `f5ef9f363ae`(2018) 删除；且该函数生产代码已无调用者 |
+| E12 | [`include/v8-fast-api-calls.h:37`](../../../v8/include/v8-fast-api-calls.h#L37) 注释 | 引用 `CFunction::MakeWithFallbackSupport` | 全树仅此 1 处命中，**无定义**；`FastApiCallbackOptions`（`:461`）也无 `fallback` 成员 |
 | E13 | `src/builtins/builtins-definitions.h` 相关 docs | `TFH_TSA` / field-offsets.h / class-verifiers / objects-printer / `*FromDSLAssembler` / predeclaration-visitor | 均 0 命中或名称已变（详见 `03-builtins-and-torque.md` §5.3 的 E7–E12） |
 
 **放行第 3 批**：9 份全绿（零漂移），无自创 anchor，源码树干净。
@@ -246,11 +246,11 @@ $ python3 verify_anchors.py _seed-anchors.md --strict   # 零漂移窗口
 | --- | --- | --- |
 | L1 | `flow-backend` 指出：任务说「契约 §七 有 E1–E13」，实际我只把 E7–E12 写进了 `03-run-log.md`，没并入契约 | **已补**：把 E7–E13 正式并入 `01-contract.md` §7.1，新增 §7.2（E14–E16）、§7.3（E17–E21）、§7.4（Turboshaft/TurboFan 澄清）。现契约 E1–E21 齐全 |
 | L2 | `flow-sandbox` 指出：契约 scope_in 里的 `code-pointer-table` 已被删除 | **已修**：`src/sandbox/code-pointer-table.h` 确实不存在（提交 `bafbb8a8025`，HEAD 祖先）；改为 `TrustedPointerTable` + `JSDispatchTable`，记入 E18 |
-| L3 | `flow-sandbox` 指出：`TracedHandle` 不是公共类型名 | **已修**：公共类型是 `TracedReference`（`include/v8-traced-handle.h:166`），已在契约与提示词中更正 |
+| L3 | `flow-sandbox` 指出：`TracedHandle` 不是公共类型名 | **已修**：公共类型是 `TracedReference`（[`include/v8-traced-handle.h:166`](../../../v8/include/v8-traced-handle.h#L166)），已在契约与提示词中更正 |
 
 **本批最重要的技术澄清（已写入契约 §7.4，供 11/12 引用）**：
 `--turboshaft` 默认 `true`，但描述是 "enable TurboFan's **Turboshaft phases** for JS"；
-`src/compiler/pipeline.cc:803-828` 显示默认路径仍是
+[`src/compiler/pipeline.cc:803-828`](../../../v8/src/compiler/pipeline.cc#L803-L828) 显示默认路径仍是
 `CreateGraph`(SoN 前端) → `OptimizeTurbofanGraph` → `CreateGraphFromTurbofan` → `OptimizeTurboshaftGraph`。
 只有 `--turbolev`（默认 **false**）才跳过 SoN 前端。**"Turboshaft 已取代 TurboFan"是错的。**
 
@@ -267,12 +267,12 @@ $ python3 verify_anchors.py _seed-anchors.md --strict   # 零漂移窗口
 
 | # | 疏漏 | 处理 |
 | --- | --- | --- |
-| L4 | `flow-wasm` 指出 `09-garbage-collection.md` 仍写着 `H-GC-TO-WASM` 的**旧 to**（`TierUpAllFunctions`），没随契约修订更新 | **已回修 09**：front-matter handoff、§6.3 正文、§7 open_questions 第 1 条、§3 偏差段全部改为 `WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`，并标注"已由总控裁定"。回修后 316 anchors / 0 failed（strict） |
+| L4 | `flow-wasm` 指出 `09-garbage-collection.md` 仍写着 `H-GC-TO-WASM` 的**旧 to**（`TierUpAllFunctions`），没随契约修订更新 | **已回修 09**：front-matter handoff、§6.3 正文、§7 open_questions 第 1 条、§3 偏差段全部改为 [`WasmEngine::FlushLiftoffCode @ src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)，并标注"已由总控裁定"。回修后 316 anchors / 0 failed（strict） |
 
 **本批的关键更正**：
 `debug break slot` 机制**已于 2017 年删除**（提交 `491d94dc335`，"remove support for full-codegen"）。
-现在断点打的是**字节码**（`BytecodeArrayIterator::ApplyDebugBreak @ src/interpreter/bytecode-array-iterator.cc:123`）；
-`Debug::Break` 的调用者只有 `src/runtime/runtime-debug.cc:97` 与 `:165`，机器码里没有直接 call。
+现在断点打的是**字节码**（[`BytecodeArrayIterator::ApplyDebugBreak @ src/interpreter/bytecode-array-iterator.cc:123`](../../../v8/src/interpreter/bytecode-array-iterator.cc#L123)）；
+`Debug::Break` 的调用者只有 [`src/runtime/runtime-debug.cc:97`](../../../v8/src/runtime/runtime-debug.cc#L97) 与 `:165`，机器码里没有直接 call。
 
 ---
 

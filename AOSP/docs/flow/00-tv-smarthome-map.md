@@ -82,7 +82,7 @@ open_questions:
 
 这是理解 TV 代码的第一把钥匙。**所有 TV 服务都不是无条件启动的**，而是由 system feature 决定：
 
-`frameworks/base/services/java/com/android/server/SystemServer.java:2530` 起：
+[`frameworks/base/services/java/com/android/server/SystemServer.java:2530`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2530) 起：
 
 ```java
 // HDMI CEC 控制
@@ -338,7 +338,7 @@ make -j$(nproc)
 
 | 文档 | 内容 | 入口锚点 |
 | --- | --- | --- |
-| **TIF-01 输入源管理** | `TvInputManagerService` 如何管理多个输入源、EPG 数据如何同步 | `SystemServer.java:2546` |
+| **TIF-01 输入源管理** | `TvInputManagerService` 如何管理多个输入源、EPG 数据如何同步 | [`SystemServer.java:2546`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2546) |
 | **TIF-02 Tuner 资源仲裁** | 多 App 抢 Tuner 时如何分配/抢占，`TunerResourceManager` 的优先级模型 | `TunerResourceManagerService.java` |
 | **TIF-03 播放链路** | 从 `TvView` 到 `IFrontend`/`IDemux`/`IFilter` 的完整数据流 | `frameworks/av/services/tuner/TunerService.cpp` |
 
@@ -384,7 +384,7 @@ make -j$(nproc)
 
 | 用途 | 路径 |
 | --- | --- |
-| TV 服务门控 | `frameworks/base/services/java/com/android/server/SystemServer.java:2530-2566` |
+| TV 服务门控 | [`frameworks/base/services/java/com/android/server/SystemServer.java:2530-2566`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2530-L2566) |
 | TIF 管理服务 | `frameworks/base/services/core/java/com/android/server/tv/TvInputManagerService.java` |
 | Tuner 仲裁 | `frameworks/base/services/core/java/com/android/server/tv/tunerresourcemanager/` |
 | HDMI/CEC 服务 | `frameworks/base/services/core/java/com/android/server/hdmi/` |
@@ -405,20 +405,20 @@ make -j$(nproc)
 
 | 符号 | 文件:行号 | 作用 |
 | --- | --- | --- |
-| HDMI CEC 服务门控 | `frameworks/base/services/java/com/android/server/SystemServer.java:2529` | `FEATURE_HDMI_CEC` 检查 |
-| `startService(HdmiControlService)` | `frameworks/base/services/java/com/android/server/SystemServer.java:2531` | 启动 CEC 服务 |
-| TvInteractiveApp 门控 | `frameworks/base/services/java/com/android/server/SystemServer.java:2534` | `LIVE_TV` 或 `LEANBACK` |
-| `startService(TvInteractiveAppManagerService)` | `frameworks/base/services/java/com/android/server/SystemServer.java:2537` | 交互式电视应用管理 |
-| TvInputManager 门控 | `frameworks/base/services/java/com/android/server/SystemServer.java:2543` | 同上条件 |
-| `startService(TvInputManagerService)` | `frameworks/base/services/java/com/android/server/SystemServer.java:2546` | TIF 核心服务 |
-| TunerResourceManager 门控 | `frameworks/base/services/java/com/android/server/SystemServer.java:2551` | `FEATURE_TUNER` |
-| `startService(TunerResourceManagerService)` | `frameworks/base/services/java/com/android/server/SystemServer.java:2553` | Tuner 资源仲裁 |
-| TvRemoteService 门控 | `frameworks/base/services/java/com/android/server/SystemServer.java:2564` | `FEATURE_LEANBACK` |
-| `startService(TvRemoteService)` | `frameworks/base/services/java/com/android/server/SystemServer.java:2566` | TV 遥控器 |
-| TV product 定义 | `device/google/atv/products/AndroidProducts.mk:18` | lunch 目标定义说明 |
-| `PRODUCT_NAME := sdk_atv_x86` | `device/google/atv/products/sdk_atv_x86.mk:26` | SDK ATV x86 目标名 |
-| `inherit-product` atv_system | `device/google/atv/products/atv_base.mk:18` | TV 公共配置继承 |
-| `TARGET_ARCH := x86` | `device/google/atv/emulator_x86/BoardConfig.mk:18` | 模拟器板级架构 |
+| HDMI CEC 服务门控 | [`frameworks/base/services/java/com/android/server/SystemServer.java:2529`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2529) | `FEATURE_HDMI_CEC` 检查 |
+| `startService(HdmiControlService)` | [`frameworks/base/services/java/com/android/server/SystemServer.java:2531`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2531) | 启动 CEC 服务 |
+| TvInteractiveApp 门控 | [`frameworks/base/services/java/com/android/server/SystemServer.java:2534`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2534) | `LIVE_TV` 或 `LEANBACK` |
+| `startService(TvInteractiveAppManagerService)` | [`frameworks/base/services/java/com/android/server/SystemServer.java:2537`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2537) | 交互式电视应用管理 |
+| TvInputManager 门控 | [`frameworks/base/services/java/com/android/server/SystemServer.java:2543`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2543) | 同上条件 |
+| `startService(TvInputManagerService)` | [`frameworks/base/services/java/com/android/server/SystemServer.java:2546`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2546) | TIF 核心服务 |
+| TunerResourceManager 门控 | [`frameworks/base/services/java/com/android/server/SystemServer.java:2551`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2551) | `FEATURE_TUNER` |
+| `startService(TunerResourceManagerService)` | [`frameworks/base/services/java/com/android/server/SystemServer.java:2553`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2553) | Tuner 资源仲裁 |
+| TvRemoteService 门控 | [`frameworks/base/services/java/com/android/server/SystemServer.java:2564`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2564) | `FEATURE_LEANBACK` |
+| `startService(TvRemoteService)` | [`frameworks/base/services/java/com/android/server/SystemServer.java:2566`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2566) | TV 遥控器 |
+| TV product 定义 | [`device/google/atv/products/AndroidProducts.mk:18`](../../../../../AOSP/aosp/device/google/atv/products/AndroidProducts.mk#L18) | lunch 目标定义说明 |
+| `PRODUCT_NAME := sdk_atv_x86` | [`device/google/atv/products/sdk_atv_x86.mk:26`](../../../../../AOSP/aosp/device/google/atv/products/sdk_atv_x86.mk#L26) | SDK ATV x86 目标名 |
+| `inherit-product` atv_system | [`device/google/atv/products/atv_base.mk:18`](../../../../../AOSP/aosp/device/google/atv/products/atv_base.mk#L18) | TV 公共配置继承 |
+| `TARGET_ARCH := x86` | [`device/google/atv/emulator_x86/BoardConfig.mk:18`](../../../../../AOSP/aosp/device/google/atv/emulator_x86/BoardConfig.mk#L18) | 模拟器板级架构 |
 | `interface ITuner` | `hardware/interfaces/tv/tuner/1.0/ITuner.hal:28` | 顶层 Tuner 接口 |
 | `interface IFrontend` | `hardware/interfaces/tv/tuner/1.0/IFrontend.hal:27` | 解调器（DVB/ATSC/ISDB） |
 | `interface IDemux` | `hardware/interfaces/tv/tuner/1.0/IDemux.hal:29` | 解复用 |
@@ -429,8 +429,8 @@ make -j$(nproc)
 | `interface ITuner extends @1.0` | `hardware/interfaces/tv/tuner/1.1/ITuner.hal:27` | Tuner HAL 1.1 增量 |
 | `interface IHdmiCec` | `hardware/interfaces/tv/cec/1.0/IHdmiCec.hal:24` | CEC 控制接口 |
 | `interface IHdmiCec extends @1.0` | `hardware/interfaces/tv/cec/1.1/IHdmiCec.hal:28` | CEC HAL 1.1 增量 |
-| `interface IHdmiConnection` | `hardware/interfaces/tv/hdmi/connection/aidl/aidl_api/android.hardware.tv.hdmi.connection/current/android/hardware/tv/hdmi/connection/IHdmiConnection.aidl:36` | HDMI 端口管理（AIDL） |
+| `interface IHdmiConnection` | [`hardware/interfaces/tv/hdmi/connection/aidl/aidl_api/android.hardware.tv.hdmi.connection/current/android/hardware/tv/hdmi/connection/IHdmiConnection.aidl:36`](../../../../../AOSP/aosp/hardware/interfaces/tv/hdmi/connection/aidl/aidl_api/android.hardware.tv.hdmi.connection/current/android/hardware/tv/hdmi/connection/IHdmiConnection.aidl#L36) | HDMI 端口管理（AIDL） |
 | `interface ITvInput` | `hardware/interfaces/tv/input/1.0/ITvInput.hal:21` | TV 输入设备接口 |
-| `class TvProvider` | `packages/providers/TvProvider/src/com/android/providers/tv/TvProvider.java:88` | 频道数据存储（ContentProvider） |
-| `class CompanionDeviceManager` | `frameworks/base/core/java/android/companion/CompanionDeviceManager.java:98` | 设备配对框架 |
-| `cc_library_static` openthread | `external/openthread/Android.bp:468` | Thread 协议栈静态库 |
+| `class TvProvider` | [`packages/providers/TvProvider/src/com/android/providers/tv/TvProvider.java:88`](../../../../../AOSP/aosp/packages/providers/TvProvider/src/com/android/providers/tv/TvProvider.java#L88) | 频道数据存储（ContentProvider） |
+| `class CompanionDeviceManager` | [`frameworks/base/core/java/android/companion/CompanionDeviceManager.java:98`](../../../../../AOSP/aosp/frameworks/base/core/java/android/companion/CompanionDeviceManager.java#L98) | 设备配对框架 |
+| `cc_library_static` openthread | [`external/openthread/Android.bp:468`](../../../../../AOSP/aosp/external/openthread/Android.bp#L468) | Thread 协议栈静态库 |

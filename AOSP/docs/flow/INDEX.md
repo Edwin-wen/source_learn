@@ -10,17 +10,17 @@
 
 | ID | 流程 | 文档 | 入口锚点 | 出口锚点 | 上游 | 下游 | 状态 | 置信度 | 锚点 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: |
-| FLOW-01 | 启动与 init | [01-boot-init.md](./01-boot-init.md) | `FirstStageMain` `first_stage_init.cpp:315` | `main` `app_main.cpp:173` | — | 02 / 04 | done | high | 53 |
-| FLOW-02 | zygote 与进程创建 | [02-zygote-process.md](./02-zygote-process.md) | `main` `app_main.cpp:173` | `main` `ActivityThread.java:8543` | 01 | 03 / 04 | done | high | 79 |
-| FLOW-03 | Activity 启动 | [03-activity-launch.md](./03-activity-launch.md) | `ActivityStarter.execute` `ActivityStarter.java:715` | `onWindowsDrawn` `ActivityRecord.java:6946` | 02 / 04 | 05 | done | high | 85 |
-| FLOW-04 | Binder IPC | [04-binder-ipc.md](./04-binder-ipc.md) | `defaultServiceManager` `IServiceManager.cpp:147` | `execTransact` `Binder.java:1425` | 01 / 02 | 03 / 05 | done | high | 74 |
-| **FLOW-04K** | **Binder 内核（架构）** | [04k1-binder-kernel-arch.md](./04k1-binder-kernel-arch.md) | `binder_init` `binder.c:6118` | `binder_alloc_mmap_handler` `binder_alloc.c:734` | — | 04K2 | done | high | 19 |
-| **FLOW-04K2** | **Binder 内核（事务链）** | [04k2-binder-transaction.md](./04k2-binder-transaction.md) | `binder_ioctl` `binder.c:4986` | `binder_thread_read` `binder.c:4189` | 04K | — | done | high | 23 |
-| **FLOW-04K3** | **Binder 内核（缓冲/线程池）** | [04k3-binder-buffer.md](./04k3-binder-buffer.md) | `binder_alloc_new_buf` `binder_alloc.c:576` | `BR_SPAWN_LOOPER` `binder.c:4537` | 04K2 | — | done | high | 22 |
-| **FLOW-SE** | **SELinux 定域 + Perfetto** | [04k4-selinux-perfetto.md](./04k4-selinux-perfetto.md) | `ComputeContextFromExecutable` `service.cpp:78` | `LayerDataSource::Initialize` `LayerDataSource.cpp:27` | 01 / 02 | 05 | done | high | 35 |
-| FLOW-05 | 显示与渲染 | [05-display-render.md](./05-display-render.md) | `doFrame` `Choreographer.java:846` | `SurfaceFlinger::composite` `SurfaceFlinger.cpp:2659` | 03 / 04 | 06 | done | high | 74 |
-| FLOW-06 | 输入子系统 | [06-input.md](./06-input.md) | `InputManager::InputManager` `InputManager.cpp:128` | `onInputEvent` `ViewRootImpl.java:9948` | 05 | — | done | high | 47 |
-| FLOW-07 | 构建与烧录 | [07-build-image.md](./07-build-image.md) | `make` 函数 `envsetup.sh:1922` | `fastboot flashall -w` `installImage.sh:4` | — | 01 | done | high | 73 |
+| FLOW-01 | 启动与 init | [01-boot-init.md](./01-boot-init.md) | `FirstStageMain` [`first_stage_init.cpp:315`](../../../../../AOSP/aosp/system/core/init/first_stage_init.cpp#L315) | `main` [`app_main.cpp:173`](../../../../../AOSP/aosp/frameworks/base/cmds/app_process/app_main.cpp#L173) | — | 02 / 04 | done | high | 53 |
+| FLOW-02 | zygote 与进程创建 | [02-zygote-process.md](./02-zygote-process.md) | `main` [`app_main.cpp:173`](../../../../../AOSP/aosp/frameworks/base/cmds/app_process/app_main.cpp#L173) | `main` [`ActivityThread.java:8543`](../../../../../AOSP/aosp/frameworks/base/core/java/android/app/ActivityThread.java#L8543) | 01 | 03 / 04 | done | high | 79 |
+| FLOW-03 | Activity 启动 | [03-activity-launch.md](./03-activity-launch.md) | `ActivityStarter.execute` [`ActivityStarter.java:715`](../../../../../AOSP/aosp/frameworks/base/services/core/java/com/android/server/wm/ActivityStarter.java#L715) | `onWindowsDrawn` [`ActivityRecord.java:6946`](../../../../../AOSP/aosp/frameworks/base/services/core/java/com/android/server/wm/ActivityRecord.java#L6946) | 02 / 04 | 05 | done | high | 85 |
+| FLOW-04 | Binder IPC | [04-binder-ipc.md](./04-binder-ipc.md) | `defaultServiceManager` [`IServiceManager.cpp:147`](../../../../../AOSP/aosp/frameworks/native/libs/binder/IServiceManager.cpp#L147) | `execTransact` [`Binder.java:1425`](../../../../../AOSP/aosp/frameworks/base/core/java/android/os/Binder.java#L1425) | 01 / 02 | 03 / 05 | done | high | 74 |
+| **FLOW-04K** | **Binder 内核（架构）** | [04k1-binder-kernel-arch.md](./04k1-binder-kernel-arch.md) | `binder_init` [`binder.c:6118`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L6118) | `binder_alloc_mmap_handler` [`binder_alloc.c:734`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L734) | — | 04K2 | done | high | 19 |
+| **FLOW-04K2** | **Binder 内核（事务链）** | [04k2-binder-transaction.md](./04k2-binder-transaction.md) | `binder_ioctl` [`binder.c:4986`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4986) | `binder_thread_read` [`binder.c:4189`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4189) | 04K | — | done | high | 23 |
+| **FLOW-04K3** | **Binder 内核（缓冲/线程池）** | [04k3-binder-buffer.md](./04k3-binder-buffer.md) | `binder_alloc_new_buf` [`binder_alloc.c:576`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L576) | `BR_SPAWN_LOOPER` [`binder.c:4537`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L4537) | 04K2 | — | done | high | 22 |
+| **FLOW-SE** | **SELinux 定域 + Perfetto** | [04k4-selinux-perfetto.md](./04k4-selinux-perfetto.md) | `ComputeContextFromExecutable` [`service.cpp:78`](../../../../../AOSP/aosp/system/core/init/service.cpp#L78) | `LayerDataSource::Initialize` [`LayerDataSource.cpp:27`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L27) | 01 / 02 | 05 | done | high | 35 |
+| FLOW-05 | 显示与渲染 | [05-display-render.md](./05-display-render.md) | `doFrame` [`Choreographer.java:846`](../../../../../AOSP/aosp/frameworks/base/core/java/android/view/Choreographer.java#L846) | `SurfaceFlinger::composite` [`SurfaceFlinger.cpp:2659`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/SurfaceFlinger.cpp#L2659) | 03 / 04 | 06 | done | high | 74 |
+| FLOW-06 | 输入子系统 | [06-input.md](./06-input.md) | `InputManager::InputManager` [`InputManager.cpp:128`](../../../../../AOSP/aosp/frameworks/native/services/inputflinger/InputManager.cpp#L128) | `onInputEvent` [`ViewRootImpl.java:9948`](../../../../../AOSP/aosp/frameworks/base/core/java/android/view/ViewRootImpl.java#L9948) | 05 | — | done | high | 47 |
+| FLOW-07 | 构建与烧录 | [07-build-image.md](./07-build-image.md) | `make` 函数 [`envsetup.sh:1922`](../../../../../AOSP/aosp/build/envsetup.sh#L1922) | `fastboot flashall -w` [`installImage.sh:4`](../../../../../AOSP/aosp/installImage.sh#L4) | — | 01 | done | high | 73 |
 
 **合计：1206 条锚点，机械校验 1206 通过 / 0 失败。**（其中 64 条来自内核源码 android-4.19-stable，35 条来自 libselinux）
 
@@ -32,7 +32,7 @@
 
 要点：
 - 本树**可直接编 ATV**：`lunch sdk_atv_x86` / `aosp_tv_arm64`（`device/google/atv/products/`）
-- TV 服务全部由 **system feature 门控**（`SystemServer.java:2529-2566`），手机上没有
+- TV 服务全部由 **system feature 门控**（[`SystemServer.java:2529-2566`](../../../../../AOSP/aosp/frameworks/base/services/java/com/android/server/SystemServer.java#L2529-L2566)），手机上没有
 - 可研究代码约 **8 万行**：TIF 4697 + HDMI/CEC 28188 + TunerRM 3632 + 媒体框架 21609
 - **Matter 完全不在本树**；Thread 只有 apex 空壳；能研究的是 OpenThread(620 文件) + CompanionDeviceManager
 
@@ -142,11 +142,11 @@ FLOW-07 烧录 → FLOW-01 init → FLOW-02 zygote fork
 
 这几条在多个文档中被独立提到，且结论一致，可信度最高：
 
-1. **servicemanager 必须先于 zygote** —— `IServiceManager.cpp:154` 死等 `servicemanager.ready`；`init.rc:487` 早于 `:1087`。FLOW-01 §6.3 与 FLOW-04 §3.2 从两侧独立验证。
+1. **servicemanager 必须先于 zygote** —— [`IServiceManager.cpp:154`](../../../../../AOSP/aosp/frameworks/native/libs/binder/IServiceManager.cpp#L154) 死等 `servicemanager.ready`；[`init.rc:487`](../../../../../AOSP/aosp/system/core/rootdir/init.rc#L487) 早于 `:1087`。FLOW-01 §6.3 与 FLOW-04 §3.2 从两侧独立验证。
 2. **`/dev/socket/zygote` 由 init 创建，zygote 只接收 fd** —— `ANDROID_SOCKET_zygote` 环境变量传递，zygote 从不 bind。FLOW-01 §3.9 与 FLOW-02 §3.3 一致。
-3. **`startSpecificActivity` 是冷/热启动的唯一分叉点** —— `ActivityTaskSupervisor.java:1073`，判据 `wpc.hasThread()`。FLOW-02 §6 与 FLOW-03 §3.6 一致。
+3. **`startSpecificActivity` 是冷/热启动的唯一分叉点** —— [`ActivityTaskSupervisor.java:1073`](../../../../../AOSP/aosp/frameworks/base/services/core/java/com/android/server/wm/ActivityTaskSupervisor.java#L1073)，判据 `wpc.hasThread()`。FLOW-02 §6 与 FLOW-03 §3.6 一致。
 4. **输入事件不走 Binder，走 socketpair** —— 只有 fd 经 Binder 传递。FLOW-04 §6.4 与 FLOW-06 §3.6 一致。
-5. **BLAST 下 dequeue/queue 不是 Binder 调用** —— `BLASTBufferQueue.cpp:178` 注释「adapter is in the client process」。FLOW-05 §6.3 明确修正了 `H-BINDER-USED-BY-RENDER` 的适用范围。
+5. **BLAST 下 dequeue/queue 不是 Binder 调用** —— [`BLASTBufferQueue.cpp:178`](../../../../../AOSP/aosp/frameworks/native/libs/gui/BLASTBufferQueue.cpp#L178) 注释「adapter is in the client process」。FLOW-05 §6.3 明确修正了 `H-BINDER-USED-BY-RENDER` 的适用范围。
 6. **三缓冲不是固定值** —— `1+2+0=3`，由 SF 按刷新率反算（`calculateMaxAcquiredBufferCount`）。FLOW-05 §3.6。
 
 ---

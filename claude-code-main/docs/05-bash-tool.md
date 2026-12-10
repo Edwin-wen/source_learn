@@ -57,7 +57,7 @@ open_questions:
 
 ## 1. 一句话总览
 
-一段 shell 字符串进入 `BashTool` 后，先被**纯 TypeScript 词法器/语法器**（`bashParser.ts`，由 `feature('TREE_SITTER_BASH')` 决定是否启用；本树同时存在一条 legacy regex/shell-quote 路径）解析成树，再由 `parseForSecurity`（ast.ts:381）用一个**显式 allowlist 的树 walker** 拍平成 `SimpleCommand[]`（argv + envVars + redirects + text），任何不在 allowlist 里的节点类型让整条命令变成 `too-complex`（fail-closed，直接送权限弹窗）；`bashToolHasPermission`（bashPermissions.ts:1663）随后按「AST 结果 → 沙箱自动放行 → 精确规则 → 分类器 → 运算符/管道分段 → legacy misparsing 闸门 → 子命令拆分 → 逐子命令规则+路径约束 → 重定向路径」这条固定顺序算 allow/deny/ask；`allow` 之后 `BashTool.call`（BashTool.tsx:624）用 `exec`（Shell.ts:181）拼出 `source <snapshot> && … && eval '<quoted>' && pwd -P >| <file>`，以 `detached` 子进程写文件 fd 的方式执行，stdout/stderr 合并落到 `TaskOutput` 的磁盘文件，回读时只取前 `BASH_MAX_OUTPUT_LENGTH`（默认 30 000）字节，超出部分转存 `tool-results/` 并在 tool_result 里换成 `<persisted-output>` 预览；`run_in_background: true` 则把同一个 `ShellCommand` 交给 `spawnShellTask` 注册成 `local_bash` 任务，命令结束时以 `<task-notification>` 入队通知模型，模型再用 `TaskOutput` 工具或 Read 读输出文件。
+一段 shell 字符串进入 `BashTool` 后，先被**纯 TypeScript 词法器/语法器**（`bashParser.ts`，由 `feature('TREE_SITTER_BASH')` 决定是否启用；本树同时存在一条 legacy regex/shell-quote 路径）解析成树，再由 `parseForSecurity`（[ast.ts:381](../../../claude-code-main/src/utils/bash/ast.ts#L381)）用一个**显式 allowlist 的树 walker** 拍平成 `SimpleCommand[]`（argv + envVars + redirects + text），任何不在 allowlist 里的节点类型让整条命令变成 `too-complex`（fail-closed，直接送权限弹窗）；`bashToolHasPermission`（[bashPermissions.ts:1663](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1663)）随后按「AST 结果 → 沙箱自动放行 → 精确规则 → 分类器 → 运算符/管道分段 → legacy misparsing 闸门 → 子命令拆分 → 逐子命令规则+路径约束 → 重定向路径」这条固定顺序算 allow/deny/ask；`allow` 之后 `BashTool.call`（[BashTool.tsx:624](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L624)）用 `exec`（[Shell.ts:181](../../../claude-code-main/src/utils/Shell.ts#L181)）拼出 `source <snapshot> && … && eval '<quoted>' && pwd -P >| <file>`，以 `detached` 子进程写文件 fd 的方式执行，stdout/stderr 合并落到 `TaskOutput` 的磁盘文件，回读时只取前 `BASH_MAX_OUTPUT_LENGTH`（默认 30 000）字节，超出部分转存 `tool-results/` 并在 tool_result 里换成 `<persisted-output>` 预览；`run_in_background: true` 则把同一个 `ShellCommand` 交给 `spawnShellTask` 注册成 `local_bash` 任务，命令结束时以 `<task-notification>` 入队通知模型，模型再用 `TaskOutput` 工具或 Read 读输出文件。
 
 必答问题的落点：Q1→§3.1，Q2→§3.2/§3.3，Q3→§3.3/§5，Q4→§3.5（含 `_DEPRECATED` 命名解释），Q5→§3.5/§3.7，Q6→§3.7，Q7→§3.6，Q8→§3.9，Q9→§3.10，Q10→§3.11，示例→§3.12。
 
@@ -162,7 +162,7 @@ sequenceDiagram
 ### 3.1 输入 schema 与工具契约
 
 **做什么**
-`BashTool` 用 `buildTool`（Tool.ts）声明，`name: 'Bash'`（`BASH_TOOL_NAME`），`maxResultSizeChars: 30_000`（BashTool.tsx:424，tool result 外置阈值）。模型可见字段由 `fullInputSchema`（:227）用 `z.strictObject` 定义，再由 `inputSchema`（:254）做**两处 `.omit()`** 得到最终暴露面：
+`BashTool` 用 `buildTool`（Tool.ts）声明，`name: 'Bash'`（`BASH_TOOL_NAME`），`maxResultSizeChars: 30_000`（[BashTool.tsx:424](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L424)，tool result 外置阈值）。模型可见字段由 `fullInputSchema`（:227）用 `z.strictObject` 定义，再由 `inputSchema`（:254）做**两处 `.omit()`** 得到最终暴露面：
 
 | 字段 | 类型 | 用途 |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ sequenceDiagram
 | `timeout` | `semanticNumber(z.number().optional())` | 毫秒；`runShellCommand` 里 `timeout || getDefaultTimeoutMs()`，默认 120 000、schema 描述写 max 600 000（来自 utils/timeouts.ts） |
 | `description` | `string`（可选） | 主动语态一句话描述；用于 UI 标签、后台任务摘要、`getToolUseSummary`/`getActivityDescription` |
 | `run_in_background` | `semanticBoolean(z.boolean().optional())` | 为 true 时**不等待**，直接 spawn 后台任务并返回 taskId |
-| `dangerouslyDisableSandbox` | `semanticBoolean(...)` | 仅在 `SandboxManager.areUnsandboxedCommandsAllowed()` 为真时才真的关闭沙箱（shouldUseSandbox.ts:130） |
+| `dangerouslyDisableSandbox` | `semanticBoolean(...)` | 仅在 `SandboxManager.areUnsandboxedCommandsAllowed()` 为真时才真的关闭沙箱（[shouldUseSandbox.ts:130](../../../claude-code-main/src/tools/BashTool/shouldUseSandbox.ts#L130)） |
 | `_simulatedSedEdit` | `z.object({filePath,newContent}).optional()` | **内部字段，永远 omit**：SedEditPermissionRequest 在用户批准预览后回填，直接落盘代替执行 sed |
 
 `.omit()` 的两个理由都写在 :249-255 的注释里：`_simulatedSedEdit` 若暴露，「模型可以把一条无害命令和一个任意文件写配对，绕过权限检查与沙箱」；`run_in_background` 则在 `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` 为真时（`isBackgroundTasksDisabled`，:224，**模块加载期常量**）一并 omit。`BashToolInput` 类型刻意用 `fullInputSchema` 推导，好让内部代码仍能处理被 omit 的字段。
@@ -178,25 +178,25 @@ sequenceDiagram
 受 feature/gate 控制的还有三处：`validateInput`（:523）在 `feature('MONITOR_TOOL')` 且非后台时，用 `detectBlockedSleepPattern`（:322）拦掉 `sleep N`（N≥2）并提示改用后台或 Monitor（`errorCode: 10`）；`userFacingName` 在 `CLAUDE_CODE_BASH_SANDBOX_SHOW_INDICATOR` 且 `shouldUseSandbox` 时显示 `SandboxedBash`；`isConcurrencySafe` 直接复用 `isReadOnly`（:437→`checkReadOnlyConstraints`）。
 
 **关键锚点**
-`BashTool @ src/tools/BashTool/BashTool.tsx:420`、`fullInputSchema @ src/tools/BashTool/BashTool.tsx:227`、`inputSchema @ src/tools/BashTool/BashTool.tsx:254`、`run_in_background @ src/tools/BashTool/BashTool.tsx:241`、`maxResultSizeChars @ src/tools/BashTool/BashTool.tsx:424`、`isReadOnly @ src/tools/BashTool/BashTool.tsx:437`、`validateInput @ src/tools/BashTool/BashTool.tsx:523`、`checkPermissions @ src/tools/BashTool/BashTool.tsx:539`。
+[`BashTool @ src/tools/BashTool/BashTool.tsx:420`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L420)、[`fullInputSchema @ src/tools/BashTool/BashTool.tsx:227`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L227)、[`inputSchema @ src/tools/BashTool/BashTool.tsx:254`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L254)、[`run_in_background @ src/tools/BashTool/BashTool.tsx:241`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L241)、[`maxResultSizeChars @ src/tools/BashTool/BashTool.tsx:424`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L424)、[`isReadOnly @ src/tools/BashTool/BashTool.tsx:437`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L437)、[`validateInput @ src/tools/BashTool/BashTool.tsx:523`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L523)、[`checkPermissions @ src/tools/BashTool/BashTool.tsx:539`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L539)。
 
 **为什么这么设计**
 schema 是**唯一**能被模型看到的输入声明面，所以「安全相关但不应由模型填写」的字段必须用 `.omit()` 从声明面移除，而不是靠运行时校验——注释明确说暴露 `_simulatedSedEdit` 等于给出绕过通道。`run_in_background` 的条件 omit 是因为后台任务能力被环境变量整体关掉时，让模型看见一个永不生效的字段只会产生无效调用。`timeout`/`run_in_background` 用 `semanticNumber`/`semanticBoolean` 而非 `z.coerce`，注释解释了原因：模型偶尔把布尔/数字写成字符串，`z.coerce.boolean()` 会把 `"false"` 变成 `true`。
 
 **常见误解**
-- 「`maxResultSizeChars: 30_000` 是命令输出上限」——不是。它是 **tool result 外置阈值**（超过就把结果整体转存并给模型换成引用）；命令输出本身的截断另有 `BASH_MAX_OUTPUT_LENGTH`（默认 30 000、上限 150 000 字符，outputLimits.ts:6）与磁盘 5 GB 上限（`MAX_TASK_OUTPUT_BYTES`），三个数彼此独立。
+- 「`maxResultSizeChars: 30_000` 是命令输出上限」——不是。它是 **tool result 外置阈值**（超过就把结果整体转存并给模型换成引用）；命令输出本身的截断另有 `BASH_MAX_OUTPUT_LENGTH`（默认 30 000、上限 150 000 字符，[outputLimits.ts:6](../../../claude-code-main/src/utils/shell/outputLimits.ts#L6)）与磁盘 5 GB 上限（`MAX_TASK_OUTPUT_BYTES`），三个数彼此独立。
 - 「`dangerouslyDisableSandbox: true` 一定关沙箱」——不成立，必须先满足 `areUnsandboxedCommandsAllowed()`。
 - 「`timeout` 会被 10 分钟上限夹住」——BashTool 不做 clamp（直接 `timeout || getDefaultTimeoutMs()`）；只有 PowerShellTool 做 `Math.min(..., getMaxTimeoutMs())`。见 open_questions。
 
 ### 3.2 第一层：词法 + 语法（把字符串变成树）
 
 **做什么**
-`parser.ts` 是对外的门面：`ensureInitialized` 依据 `feature('TREE_SITTER_BASH') || feature('TREE_SITTER_BASH_SHADOW')` 决定是否 `await ensureParserInitialized()`；`parseCommand` / `parseCommandRaw` 在该 feature 关闭时**直接返回 null**（Bun DCE 掉 import）。`parseCommandRaw`（parser.ts:104）是安全路径用的瘦入口：不做 `findCommandNode`/`extractEnvVars`，省一次树遍历。三种返回值被刻意区分：`Node`（成功）、`null`（模块没加载/空/超长）、`PARSE_ABORTED`（模块加载了但超时/节点预算/Rust panic）。
+`parser.ts` 是对外的门面：`ensureInitialized` 依据 `feature('TREE_SITTER_BASH') || feature('TREE_SITTER_BASH_SHADOW')` 决定是否 `await ensureParserInitialized()`；`parseCommand` / `parseCommandRaw` 在该 feature 关闭时**直接返回 null**（Bun DCE 掉 import）。`parseCommandRaw`（[parser.ts:104](../../../claude-code-main/src/utils/bash/parser.ts#L104)）是安全路径用的瘦入口：不做 `findCommandNode`/`extractEnvVars`，省一次树遍历。三种返回值被刻意区分：`Node`（成功）、`null`（模块没加载/空/超长）、`PARSE_ABORTED`（模块加载了但超时/节点预算/Rust panic）。
 
-超长与预算上限：`MAX_COMMAND_LENGTH = 10000`（parser.ts:19）在门面处截断；`bashParser.ts` 内部 `PARSE_TIMEOUT_MS = 50`（:29）与 `MAX_NODES = 50_000`（:32）是真正的资源闸门。`bashParser.ts` 的文件头自称 “Pure-TypeScript bash parser producing tree-sitter-bash-compatible ASTs”，`TsNode` 的 `startIndex/endIndex` 是 **UTF-8 字节偏移**而非 JS 字符索引——这一点在 `ParsedCommand.ts` 里用 `Buffer.subarray` 切片来兜住多字节字符。
+超长与预算上限：`MAX_COMMAND_LENGTH = 10000`（[parser.ts:19](../../../claude-code-main/src/utils/bash/parser.ts#L19)）在门面处截断；`bashParser.ts` 内部 `PARSE_TIMEOUT_MS = 50`（:29）与 `MAX_NODES = 50_000`（:32）是真正的资源闸门。`bashParser.ts` 的文件头自称 “Pure-TypeScript bash parser producing tree-sitter-bash-compatible ASTs”，`TsNode` 的 `startIndex/endIndex` 是 **UTF-8 字节偏移**而非 JS 字符索引——这一点在 `ParsedCommand.ts` 里用 `Buffer.subarray` 切片来兜住多字节字符。
 
 **关键锚点**
-`parseCommandRaw @ src/utils/bash/parser.ts:104`、`PARSE_ABORTED @ src/utils/bash/parser.ts:93`、`ensureParserInitialized @ src/utils/bash/bashParser.ts:39`、`PARSE_TIMEOUT_MS @ src/utils/bash/bashParser.ts:29`、`buildParsedCommandFromRoot @ src/utils/bash/ParsedCommand.ts:255`。
+[`parseCommandRaw @ src/utils/bash/parser.ts:104`](../../../claude-code-main/src/utils/bash/parser.ts#L104)、[`PARSE_ABORTED @ src/utils/bash/parser.ts:93`](../../../claude-code-main/src/utils/bash/parser.ts#L93)、[`ensureParserInitialized @ src/utils/bash/bashParser.ts:39`](../../../claude-code-main/src/utils/bash/bashParser.ts#L39)、[`PARSE_TIMEOUT_MS @ src/utils/bash/bashParser.ts:29`](../../../claude-code-main/src/utils/bash/bashParser.ts#L29)、[`buildParsedCommandFromRoot @ src/utils/bash/ParsedCommand.ts:255`](../../../claude-code-main/src/utils/bash/ParsedCommand.ts#L255)。
 
 **为什么这么设计**
 注释给出的核心理由是**解析器差分（parser differential）**：正则和 `shell-quote` 对 bash 的边界情况建模不完整，攻击者只要找到一处「我们看见的 token 和 bash 实际执行的 token 不一样」就能绕过所有基于字符串的校验。`ast.ts` 文件头把这件事写成设计原则：「Instead of detecting parser differentials one-by-one, we parse with tree-sitter-bash and walk the tree with an EXPLICIT allowlist of node types」；并且补了一句边界声明：「This is NOT a sandbox. It does not prevent dangerous commands from running. It answers exactly one question: Can we produce a trustworthy argv[]」。`PARSE_ABORTED` 之所以要从 `null` 里拆出来，注释给了具体攻击：`(( a[0][0]... ))` 约 2800 层下标能在 10 000 字符限制内打满 50 ms 预算；若把它折叠成 `null`（=模块不可用）就会退回 legacy 路径，而 legacy 路径**缺少 `EVAL_LIKE_BUILTINS`**，`trap`/`enable`/`hash` 会漏过 `Bash(*)`。
@@ -209,7 +209,7 @@ schema 是**唯一**能被模型看到的输入声明面，所以「安全相关
 ### 3.3 第二层：结构提取 `parseForSecurity`
 
 **做什么**
-`parseForSecurity`（ast.ts:381）先短路空串，再 `parseCommandRaw`，`PARSE_ABORTED` 直接变成 `too-complex`（reason 写 “Parser aborted (timeout or resource limit) — possible adversarial input”），否则进 `parseForSecurityFromAst`（:400）。
+`parseForSecurity`（[ast.ts:381](../../../claude-code-main/src/utils/bash/ast.ts#L381)）先短路空串，再 `parseCommandRaw`，`PARSE_ABORTED` 直接变成 `too-complex`（reason 写 “Parser aborted (timeout or resource limit) — possible adversarial input”），否则进 `parseForSecurityFromAst`（:400）。
 
 `parseForSecurityFromAst` 分两步。**预检**（在 tree-sitter 之前，针对已知 differential）：控制字符 `CONTROL_CHAR_RE`、Unicode 空白、反斜杠转义空白、zsh `~[`、zsh `=cmd`、以及「引号内出现花括号」的混淆形态（先用 `maskBracesInQuotedContexts` 屏蔽引号内容再匹配）。任何一条命中即 `too-complex`。**再走树**：`walkProgram`（:460）→ `collectCommands`（:482）→ `walkCommand`（:1237）/ `walkRedirectedStatement`（:1017）/ `walkFileRedirect`（:1071）/ `walkHeredocRedirect`（:1143）/ `walkArgument`（:1399）/ `walkString`（:1508）/ `walkVariableAssignment`（:1777）。任何未显式处理的子节点类型都落到 `tooComplex(node)`（:2033），reason 分三类：`Parse error`（ERROR 节点）、`Contains <type>`（在 `DANGEROUS_TYPES` 里）、`Unhandled node type: <type>`。
 
@@ -219,10 +219,10 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 - **`declaration_command` / `variable_assignment`**：`export FOO=bar` 会作为一条 `argv[0]='export'` 的命令入列（好让 `Bash(export:*)` 能匹配）；裸 `VAR=x` 不入列（惰性）。`declare -n/-i/-a/-A` 和带下标的 positional 直接 `too-complex`，理由是下标里会算术求值 `$(cmd)`。
 
 **关键锚点**
-`parseForSecurity @ src/utils/bash/ast.ts:381`、`parseForSecurityFromAst @ src/utils/bash/ast.ts:400`、`walkProgram @ src/utils/bash/ast.ts:460`、`walkCommand @ src/utils/bash/ast.ts:1237`、`walkRedirectedStatement @ src/utils/bash/ast.ts:1017`、`walkHeredocRedirect @ src/utils/bash/ast.ts:1143`、`extractSafeCatHeredoc @ src/utils/bash/ast.ts:1721`。
+[`parseForSecurity @ src/utils/bash/ast.ts:381`](../../../claude-code-main/src/utils/bash/ast.ts#L381)、[`parseForSecurityFromAst @ src/utils/bash/ast.ts:400`](../../../claude-code-main/src/utils/bash/ast.ts#L400)、[`walkProgram @ src/utils/bash/ast.ts:460`](../../../claude-code-main/src/utils/bash/ast.ts#L460)、[`walkCommand @ src/utils/bash/ast.ts:1237`](../../../claude-code-main/src/utils/bash/ast.ts#L1237)、[`walkRedirectedStatement @ src/utils/bash/ast.ts:1017`](../../../claude-code-main/src/utils/bash/ast.ts#L1017)、[`walkHeredocRedirect @ src/utils/bash/ast.ts:1143`](../../../claude-code-main/src/utils/bash/ast.ts#L1143)、[`extractSafeCatHeredoc @ src/utils/bash/ast.ts:1721`](../../../claude-code-main/src/utils/bash/ast.ts#L1721)。
 
 **为什么这么设计**
-注释反复出现的句式是「fail closed」：不理解的节点 → `too-complex` → 交给权限弹窗，而不是猜测。另一条贯穿全文件的原则是 **allowlist 而非 blocklist**，`ast.ts:1860` 那段注释写得很直白：「ALLOWLIST, not blocklist. 5 rounds of bypass patches taught us that a value-dependent blocklist is structurally fragile」，并举了 `PS4` 的三个反例（`+=` 的有效值计算、bash 的 prompt 转义 `\044` 会在 trace 时变 `$(id)`、`for` 循环直接赋 `PS4` 绕过 `walkVariableAssignment`）。因此 `PS4` 的值被限制在 `[A-Za-z0-9 _+:./=[\]-]` 加 `${VAR}` 引用。
+注释反复出现的句式是「fail closed」：不理解的节点 → `too-complex` → 交给权限弹窗，而不是猜测。另一条贯穿全文件的原则是 **allowlist 而非 blocklist**，[`ast.ts:1860`](../../../claude-code-main/src/utils/bash/ast.ts#L1860) 那段注释写得很直白：「ALLOWLIST, not blocklist. 5 rounds of bypass patches taught us that a value-dependent blocklist is structurally fragile」，并举了 `PS4` 的三个反例（`+=` 的有效值计算、bash 的 prompt 转义 `\044` 会在 trace 时变 `$(id)`、`for` 循环直接赋 `PS4` 绕过 `walkVariableAssignment`）。因此 `PS4` 的值被限制在 `[A-Za-z0-9 _+:./=[\]-]` 加 `${VAR}` 引用。
 
 **常见误解**
 - 「`too-complex` 等于拒绝」——不是。它等于 **ask**：代码先跑 `checkEarlyExitDeny`（精确 deny/ask，再前缀 deny），只有没有 deny 命中时才返回 ask。注释强调「don't downgrade deny to ask」。
@@ -232,12 +232,12 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 ### 3.4 第三层：语义校验 `checkSemantics`
 
 **做什么**
-`checkSemantics`（ast.ts:2213）在 AST 已经给出干净 argv 之后，再按**名字和参数内容**做一遍检查（这些命令 tokenize 完全正常，但语义上危险）。它先剥离 wrapper（`time`/`nohup`/`timeout N`/`nice -n N`/`stdbuf`/`env`），对每个 wrapper 的未知 flag **fail closed**（`timeout -k 5 10 eval …` 这类曾有 SAST 报告）。然后逐命令检查：空 argv[0]、argv[0] 是占位符、argv[0] 以 `-`/`|`/`&` 开头（fragment）、`SUBSCRIPT_EVAL_FLAGS` 里那些会在 NAME 位置算术求值下标的 builtin（`printf -v`、`test -v` 等）、`jq` 的 `system()` 与 `-f/--rawfile/--slurpfile/-L`、`ZSH_DANGEROUS_BUILTINS`（:2060，`zmodload`/`zpty`/`zf_*` 等）、`EVAL_LIKE_BUILTINS`（:2086，`eval`/`source`/`.`/`exec`/`command`/`builtin`/`fc`/`coproc`/`noglob`/`nocorrect`/`trap`/`enable`/`mapfile`/`readarray`/`hash`/`bind`/`complete`/`compgen`/`alias`/`let`）、`/proc/*/environ` 访问（argv 与 redirect target 都查）、以及 argv/envVar value/redirect target 里「换行 + `#`」的 `NEWLINE_HASH_RE`。
+`checkSemantics`（[ast.ts:2213](../../../claude-code-main/src/utils/bash/ast.ts#L2213)）在 AST 已经给出干净 argv 之后，再按**名字和参数内容**做一遍检查（这些命令 tokenize 完全正常，但语义上危险）。它先剥离 wrapper（`time`/`nohup`/`timeout N`/`nice -n N`/`stdbuf`/`env`），对每个 wrapper 的未知 flag **fail closed**（`timeout -k 5 10 eval …` 这类曾有 SAST 报告）。然后逐命令检查：空 argv[0]、argv[0] 是占位符、argv[0] 以 `-`/`|`/`&` 开头（fragment）、`SUBSCRIPT_EVAL_FLAGS` 里那些会在 NAME 位置算术求值下标的 builtin（`printf -v`、`test -v` 等）、`jq` 的 `system()` 与 `-f/--rawfile/--slurpfile/-L`、`ZSH_DANGEROUS_BUILTINS`（:2060，`zmodload`/`zpty`/`zf_*` 等）、`EVAL_LIKE_BUILTINS`（:2086，`eval`/`source`/`.`/`exec`/`command`/`builtin`/`fc`/`coproc`/`noglob`/`nocorrect`/`trap`/`enable`/`mapfile`/`readarray`/`hash`/`bind`/`complete`/`compgen`/`alias`/`let`）、`/proc/*/environ` 访问（argv 与 redirect target 都查）、以及 argv/envVar value/redirect target 里「换行 + `#`」的 `NEWLINE_HASH_RE`。
 
 `EVAL_LIKE_BUILTINS` 里有三个白名单例外，写得很细：`command -v/-V`（只打印路径）、`fc -l/-ln`（列历史）、`compgen -c/-f/-v`（只列补全）放行；而 `compgen -C/-F/-W` 会立即执行。
 
 **关键锚点**
-`checkSemantics @ src/utils/bash/ast.ts:2213`、`EVAL_LIKE_BUILTINS @ src/utils/bash/ast.ts:2086`、`checkSemanticsDeny @ src/tools/BashTool/bashPermissions.ts:1431`。
+[`checkSemantics @ src/utils/bash/ast.ts:2213`](../../../claude-code-main/src/utils/bash/ast.ts#L2213)、[`EVAL_LIKE_BUILTINS @ src/utils/bash/ast.ts:2086`](../../../claude-code-main/src/utils/bash/ast.ts#L2086)、[`checkSemanticsDeny @ src/tools/BashTool/bashPermissions.ts:1431`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1431)。
 
 **为什么这么设计**
 这一层存在的理由是「argv 干净 ≠ 命令安全」：`eval "rm -rf /"` 的 argv 是 `['eval','rm -rf /']`，任何按 flag 允许表校验的逻辑都看不出问题，但它执行字符串。同理 `trap 'cmd' EXIT` 在每次 BashTool 调用结束时都会触发，是**必然执行**。`checkSemanticsDeny` 之所以要额外逐 `SimpleCommand.text` 查前缀 deny，注释给了具体理由：`filterRulesByContentsMatchingInput` 对复合命令有「prefix 规则不匹配 compound」的保护（防 `Bash(cd:*)` 匹配 `cd x && python evil.py`），这条保护会让 `Bash(eval:*)` 匹配不到 `echo foo | eval rm`，所以改用每个 `SimpleCommand.text`（天然单命令）再查一次。
@@ -249,7 +249,7 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 ### 3.5 安全判定顺序与 `_DEPRECATED` 新旧路径
 
 **做什么**
-`bashToolHasPermission`（bashPermissions.ts:1663）的判定顺序（按代码出现顺序，编号取自注释或插入位置）：
+`bashToolHasPermission`（[bashPermissions.ts:1663](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1663)）的判定顺序（按代码出现顺序，编号取自注释或插入位置）：
 
 | 序 | 步骤 | 命中结果 |
 | --- | --- | --- |
@@ -260,7 +260,7 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 | 1 | 沙箱自动放行 `checkSandboxAutoAllow`（需 sandboxing + `isAutoAllowBashIfSandboxed` + `shouldUseSandbox`） | deny/ask/allow |
 | 2 | 精确匹配 `bashToolCheckExactMatchPermission`（:991） | deny 立即返回；ask/allow 先记住 |
 | 3 | 分类器 prompt 规则（`isClassifierPermissionsEnabled()`；本树 stub 恒 false） | deny / ask |
-| 4 | 运算符/管道 `checkCommandOperatorPermissions`（bashCommandHelpers.ts:181） | 见下 |
+| 4 | 运算符/管道 `checkCommandOperatorPermissions`（[bashCommandHelpers.ts:181](../../../claude-code-main/src/tools/BashTool/bashCommandHelpers.ts#L181)） | 见下 |
 | 5 | legacy misparsing gate（仅 `astSubcommands === null`） | **ask**（`isBashSecurityCheckForMisparsing`） |
 | 6 | 子命令拆分 + 三个结构性否决 | ask（>50 子命令 / 多个 cd / cd+git） |
 | 7 | 逐子命令 `bashToolCheckPermission`（:1050） | deny/ask/allow 收集 |
@@ -275,17 +275,17 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 新旧差别的实际内容（对照两个函数体）：
 - **相同**：控制字符检查、`hasShellQuoteSingleQuoteBug` 检查、`extractHeredocs({quotedOnly:true})` 剥离、`earlyValidators = [validateEmpty, validateIncompleteCommands, validateSafeCommandSubstitution, validateGitCommit]`、以及 19 个主校验器的**完全相同的列表与顺序**、`nonMisparsingValidators = {validateNewlines, validateRedirections}` 的「延后非误解析结果」策略。
 - **不同**：async 版先 `ParsedCommand.parse(command)` 拿 `treeSitterAnalysis`；quote context 用 `extractQuoteContext`（tree-sitter 节点级：`raw_string` / `string` / `ansi_c_string` / 带引号的 `heredoc_redirect`）替代 `extractQuotedContent` 的逐字符 walker；`dangerousPatterns.hasHeredoc` 为真时跳过 divergence 对比（避免 heredoc 造成的假分歧）；两者 quote context 不一致时打 `tengu_tree_sitter_security_divergence`（`onDivergence` 回调存在时改为计数，注释 CC-643 说明逐条 logEvent 会读 `/proc/self/stat` 拖垮事件循环）。没有 tree-sitter 时 async 版**直接退化为** sync 版（`return bashCommandIsSafe_DEPRECATED(command)`）。
-- **调用点**：`bashPermissions.ts:88` 用 `const bashCommandIsSafeAsync = bashCommandIsSafeAsync_DEPRECATED` 起别名后在 :1221、:2004、:2089、:2102、:2356 使用；`bashCommandHelpers.ts:225` 是**唯一直接按原名**调用 `bashCommandIsSafeAsync_DEPRECATED` 的地方（只用来生成 ask 文案；注释 :224 逐字写着「Check if bashCommandIsSafe_DEPRECATED has a more specific message」）。`readOnlyValidation.ts` 因为是同步契约，两处调用点（:1894 查原始命令、:1971 查每个子命令）永远用 **sync** 版，且不经过任何 async 分支。
+- **调用点**：[`bashPermissions.ts:88`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L88) 用 `const bashCommandIsSafeAsync = bashCommandIsSafeAsync_DEPRECATED` 起别名后在 :1221、:2004、:2089、:2102、:2356 使用；[`bashCommandHelpers.ts:225`](../../../claude-code-main/src/tools/BashTool/bashCommandHelpers.ts#L225) 是**唯一直接按原名**调用 `bashCommandIsSafeAsync_DEPRECATED` 的地方（只用来生成 ask 文案；注释 :224 逐字写着「Check if bashCommandIsSafe_DEPRECATED has a more specific message」）。`readOnlyValidation.ts` 因为是同步契约，两处调用点（:1894 查原始命令、:1971 查每个子命令）永远用 **sync** 版，且不经过任何 async 分支。
 
 **关键锚点**
-`bashToolHasPermission @ src/tools/BashTool/bashPermissions.ts:1663`、`bashToolCheckExactMatchPermission @ src/tools/BashTool/bashPermissions.ts:991`、`bashToolCheckPermission @ src/tools/BashTool/bashPermissions.ts:1050`、`checkCommandAndSuggestRules @ src/tools/BashTool/bashPermissions.ts:1183`、`bashCommandIsSafeAsync_DEPRECATED @ src/tools/BashTool/bashSecurity.ts:2426`、`bashCommandIsSafe_DEPRECATED @ src/tools/BashTool/bashSecurity.ts:2257`、`BASH_SECURITY_CHECK_IDS @ src/tools/BashTool/bashSecurity.ts:77`。
+[`bashToolHasPermission @ src/tools/BashTool/bashPermissions.ts:1663`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1663)、[`bashToolCheckExactMatchPermission @ src/tools/BashTool/bashPermissions.ts:991`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L991)、[`bashToolCheckPermission @ src/tools/BashTool/bashPermissions.ts:1050`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1050)、[`checkCommandAndSuggestRules @ src/tools/BashTool/bashPermissions.ts:1183`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1183)、[`bashCommandIsSafeAsync_DEPRECATED @ src/tools/BashTool/bashSecurity.ts:2426`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L2426)、[`bashCommandIsSafe_DEPRECATED @ src/tools/BashTool/bashSecurity.ts:2257`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L2257)、[`BASH_SECURITY_CHECK_IDS @ src/tools/BashTool/bashSecurity.ts:77`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L77)。
 
 **为什么这么设计**
 顺序里有两处**被注释显式记录的历史修复**，说明顺序本身就是安全属性：
 1. deny/ask 规则必须**先于**路径约束（`bashToolCheckPermission` 第 2 步在 `checkPathConstraints` 之前）。注释：否则绝对路径出项目（如 `ls /home`）会先触发路径 ask，让 `Bash(ls:*)` deny 失效。
 2. `MAX_SUBCOMMANDS_FOR_SECURITY_CHECK = 50`（:103）是为 CC-643：复合命令经 `splitCommand_DEPRECATED` 可能产生极长子命令数组，每条都要跑一次 parse + 约 20 个校验器 + logEvent，微任务链会饿死事件循环（strace 看到 `/proc/self/stat` 以 ~127 Hz 被读、没有 `epoll_wait`）；超过 50 直接 ask（「we can't prove safety, so we prompt」）。`MAX_SUGGESTED_RULES_FOR_COMPOUND = 5`（:110）是 GH#11380：一条命令建议 10+ 条规则只会变噪音，UI 文案也会退化成 “similar commands”。
 
-第 5 步的 `isBashSecurityCheckForMisparsing` 标志（types/permissions.ts:214 有专门字段注释）是一种**降级通道**：legacy 校验器区分「误解析风险」（必须提前拦，`Bash(...)` 精确 allow 仍可放行）与「普通 ask」（走标准权限流程）。注释说明为何 `validateRedirections`/`validateNewlines` 不在误解析集合里：`>` 和 LF 是 `splitCommand` 能正确处理、且日常极常见的模式。
+第 5 步的 `isBashSecurityCheckForMisparsing` 标志（[types/permissions.ts:214](../../../claude-code-main/src/utils/permissions/permissions.ts#L214) 有专门字段注释）是一种**降级通道**：legacy 校验器区分「误解析风险」（必须提前拦，`Bash(...)` 精确 allow 仍可放行）与「普通 ask」（走标准权限流程）。注释说明为何 `validateRedirections`/`validateNewlines` 不在误解析集合里：`>` 和 LF 是 `splitCommand` 能正确处理、且日常极常见的模式。
 
 **常见误解**
 - 「`_DEPRECATED` 意味着死代码」——不是。它是 legacy 路径的唯一实现，在 `TREE_SITTER_BASH` 关闭（注释明说 external builds 就是这样）或解析失败时是**唯一**防线。
@@ -295,7 +295,7 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 ### 3.6 前缀提取、规则匹配与复合命令拆分
 
 **做什么**
-命令字符串最终要落到 `Bash(<rule>)` 形式的规则上，三种形态由 `bashPermissionRule`（:364，转调 `parsePermissionRule`，shellRuleMatching.ts:159）解析：`exact`、`prefix`（`cmd:*`）、`wildcard`。匹配在 `filterRulesByContentsMatchingInput`（:778）里做，步骤是：
+命令字符串最终要落到 `Bash(<rule>)` 形式的规则上，三种形态由 `bashPermissionRule`（:364，转调 `parsePermissionRule`，[shellRuleMatching.ts:159](../../../claude-code-main/src/utils/permissions/shellRuleMatching.ts#L159)）解析：`exact`、`prefix`（`cmd:*`）、`wildcard`。匹配在 `filterRulesByContentsMatchingInput`（:778）里做，步骤是：
 
 1. 用 `extractOutputRedirections` 去掉输出重定向（这样 `Bash(python:*)` 能匹配 `python x.py > out`，重定向目标另有 `checkPathConstraints` 把关）；
 2. 对每个候选再生成 `stripSafeWrappers` 后的版本；
@@ -306,15 +306,15 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 三个「防绕过」工具的职责边界：
 - `stripSafeWrappers`（:524）：只剥 **allowlist 内**的环境变量（`SAFE_ENV_VARS`，:378；ant 额外 `ANT_ONLY_SAFE_ENV_VARS`）与 wrapper（`timeout`/`time`/`nice`/`stdbuf`/`nohup`）。理由注释写明：allow 规则若也剥任意变量，`DOCKER_HOST=evil docker ps` 就能命中 `Bash(docker ps:*)`。它还分两阶段（先 env+comment，再 wrapper）——因为 wrapper 用 `execvp` 跑参数，`timeout 5 VAR=x cmd` 里的 `VAR=x` 是**命令**而非赋值（HackerOne #3543050）。
 - `stripAllLeadingEnvVars`（:733）：**剥掉全部**前导 `VAR=val`，只给 deny/ask 与 `sandbox.excludedCommands` 用。理由是「deny 规则必须更难绕过」：`FOO=bar rm` 仍应被 `Bash(rm:*)` deny 命中。它的值模式比 `stripSafeWrappers` 宽（允许 `=`、`+`、`@`、`~`、`,`），但排除 `$`/反引号/`;`/`|`/`&`/括号/重定向/引号/反斜杠，注释说明排除 `$` 是为了避免 ReDoS（CodeQL #671）。
-- `BINARY_HIJACK_VARS = /^(LD_|DYLD_|PATH$)/`（:708）：`stripAllLeadingEnvVars(command, blocklist)` 的可选黑名单。命中这些变量名时**停止剥离**，因为它们会换掉真正执行的二进制（`LD_PRELOAD`/`DYLD_*`/`PATH`）。唯一使用者是 `shouldUseSandbox.ts:89` 的 `sandbox.excludedCommands` 匹配，且那里注释承认「excludedCommands 不是安全边界，只是便利功能」。
+- `BINARY_HIJACK_VARS = /^(LD_|DYLD_|PATH$)/`（:708）：`stripAllLeadingEnvVars(command, blocklist)` 的可选黑名单。命中这些变量名时**停止剥离**，因为它们会换掉真正执行的二进制（`LD_PRELOAD`/`DYLD_*`/`PATH`）。唯一使用者是 [`shouldUseSandbox.ts:89`](../../../claude-code-main/src/tools/BashTool/shouldUseSandbox.ts#L89) 的 `sandbox.excludedCommands` 匹配，且那里注释承认「excludedCommands 不是安全边界，只是便利功能」。
 
-复合命令的拆分有**两条**路：AST 路径下 `astSubcommands = astResult.commands.map(c => c.text)`，同时 `astCommandsByIdx` 把对应的 `SimpleCommand` 传给每个子命令的 `bashToolCheckPermission`（好让路径校验直接用 argv/redirects，不再 re-tokenize）；legacy 路径用 `splitCommand_DEPRECATED`（commands.ts:265）。两者之前还会过一道 `filterCdCwdSubcommands`（:1367），把模型爱加的 `cd ${cwd}` 前缀去掉。建议规则的生成：单命令优先 2 词前缀（`getSimpleCommandPrefix`，:161；要求第二 token 形如 `[a-z][a-z0-9]*(-[a-z0-9]+)*`，所以 `-rf`/`file.txt`/`/tmp`/URL/数字都被拒），失败时 UI 用 `getFirstWordPrefix`（:243），后者额外拒绝 `BARE_SHELL_PREFIXES`（`sh`/`bash`/`env`/`xargs`/`nice`/`stdbuf`/`nohup`/`timeout`/`time`/`sudo`/`doas`/`pkexec` 等），注释解释 `Bash(bash:*)` 等于 `Bash(*)`。heredoc 与多行命令改用 `extractPrefixBeforeHeredoc`（:307）取稳定前缀，否则 exact 规则下次永远不命中。复合命令则把每个子命令的建议收进 Map 后截断到 `MAX_SUGGESTED_RULES_FOR_COMPOUND`（:2525）。
+复合命令的拆分有**两条**路：AST 路径下 `astSubcommands = astResult.commands.map(c => c.text)`，同时 `astCommandsByIdx` 把对应的 `SimpleCommand` 传给每个子命令的 `bashToolCheckPermission`（好让路径校验直接用 argv/redirects，不再 re-tokenize）；legacy 路径用 `splitCommand_DEPRECATED`（[commands.ts:265](../../../claude-code-main/src/utils/bash/commands.ts#L265)）。两者之前还会过一道 `filterCdCwdSubcommands`（:1367），把模型爱加的 `cd ${cwd}` 前缀去掉。建议规则的生成：单命令优先 2 词前缀（`getSimpleCommandPrefix`，:161；要求第二 token 形如 `[a-z][a-z0-9]*(-[a-z0-9]+)*`，所以 `-rf`/`file.txt`/`/tmp`/URL/数字都被拒），失败时 UI 用 `getFirstWordPrefix`（:243），后者额外拒绝 `BARE_SHELL_PREFIXES`（`sh`/`bash`/`env`/`xargs`/`nice`/`stdbuf`/`nohup`/`timeout`/`time`/`sudo`/`doas`/`pkexec` 等），注释解释 `Bash(bash:*)` 等于 `Bash(*)`。heredoc 与多行命令改用 `extractPrefixBeforeHeredoc`（:307）取稳定前缀，否则 exact 规则下次永远不命中。复合命令则把每个子命令的建议收进 Map 后截断到 `MAX_SUGGESTED_RULES_FOR_COMPOUND`（:2525）。
 
 **关键锚点**
-`getSimpleCommandPrefix @ src/tools/BashTool/bashPermissions.ts:161`、`matchWildcardPattern @ src/tools/BashTool/bashPermissions.ts:353`、`stripSafeWrappers @ src/tools/BashTool/bashPermissions.ts:524`、`stripWrappersFromArgv @ src/tools/BashTool/bashPermissions.ts:678`、`BINARY_HIJACK_VARS @ src/tools/BashTool/bashPermissions.ts:708`、`stripAllLeadingEnvVars @ src/tools/BashTool/bashPermissions.ts:733`、`MAX_SUBCOMMANDS_FOR_SECURITY_CHECK @ src/tools/BashTool/bashPermissions.ts:103`、`MAX_SUGGESTED_RULES_FOR_COMPOUND @ src/tools/BashTool/bashPermissions.ts:110`、`splitCommand_DEPRECATED @ src/utils/bash/commands.ts:265`。
+[`getSimpleCommandPrefix @ src/tools/BashTool/bashPermissions.ts:161`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L161)、[`matchWildcardPattern @ src/tools/BashTool/bashPermissions.ts:353`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L353)、[`stripSafeWrappers @ src/tools/BashTool/bashPermissions.ts:524`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L524)、[`stripWrappersFromArgv @ src/tools/BashTool/bashPermissions.ts:678`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L678)、[`BINARY_HIJACK_VARS @ src/tools/BashTool/bashPermissions.ts:708`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L708)、[`stripAllLeadingEnvVars @ src/tools/BashTool/bashPermissions.ts:733`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L733)、[`MAX_SUBCOMMANDS_FOR_SECURITY_CHECK @ src/tools/BashTool/bashPermissions.ts:103`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L103)、[`MAX_SUGGESTED_RULES_FOR_COMPOUND @ src/tools/BashTool/bashPermissions.ts:110`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L110)、[`splitCommand_DEPRECATED @ src/utils/bash/commands.ts:265`](../../../claude-code-main/src/utils/bash/commands.ts#L265)。
 
 **为什么这么设计**
-这里最值得注意的观察是：**同一段前缀语义被实现了三份**，三处注释互相要求「KEEP IN SYNC」——`SAFE_WRAPPER_PATTERNS`（bashPermissions.ts:524 内）、`checkSemantics` 的 wrapper 剥离循环（ast.ts:2213 之后）、`stripWrappersFromArgv`（pathValidation.ts:1263）。注释还解释了**为什么不能合并**：`bashPermissions.ts:678` 那份被 pathValidation.ts:1155 明说为 DEAD CODE，但删掉约 80 行会让 bashPermissions.ts 掉出 Bun 的 `feature()` DCE 复杂度阈值，导致 `feature('BASH_CLASSIFIER')` 求值失效、所有 `pendingClassifierCheck` 丢失（注释称 PR #21503 round 3 实测：基线 30/30 通过，删除后 22/30 失败）。这是一条「构建工具约束反向固化源码结构」的客观记录。
+这里最值得注意的观察是：**同一段前缀语义被实现了三份**，三处注释互相要求「KEEP IN SYNC」——`SAFE_WRAPPER_PATTERNS`（[bashPermissions.ts:524](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L524) 内）、`checkSemantics` 的 wrapper 剥离循环（[ast.ts:2213](../../../claude-code-main/src/utils/bash/ast.ts#L2213) 之后）、`stripWrappersFromArgv`（[pathValidation.ts:1263](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1263)）。注释还解释了**为什么不能合并**：[`bashPermissions.ts:678`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L678) 那份被 [pathValidation.ts:1155](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1155) 明说为 DEAD CODE，但删掉约 80 行会让 bashPermissions.ts 掉出 Bun 的 `feature()` DCE 复杂度阈值，导致 `feature('BASH_CLASSIFIER')` 求值失效、所有 `pendingClassifierCheck` 丢失（注释称 PR #21503 round 3 实测：基线 30/30 通过，删除后 22/30 失败）。这是一条「构建工具约束反向固化源码结构」的客观记录。
 
 **常见误解**
 - 「`stripSafeWrappers` 会剥掉所有 `VAR=val`」——只剥安全名单内的；`FOO=bar` 不剥，因此 allow 规则不会误命中。
@@ -324,7 +324,7 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 ### 3.7 只读判定与危险清单
 
 **做什么**
-**只读判定**入口是 `checkReadOnlyConstraints`（readOnlyValidation.ts:1876），被 `BashTool.isReadOnly`（BashTool.tsx:437）与 `bashToolCheckPermission` 第 7 步复用。它的顺序是：
+**只读判定**入口是 `checkReadOnlyConstraints`（[readOnlyValidation.ts:1876](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1876)），被 `BashTool.isReadOnly`（[BashTool.tsx:437](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L437)）与 `bashToolCheckPermission` 第 7 步复用。它的顺序是：
 
 1. `tryParseShellCommand` 失败 → `passthrough`（交给后续检查）；
 2. **对原始命令**跑 `bashCommandIsSafe_DEPRECATED`，非 `passthrough` → `passthrough`（注释：`splitCommand_DEPRECATED` 会改写命令，如 `${VAR}` → `$VAR`，所以必须先查原始串）；
@@ -340,28 +340,28 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 
 `isCommandSafeViaFlagParsing` 自身还有两道 token 级防线（在 `validateFlags` 之前）：token 含 `$` 一律拒（注释给了三条具体绕过：`git diff "$Z--output=/tmp/pwned"` 任意写、`rg . "$Z--pre=bash" FILE` 单步 RCE、`ps ax"$Z"e` 绕过 callback 正则）；token 同时含 `{` 与 `,`/`..` 一律拒（brace 展开混淆，注释里 `<` 配了 `stash@{0}`、`{{.State}}`、`prefix-{}-suffix` 三个合法反例所以要求「同时含」）。
 
-**git 的特殊处理**：`GIT_READ_ONLY_COMMANDS`（readOnlyCommandValidation.ts:107）是一张**逐个 flag 允许**的表，覆盖 `git diff/log/show/shortlog/reflog/stash list/ls-remote/status/blame/ls-files/config --get/remote show/remote/merge-base/rev-parse/rev-list/describe/cat-file/for-each-ref/grep/stash show/worktree list/tag/branch`。flag 值类型是 `FlagArgType`（:18，`none`/`string`/`number`/`char`/`'{}'`/`'EOF'`）。其中至少 `git reflog`、`git remote show`、`git remote`、`git tag`、`git branch` 额外带 `additionalCommandIsDangerousCallback`（用于「flag 合法但有位置参数就危险」的场合，例如 `git branch <name>` 会建分支，`git branch --abbrev N` 的 detached 形式会让 N 变成分支名）。`git ls-remote` 在 `isCommandSafeViaFlagParsing` 里被单独拦 URL/`@`/`:`/`$`（防数据外泄）。`validateFlags`（:1684）负责逐个消费 flag 与值，并用 `respectsDoubleDash` 处理「工具不认 `--`」的情况（注释举例 pyright `-- --createstub os`）。`xargs` 的目标命令只允许 `SAFE_TARGET_COMMANDS_FOR_XARGS`（`echo`/`printf`/`wc`/`grep`/`head`/`tail`，注释要求逐条查 man page 确认无写文件/执行/网络能力）。
+**git 的特殊处理**：`GIT_READ_ONLY_COMMANDS`（[readOnlyCommandValidation.ts:107](../../../claude-code-main/src/utils/shell/readOnlyCommandValidation.ts#L107)）是一张**逐个 flag 允许**的表，覆盖 `git diff/log/show/shortlog/reflog/stash list/ls-remote/status/blame/ls-files/config --get/remote show/remote/merge-base/rev-parse/rev-list/describe/cat-file/for-each-ref/grep/stash show/worktree list/tag/branch`。flag 值类型是 `FlagArgType`（:18，`none`/`string`/`number`/`char`/`'{}'`/`'EOF'`）。其中至少 `git reflog`、`git remote show`、`git remote`、`git tag`、`git branch` 额外带 `additionalCommandIsDangerousCallback`（用于「flag 合法但有位置参数就危险」的场合，例如 `git branch <name>` 会建分支，`git branch --abbrev N` 的 detached 形式会让 N 变成分支名）。`git ls-remote` 在 `isCommandSafeViaFlagParsing` 里被单独拦 URL/`@`/`:`/`$`（防数据外泄）。`validateFlags`（:1684）负责逐个消费 flag 与值，并用 `respectsDoubleDash` 处理「工具不认 `--`」的情况（注释举例 pyright `-- --createstub os`）。`xargs` 的目标命令只允许 `SAFE_TARGET_COMMANDS_FOR_XARGS`（`echo`/`printf`/`wc`/`grep`/`head`/`tail`，注释要求逐条查 man page 确认无写文件/执行/网络能力）。
 
 **危险清单**（三处，职责完全不同）：
-1. `destructiveCommandWarning.ts` 的 `DESTRUCTIVE_PATTERNS`（:12，16 条正则）：git `reset --hard`/`push --force`/`clean -f`/`checkout .`/`stash drop`/`branch -D`/`--no-verify`/`commit --amend`、`rm -rf` 三种排列、SQL `DROP/TRUNCATE`/`DELETE FROM`、`kubectl delete`、`terraform destroy`。文件头一句就写明「purely informational — it doesn't affect permission logic or auto-approval」。唯一消费点是 UI（`BashPermissionRequest.tsx:274`），且被 GrowthBook `tengu_destructive_command_warning` 包住。
-2. `utils/permissions/dangerousPatterns.ts` 的 `DANGEROUS_BASH_PATTERNS`（:44）：这是**规则形态**的黑名单（`python`/`node`/`npx`/`npm run`/`bash`/`ssh`/`eval`/`exec`/`env`/`xargs`/`sudo` 等，ant 用户再加 `fa run`/`coo`/`gh`/`curl`/`wget`/`git`/`kubectl`/`aws`/`gcloud`/`gsutil`），由 `isDangerousBashPermission`（permissionSetup.ts:94）匹配 `python`、`python:*`、`python*` 等规则形态，用途是**进入 auto 模式时剥离过于宽泛的 allow 规则**，不是命令级检查。
+1. `destructiveCommandWarning.ts` 的 `DESTRUCTIVE_PATTERNS`（:12，16 条正则）：git `reset --hard`/`push --force`/`clean -f`/`checkout .`/`stash drop`/`branch -D`/`--no-verify`/`commit --amend`、`rm -rf` 三种排列、SQL `DROP/TRUNCATE`/`DELETE FROM`、`kubectl delete`、`terraform destroy`。文件头一句就写明「purely informational — it doesn't affect permission logic or auto-approval」。唯一消费点是 UI（[`BashPermissionRequest.tsx:274`](../../../claude-code-main/src/components/permissions/BashPermissionRequest/BashPermissionRequest.tsx#L274)），且被 GrowthBook `tengu_destructive_command_warning` 包住。
+2. `utils/permissions/dangerousPatterns.ts` 的 `DANGEROUS_BASH_PATTERNS`（:44）：这是**规则形态**的黑名单（`python`/`node`/`npx`/`npm run`/`bash`/`ssh`/`eval`/`exec`/`env`/`xargs`/`sudo` 等，ant 用户再加 `fa run`/`coo`/`gh`/`curl`/`wget`/`git`/`kubectl`/`aws`/`gcloud`/`gsutil`），由 `isDangerousBashPermission`（[permissionSetup.ts:94](../../../claude-code-main/src/utils/permissions/permissionSetup.ts#L94)）匹配 `python`、`python:*`、`python*` 等规则形态，用途是**进入 auto 模式时剥离过于宽泛的 allow 规则**，不是命令级检查。
 3. `bashSecurity.ts` 的 `BASH_SECURITY_CHECK_IDS`（:77，23 个编号）+ 19 个校验器：这才是命令级的 legacy 危险模式库，覆盖 jq `system()`、混淆 flag、shell 元字符、危险变量、注释-引号失步、引号内换行、CR、IFS 注入、`/proc/*/environ`、反射/重定向、反斜杠转义空白与运算符、Unicode 空白、词中 `#`、brace 展开、zsh 危险命令、malformed token。
 
 **关键锚点**
-`checkReadOnlyConstraints @ src/tools/BashTool/readOnlyValidation.ts:1876`、`isCommandReadOnly @ src/tools/BashTool/readOnlyValidation.ts:1678`、`isCommandSafeViaFlagParsing @ src/tools/BashTool/readOnlyValidation.ts:1246`、`GIT_READ_ONLY_COMMANDS @ src/utils/shell/readOnlyCommandValidation.ts:107`、`validateFlags @ src/utils/shell/readOnlyCommandValidation.ts:1684`、`getDestructiveCommandWarning @ src/tools/BashTool/destructiveCommandWarning.ts:95`、`DANGEROUS_BASH_PATTERNS @ src/utils/permissions/dangerousPatterns.ts:44`、`isDangerousBashPermission @ src/utils/permissions/permissionSetup.ts:94`。
+[`checkReadOnlyConstraints @ src/tools/BashTool/readOnlyValidation.ts:1876`](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1876)、[`isCommandReadOnly @ src/tools/BashTool/readOnlyValidation.ts:1678`](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1678)、[`isCommandSafeViaFlagParsing @ src/tools/BashTool/readOnlyValidation.ts:1246`](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1246)、[`GIT_READ_ONLY_COMMANDS @ src/utils/shell/readOnlyCommandValidation.ts:107`](../../../claude-code-main/src/utils/shell/readOnlyCommandValidation.ts#L107)、[`validateFlags @ src/utils/shell/readOnlyCommandValidation.ts:1684`](../../../claude-code-main/src/utils/shell/readOnlyCommandValidation.ts#L1684)、[`getDestructiveCommandWarning @ src/tools/BashTool/destructiveCommandWarning.ts:95`](../../../claude-code-main/src/tools/BashTool/destructiveCommandWarning.ts#L95)、[`DANGEROUS_BASH_PATTERNS @ src/utils/permissions/dangerousPatterns.ts:44`](../../../claude-code-main/src/utils/permissions/dangerousPatterns.ts#L44)、[`isDangerousBashPermission @ src/utils/permissions/permissionSetup.ts:94`](../../../claude-code-main/src/utils/permissions/permissionSetup.ts#L94)。
 
 **为什么这么设计**
 只读判定是「自动放行」的**唯一**依据（`isReadOnly` 为真 → `bashToolCheckPermission` 第 7 步直接 allow，且 `isConcurrencySafe` 也用它），所以它选择了**声明式 flag 允许表**而不是正则：`isCommandReadOnly` 里的注释直说 `--upload-pack=cmd` 可以缩写成 `--up=cmd`，正则过滤会被绕过，所以改用严格 allowlist；`READONLY_COMMAND_REGEXES` 那一段也写着「If possible, avoid adding new regexes here and prefer COMMAND_ALLOWLIST instead… more secure and avoids vulns coming from gnu getopt_long」。`containsUnquotedExpansion` 的存在是因为 glob 和 `$` 会在校验之后才展开，等于「校验的和执行的不是同一个字符串」。
 
 **常见误解**
 - 「`git` 一律不作为只读」——反了：`git status`/`git diff`/`git log` 等在表里，只是每个 flag 都要在允许名单内，且额外受 4 道裸仓库/内部路径/`-c`/`--exec-path` 否决。
-- 「`rm -rf /` 会被 destructive warning 拦住」——不会。它只是弹窗里的一行提示；真正的拦截来自 `checkDangerousRemovalPaths`（pathValidation.ts:70，`isDangerousRemovalPath` 命中即 ask 且**不给建议**）与权限规则。
+- 「`rm -rf /` 会被 destructive warning 拦住」——不会。它只是弹窗里的一行提示；真正的拦截来自 `checkDangerousRemovalPaths`（[pathValidation.ts:70](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L70)，`isDangerousRemovalPath` 命中即 ask 且**不给建议**）与权限规则。
 - 「只读判定走 AST」——不走。`BashTool.isReadOnly` 是同步契约，链路上只有 `bashCommandIsSafe_DEPRECATED`（sync）与 `splitCommand_DEPRECATED`。
 
 ### 3.8 路径约束与输出重定向
 
 **做什么**
-`checkPathConstraints`（pathValidation.ts:1013）在两条时机被调用：`bashToolCheckPermission` 第 3 步（逐子命令，带该子命令的 `astCommand.redirects` 与单元素 `astCommands`）和 `bashToolHasPermission` 第 8 步（原始命令，带**全部** `astRedirects`/`astCommands`）。它对三类东西下手：
+`checkPathConstraints`（[pathValidation.ts:1013](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1013)）在两条时机被调用：`bashToolCheckPermission` 第 3 步（逐子命令，带该子命令的 `astCommand.redirects` 与单元素 `astCommands`）和 `bashToolHasPermission` 第 8 步（原始命令，带**全部** `astRedirects`/`astCommands`）。它对三类东西下手：
 
 1. **进程替换**：无 AST 数据时用 `>>\s*>\s*\(|>\s*>\s*\(|<\s*\(` 直接 ask；有 AST 时不需要，因为 `process_substitution` 在 `DANGEROUS_TYPES` 里早已 `too-complex`。
 2. **输出重定向**：有 AST 时走 `astRedirectsToOutputRedirections`（:1116），把 `>`/`>|`/`&>` 映射为 `>`，`>>`/`&>>` 映射为 `>>`，`>&N`（纯数字，即 fd 复制如 `2>&1`）**丢弃**，`<`/`<<`/`<&`/`<<<` 跳过，并显式返回 `hasDangerousRedirection: false`（理由：AST 目标已完全解析，`checkSemantics` 校验过）。
@@ -372,7 +372,7 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 `validateCommandPaths`（:603）另有两道：`COMMAND_VALIDATOR`（`mv`/`cp` 只要带任何 `-` 开头参数就 ask，防 `--target-directory=PATH` 绕过路径提取）；`compoundCommandHasCd && operationType !== 'read'` 时 ask。
 
 **关键锚点**
-`checkPathConstraints @ src/tools/BashTool/pathValidation.ts:1013`、`validateOutputRedirections @ src/tools/BashTool/pathValidation.ts:924`、`validateSinglePathCommandArgv @ src/tools/BashTool/pathValidation.ts:888`、`astRedirectsToOutputRedirections @ src/tools/BashTool/pathValidation.ts:1116`、`stripWrappersFromArgv @ src/tools/BashTool/pathValidation.ts:1263`。
+[`checkPathConstraints @ src/tools/BashTool/pathValidation.ts:1013`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1013)、[`validateOutputRedirections @ src/tools/BashTool/pathValidation.ts:924`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L924)、[`validateSinglePathCommandArgv @ src/tools/BashTool/pathValidation.ts:888`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L888)、[`astRedirectsToOutputRedirections @ src/tools/BashTool/pathValidation.ts:1116`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1116)、[`stripWrappersFromArgv @ src/tools/BashTool/pathValidation.ts:1263`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1263)。
 
 **为什么这么设计**
 这一层反复出现同一个动机：**「校验时看到的路径」和「实际写入的路径」可能不同**。三种偏离方式各有对应防线——`cd` 改变相对路径基准（两条 cd 否决）、`--` 让 `-/../x` 这类参数变成路径（`filterOutFlags`/`parsePatternCommand` 显式跟踪 `afterDoubleDash`）、wrapper 让真实命令不是 argv[0]（`stripWrappersFromArgv`）。AST 数据被优先使用也是为了避开 shell-quote 的单引号 bug：注释写明该 bug 会让 `parseCommandArguments` **静默返回 `[]`**，从而跳过全部路径校验（不是解析失败，所以 fail-closed 守卫也救不了）。
@@ -384,33 +384,33 @@ walk 过程中有三类「不 fail 而是继续」的工程妥协，都带 SECUR
 ### 3.9 实际执行：exec 封装、超时、中断
 
 **做什么**
-`exec`（Shell.ts:181）的流程：`resolveProvider[shellType]()` 取 bash/powershell provider → 生成 4 位随机 `id` → `provider.buildExecCommand(command, {id, sandboxTmpDir, useSandbox})` → 检查 cwd 是否还存在（不存在则回退 `getOriginalCwd()`，再不行 `createFailedCommand`）→ 已 abort 则 `createAbortedCommand` → 需要沙箱时 `SandboxManager.wrapWithSandbox(commandString, sandboxBinShell, …)` → `spawn(binShell, provider.getSpawnArgs(commandString), {env: subprocessEnv()+SHELL/GIT_EDITOR='true'/CLAUDECODE='1', cwd, stdio: ['pipe', outputFd, outputFd], detached: provider.detached, windowsHide: true})` → `wrapSpawn(...)` 得到 `ShellCommand`。
+`exec`（[Shell.ts:181](../../../claude-code-main/src/utils/Shell.ts#L181)）的流程：`resolveProvider[shellType]()` 取 bash/powershell provider → 生成 4 位随机 `id` → `provider.buildExecCommand(command, {id, sandboxTmpDir, useSandbox})` → 检查 cwd 是否还存在（不存在则回退 `getOriginalCwd()`，再不行 `createFailedCommand`）→ 已 abort 则 `createAbortedCommand` → 需要沙箱时 `SandboxManager.wrapWithSandbox(commandString, sandboxBinShell, …)` → `spawn(binShell, provider.getSpawnArgs(commandString), {env: subprocessEnv()+SHELL/GIT_EDITOR='true'/CLAUDECODE='1', cwd, stdio: ['pipe', outputFd, outputFd], detached: provider.detached, windowsHide: true})` → `wrapSpawn(...)` 得到 `ShellCommand`。
 
-bash 的命令串由 `createBashShellProvider.buildExecCommand`（bashProvider.ts:77）拼装，顺序是：`source <snapshot> 2>/dev/null || true` → 会话环境脚本（sessionEnv，来自 session start hooks）→ 关掉扩展 glob（`shopt -u extglob` / `setopt NO_EXTENDED_GLOB`，注释：扩展 glob 可用恶意文件名在校验之后展开）→ **`eval '<quoted>'`** → `pwd -P >| <cwdFile>`，各段用 ` && ` 连接，最后可选套 `CLAUDE_CODE_SHELL_PREFIX`。`getSpawnArgs`（:200）在快照可用时**不加 `-l`**（登录 shell 会重复加载 profile），快照丢失时回到 `-c -l`。
+bash 的命令串由 `createBashShellProvider.buildExecCommand`（[bashProvider.ts:77](../../../claude-code-main/src/utils/shell/bashProvider.ts#L77)）拼装，顺序是：`source <snapshot> 2>/dev/null || true` → 会话环境脚本（sessionEnv，来自 session start hooks）→ 关掉扩展 glob（`shopt -u extglob` / `setopt NO_EXTENDED_GLOB`，注释：扩展 glob 可用恶意文件名在校验之后展开）→ **`eval '<quoted>'`** → `pwd -P >| <cwdFile>`，各段用 ` && ` 连接，最后可选套 `CLAUDE_CODE_SHELL_PREFIX`。`getSpawnArgs`（:200）在快照可用时**不加 `-l`**（登录 shell 会重复加载 profile），快照丢失时回到 `-c -l`。
 
-stdout/stderr 在 file 模式下**合并到同一个 fd**（`O_APPEND`，POSIX 下每次写原子；Windows 用 `'w'` 因为 `'a'` 会剥掉 `FILE_WRITE_DATA` 导致 MSYS2 探测后丢弃输出），并带 `O_NOFOLLOW` 防符号链接攻击；`usePipeMode`（`onStdout` 存在时）才走内存 `StreamWrapper`。命令里含 `|` 时用 `rearrangePipeCommand`（bashPipeCommand.ts:14）把 stdin 重定向挪到第一段之后——否则 `eval 'rg foo | wc -l' < /dev/null` 会让 `wc` 读到 `/dev/null` 得 0，而 `rg` 永远阻塞在 spawn 的 stdin 管道上。该函数对反引号/`$(`/`$VAR`/控制结构/裸换行/单引号 bug 一律**放弃重排**，退回 `quoteWithEvalStdinRedirect`。
+stdout/stderr 在 file 模式下**合并到同一个 fd**（`O_APPEND`，POSIX 下每次写原子；Windows 用 `'w'` 因为 `'a'` 会剥掉 `FILE_WRITE_DATA` 导致 MSYS2 探测后丢弃输出），并带 `O_NOFOLLOW` 防符号链接攻击；`usePipeMode`（`onStdout` 存在时）才走内存 `StreamWrapper`。命令里含 `|` 时用 `rearrangePipeCommand`（[bashPipeCommand.ts:14](../../../claude-code-main/src/utils/bash/bashPipeCommand.ts#L14)）把 stdin 重定向挪到第一段之后——否则 `eval 'rg foo | wc -l' < /dev/null` 会让 `wc` 读到 `/dev/null` 得 0，而 `rg` 永远阻塞在 spawn 的 stdin 管道上。该函数对反引号/`$(`/`$VAR`/控制结构/裸换行/单引号 bug 一律**放弃重排**，退回 `quoteWithEvalStdinRedirect`。
 
 超时与中断在 `ShellCommandImpl`（ShellCommand.ts）里：`#handleTimeout`（:135）在 `shouldAutoBackground && onTimeoutCallback` 时**不杀**而是调用 background 回调（即「超时自动转后台」），否则 `#doKill(SIGTERM)`；`#abortHandler`（:186）在 `abortSignal.reason === 'interrupt'` 时**故意不杀**（让调用方把进程转后台保留部分输出），其它原因 `treeKill(pid,'SIGKILL')`；`#handleExit` 把 `code` 折算成 `interrupted: code === SIGKILL`，`SIGTERM`(143) 时在 stderr 前置 `Command timed out after <duration>`；`#startSizeWatchdog`（:239）每 5 s `stat` 一次输出文件，后台任务超 `MAX_TASK_OUTPUT_BYTES`（5 GB）即 `SIGKILL` 并置 `#killedForSize`（注释提到一次 768 GB 事故）。事件用 `'exit'` 而非 `'close'`，因为 `'close'` 会等孙进程释放 fd（`sleep 30 &` 会让它永不触发）。
 
 **关键锚点**
-`exec @ src/utils/Shell.ts:181`、`buildExecCommand @ src/utils/shell/bashProvider.ts:77`、`getSpawnArgs @ src/utils/shell/bashProvider.ts:200`、`wrapSpawn @ src/utils/ShellCommand.ts:387`、`#handleTimeout @ src/utils/ShellCommand.ts:135`、`#abortHandler @ src/utils/ShellCommand.ts:186`、`ExecResult @ src/utils/ShellCommand.ts:13`。
+[`exec @ src/utils/Shell.ts:181`](../../../claude-code-main/src/utils/Shell.ts#L181)、[`buildExecCommand @ src/utils/shell/bashProvider.ts:77`](../../../claude-code-main/src/utils/shell/bashProvider.ts#L77)、[`getSpawnArgs @ src/utils/shell/bashProvider.ts:200`](../../../claude-code-main/src/utils/shell/bashProvider.ts#L200)、[`wrapSpawn @ src/utils/ShellCommand.ts:387`](../../../claude-code-main/src/utils/ShellCommand.ts#L387)、[`#handleTimeout @ src/utils/ShellCommand.ts:135`](../../../claude-code-main/src/utils/ShellCommand.ts#L135)、[`#abortHandler @ src/utils/ShellCommand.ts:186`](../../../claude-code-main/src/utils/ShellCommand.ts#L186)、[`ExecResult @ src/utils/ShellCommand.ts:13`](../../../claude-code-main/src/utils/ShellCommand.ts#L13)。
 
 **为什么这么设计**
 用 `eval` 而不是直接 `bash -c`，注释给了明确目的：`source` 一个含 alias 的文件后，别名不会在**同一行**生效（shell 会先整行解析再执行），必须再 `eval` 一次触发第二遍解析，用户 alias 才可用。`pwd -P >| <file>` 这一步让每条命令都能回报**物理** cwd（`-P` 解符号链接，与 `process.cwd()` 对齐），回读后才 `setCwd`，从而支持 `cd` 跨命令生效；回读用的是 `readFileSync`/`unlinkSync` 并且注释特意解释：必须同步完成，否则 `await shellCommand.result` 之后 cwd 还没更新会产生竞态。
 
 **常见误解**
-- 「stdout 和 stderr 是分开的两路」——bash 命令里它们是**同一个 fd**，因此 file 模式下 `TaskOutput.getStderr()` 基本为 `''`（唯一例外是 `#handleExit` 为超时/超量在 stderr 前置的那句说明），stderr 内容其实混在 stdout 里（BashTool.tsx:686 的注释明说 `stderr is interleaved in stdout (merged fd)`）。
+- 「stdout 和 stderr 是分开的两路」——bash 命令里它们是**同一个 fd**，因此 file 模式下 `TaskOutput.getStderr()` 基本为 `''`（唯一例外是 `#handleExit` 为超时/超量在 stderr 前置的那句说明），stderr 内容其实混在 stdout 里（[BashTool.tsx:686](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L686) 的注释明说 `stderr is interleaved in stdout (merged fd)`）。
 - 「超时会杀进程」——前台且允许自动转后台时，超时只是**转后台**；只有不允许自动转后台（`sleep`、后台功能被禁）才 `SIGTERM`。
 - 「用户按 Esc 中断一定杀进程」——`reason === 'interrupt'` 时刻意不杀。
 
 ### 3.10 输出回读、截断与后台任务
 
 **做什么**
-`TaskOutput`（TaskOutput.ts:32）是「一条命令输出的唯一真相源」。file 模式下子进程直接写文件、**不经过 JS**，进度靠共享 poller 每 1 s `POLL_INTERVAL_MS` 读文件尾部（`PROGRESS_TAIL_BYTES = 4096`、`CircularBuffer(1000)` 行）；`getStdout`（:282）调 `readFileRange(path, 0, getMaxOutputLength())`，只读前 N 字节，`bytesTotal <= bytesRead` 时标记 `outputFileRedundant` 并允许删文件。`runShellCommand` 的 progress 循环用 `Promise.race([resultPromise, progressSignal])`，`resolveProgress` 由 `onProgress` 回调唤醒，每轮 `yield {type:'progress', output, fullOutput, elapsedTimeSeconds, totalLines, totalBytes}` 给 UI。
+`TaskOutput`（[TaskOutput.ts:32](../../../claude-code-main/src/utils/task/TaskOutput.ts#L32)）是「一条命令输出的唯一真相源」。file 模式下子进程直接写文件、**不经过 JS**，进度靠共享 poller 每 1 s `POLL_INTERVAL_MS` 读文件尾部（`PROGRESS_TAIL_BYTES = 4096`、`CircularBuffer(1000)` 行）；`getStdout`（:282）调 `readFileRange(path, 0, getMaxOutputLength())`，只读前 N 字节，`bytesTotal <= bytesRead` 时标记 `outputFileRedundant` 并允许删文件。`runShellCommand` 的 progress 循环用 `Promise.race([resultPromise, progressSignal])`，`resolveProgress` 由 `onProgress` 回调唤醒，每轮 `yield {type:'progress', output, fullOutput, elapsedTimeSeconds, totalLines, totalBytes}` 给 UI。
 
-工具层再叠三道：`EndTruncatingAccumulator`（stringUtils.ts:140，`MAX_STRING_LENGTH = 2**25`）累计 stdout；`interpretCommandResult`（commandSemantics.ts:124）按 `COMMAND_SEMANTICS` 表解释退出码（`grep`/`rg` 的 1 = 无匹配、`find` 的 1 = 部分目录不可读、`diff` 的 1 = 有差异、`test`/`[` 的 1 = 条件为假），判为 error 时追加 `Exit code N` 并抛 `ShellError`；`result.outputFilePath` 存在时把输出文件 `link`/`copyFile` 到 `tool-results/`，超过 `MAX_PERSISTED_SIZE = 64 MB` 先 `truncate`，`mapToolResultToToolResultBlockParam`（:555）再把 stdout 换成 `buildLargeToolResultMessage` 的 `<persisted-output>` + 首屏预览（`PREVIEW_SIZE_BYTES`），并把 `persistedOutputPath`/`persistedOutputSize` 放进 output schema。UI 侧不展示该包装（`BashToolResultMessage` 用 `data.stdout`）。
+工具层再叠三道：`EndTruncatingAccumulator`（[stringUtils.ts:140](../../../claude-code-main/src/utils/stringUtils.ts#L140)，`MAX_STRING_LENGTH = 2**25`）累计 stdout；`interpretCommandResult`（[commandSemantics.ts:124](../../../claude-code-main/src/tools/BashTool/commandSemantics.ts#L124)）按 `COMMAND_SEMANTICS` 表解释退出码（`grep`/`rg` 的 1 = 无匹配、`find` 的 1 = 部分目录不可读、`diff` 的 1 = 有差异、`test`/`[` 的 1 = 条件为假），判为 error 时追加 `Exit code N` 并抛 `ShellError`；`result.outputFilePath` 存在时把输出文件 `link`/`copyFile` 到 `tool-results/`，超过 `MAX_PERSISTED_SIZE = 64 MB` 先 `truncate`，`mapToolResultToToolResultBlockParam`（:555）再把 stdout 换成 `buildLargeToolResultMessage` 的 `<persisted-output>` + 首屏预览（`PREVIEW_SIZE_BYTES`），并把 `persistedOutputPath`/`persistedOutputSize` 放进 output schema。UI 侧不展示该包装（`BashToolResultMessage` 用 `data.stdout`）。
 
-**后台任务**：`run_in_background === true && !isBackgroundTasksDisabled`（:989）时 `spawnBackgroundTask` → `spawnShellTask`（LocalShellTask.tsx:180）：用 `shellCommand.taskOutput.taskId` 作 taskId（保证磁盘写入一致）、`registerCleanup`、`createTaskStateBase(...)` 后 `registerTask`、然后 `shellCommand.background(taskId)`（ShellCommand.ts:349：置 `#backgroundTaskId`、`status='backgrounded'`、`#cleanupListeners()` 清掉前台超时、file 模式启动 size watchdog、pipe 模式 `spillToDisk`）。前台长命令另有一条路：`PROGRESS_THRESHOLD_MS = 2000` 后 `registerForeground`（:259）注册可 Ctrl+B 的后台化任务，`backgroundExistingForegroundTask`（:420）原地转后台（注释：重新 spawn 会覆盖 `tasks[taskId]`、重复发 `task_started`、泄漏第一个 cleanup 回调）。完成时 `enqueueShellNotification`（:105）先原子置 `notified` 去重，再 `enqueuePendingNotification` 一条 XML：
+**后台任务**：`run_in_background === true && !isBackgroundTasksDisabled`（:989）时 `spawnBackgroundTask` → `spawnShellTask`（[LocalShellTask.tsx:180](../../../claude-code-main/src/tasks/LocalShellTask/LocalShellTask.tsx#L180)）：用 `shellCommand.taskOutput.taskId` 作 taskId（保证磁盘写入一致）、`registerCleanup`、`createTaskStateBase(...)` 后 `registerTask`、然后 `shellCommand.background(taskId)`（[ShellCommand.ts:349](../../../claude-code-main/src/utils/ShellCommand.ts#L349)：置 `#backgroundTaskId`、`status='backgrounded'`、`#cleanupListeners()` 清掉前台超时、file 模式启动 size watchdog、pipe 模式 `spillToDisk`）。前台长命令另有一条路：`PROGRESS_THRESHOLD_MS = 2000` 后 `registerForeground`（:259）注册可 Ctrl+B 的后台化任务，`backgroundExistingForegroundTask`（:420）原地转后台（注释：重新 spawn 会覆盖 `tasks[taskId]`、重复发 `task_started`、泄漏第一个 cleanup 回调）。完成时 `enqueueShellNotification`（:105）先原子置 `notified` 去重，再 `enqueuePendingNotification` 一条 XML：
 
 ```xml
 <task-notification>
@@ -425,7 +425,7 @@ stdout/stderr 在 file 模式下**合并到同一个 fd**（`O_APPEND`，POSIX �
 还有 `startStallWatchdog`（:46）：输出 45 s 不增长且尾行匹配 `(y/n)`、`[Y/n]`、`Press any key` 等交互提示模式时才发一次通知（`kind === 'monitor'` 直接跳过）。模型侧回读有两条路：`TaskOutput` 工具（`task_id`+`block`+`timeout`，`formatTaskOutput` 截断到 `TASK_MAX_OUTPUT_LENGTH` 默认 32 000 并保留**尾部**），或直接 Read `<output-file>` 路径。
 
 **关键锚点**
-`TaskOutput @ src/utils/task/TaskOutput.ts:32`、`getMaxOutputLength @ src/utils/shell/outputLimits.ts:6`、`spawnShellTask @ src/tasks/LocalShellTask/LocalShellTask.tsx:180`、`enqueueShellNotification @ src/tasks/LocalShellTask/LocalShellTask.tsx:105`、`mapToolResultToToolResultBlockParam @ src/tools/BashTool/BashTool.tsx:555`。
+[`TaskOutput @ src/utils/task/TaskOutput.ts:32`](../../../claude-code-main/src/utils/task/TaskOutput.ts#L32)、[`getMaxOutputLength @ src/utils/shell/outputLimits.ts:6`](../../../claude-code-main/src/utils/shell/outputLimits.ts#L6)、[`spawnShellTask @ src/tasks/LocalShellTask/LocalShellTask.tsx:180`](../../../claude-code-main/src/tasks/LocalShellTask/LocalShellTask.tsx#L180)、[`enqueueShellNotification @ src/tasks/LocalShellTask/LocalShellTask.tsx:105`](../../../claude-code-main/src/tasks/LocalShellTask/LocalShellTask.tsx#L105)、[`mapToolResultToToolResultBlockParam @ src/tools/BashTool/BashTool.tsx:555`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L555)。
 
 **为什么这么设计**
 「输出不进 JS」是核心取舍：bash 命令的输出量不可控，走 Node 流会占内存并制造背压问题，直接写 fd 让内核负责；代价是 stdout/stderr 无法分离（见 §3.9 误解），以及需要额外的 size watchdog 防磁盘打满。截断策略也不一致——工具层保留**头部**（`formatOutput` 取前 `maxOutputLength` 并加 `... [N lines truncated] ...`），`TaskOutput` 回收后台任务时保留**尾部**（`formatTaskOutput` 用 `output.slice(-availableSpace)`），因为前台看开头、后台看结尾更符合排查习惯。
@@ -437,12 +437,12 @@ stdout/stderr 在 file 模式下**合并到同一个 fd**（`O_APPEND`，POSIX �
 ### 3.11 `ShellSnapshot`：为什么要给 shell 拍快照
 
 **做什么**
-`createAndSaveSnapshot`（ShellSnapshot.ts:413）在 provider 创建时**并行启动**（模块内 `snapshotPromise`，会话内一次），流程是：定位用户配置文件（`getConfigFile`，:181）→ 在 `<config home>/shell-snapshots/` 生成 `snapshot-<shell>-<ts>-<rand>.sh` → 用 `execFile(binShell, ['-c','-l', snapshotScript], {timeout: SNAPSHOT_CREATION_TIMEOUT=10000, maxBuffer: 1MB})` 跑一段脚本 → 脚本 `source` 用户 rc（< /dev/null），然后把 **函数（`typeset -f`）、shell 选项（`shopt -p` + `set -o`）、别名（`alias`）** 逐条写入快照文件，并追加 Claude 自己的 shell 集成（`rg` 的 argv0 函数、ant-native 下 shadow `find`/`grep` 为内嵌 bfs/ugrep、`export PATH=…`）→ 成功则 `registerCleanup` 在退出时删除，失败（超时/权限/文件没生成）resolve `undefined` 并打 `tengu_shell_snapshot_failed`。
+`createAndSaveSnapshot`（[ShellSnapshot.ts:413](../../../claude-code-main/src/utils/bash/ShellSnapshot.ts#L413)）在 provider 创建时**并行启动**（模块内 `snapshotPromise`，会话内一次），流程是：定位用户配置文件（`getConfigFile`，:181）→ 在 `<config home>/shell-snapshots/` 生成 `snapshot-<shell>-<ts>-<rand>.sh` → 用 `execFile(binShell, ['-c','-l', snapshotScript], {timeout: SNAPSHOT_CREATION_TIMEOUT=10000, maxBuffer: 1MB})` 跑一段脚本 → 脚本 `source` 用户 rc（< /dev/null），然后把 **函数（`typeset -f`）、shell 选项（`shopt -p` + `set -o`）、别名（`alias`）** 逐条写入快照文件，并追加 Claude 自己的 shell 集成（`rg` 的 argv0 函数、ant-native 下 shadow `find`/`grep` 为内嵌 bfs/ugrep、`export PATH=…`）→ 成功则 `registerCleanup` 在退出时删除，失败（超时/权限/文件没生成）resolve `undefined` 并打 `tengu_shell_snapshot_failed`。
 
 运行时 `buildExecCommand` 的第一段就是 `source <snapshot> 2>/dev/null || true`；快照文件若在会话中被 tmpdir 清理掉，`access()` 检查会把 `lastSnapshotFilePath` 清空，`getSpawnArgs` 于是补上 `-l` 回到登录 shell。
 
 **关键锚点**
-`createAndSaveSnapshot @ src/utils/bash/ShellSnapshot.ts:413`、`getSnapshotScript @ src/utils/bash/ShellSnapshot.ts:345`、`getDisableExtglobCommand @ src/utils/shell/bashProvider.ts:39`、`getSpawnArgs @ src/utils/shell/bashProvider.ts:200`。
+[`createAndSaveSnapshot @ src/utils/bash/ShellSnapshot.ts:413`](../../../claude-code-main/src/utils/bash/ShellSnapshot.ts#L413)、[`getSnapshotScript @ src/utils/bash/ShellSnapshot.ts:345`](../../../claude-code-main/src/utils/bash/ShellSnapshot.ts#L345)、[`getDisableExtglobCommand @ src/utils/shell/bashProvider.ts:39`](../../../claude-code-main/src/utils/shell/bashProvider.ts#L39)、[`getSpawnArgs @ src/utils/shell/bashProvider.ts:200`](../../../claude-code-main/src/utils/shell/bashProvider.ts#L200)。
 
 **为什么这么设计**
 注释写了两条理由：**保真**（让命令像在用户交互 shell 里执行，拿到用户 alias/函数/选项）与**性能**（避免每条命令都起一个登录 shell 重新 source 全套 rc）。`alias` 的处理还解释了为什么执行时要 `eval`（§3.9）：alias 在定义它的同一行不生效。快照损坏/创建失败被设计成**降级而非失败**——注释明确「If the snapshot creation fails… the CLI will still function but without the user's custom shell environment」。
@@ -470,7 +470,7 @@ cd src && grep -rn "TODO" . | head -20 > report.txt
 ```
 echo "HEAD: $(git rev-parse HEAD)" && git status --short
 ```
-- 树：`list(command(echo, string("HEAD: " + command_substitution)), &&, command(git, …))`。`walkString`（:1508）遇到 `command_substitution`：`extractSafeCatHeredoc` 返回 null（不是 `cat <<'EOF'`），于是 `collectCommandSubstitution` 递归抽出 `git rev-parse HEAD` **追加为独立子命令**，外层得到 `HEAD: __CMDSUB_OUTPUT__`。因存在字面量前缀（`sawLiteralContent=true`），不触发 solo-placeholder 否决（`ast.ts:1636`）。
+- 树：`list(command(echo, string("HEAD: " + command_substitution)), &&, command(git, …))`。`walkString`（:1508）遇到 `command_substitution`：`extractSafeCatHeredoc` 返回 null（不是 `cat <<'EOF'`），于是 `collectCommandSubstitution` 递归抽出 `git rev-parse HEAD` **追加为独立子命令**，外层得到 `HEAD: __CMDSUB_OUTPUT__`。因存在字面量前缀（`sawLiteralContent=true`），不触发 solo-placeholder 否决（[`ast.ts:1636`](../../../claude-code-main/src/utils/bash/ast.ts#L1636)）。
 - 结构结果：`commands = [echo "HEAD: __CMDSUB_OUTPUT__", git rev-parse HEAD, git status --short]`，共 3 条；`echo` 那条的 `text` 含 `$(`，但 `walkCommand` 的 `.text` 重建条件只匹配 `/\$[A-Za-z_]/`（`$(` 不算），所以 `text` 保持原样。
 - 判定：`checkSemantics` 通过；`git rev-parse` 在 `GIT_READ_ONLY_COMMANDS` 白名单内（`HEAD` 是位置参数、无 flag）→ `isCommandReadOnly` 为真；`git status` / `echo` 同理（`echo` 走专门正则，允许 `'…'`/`"…"` 但排除 `$<>()`）。三条子命令全部 allow → **allow**。这条命令说明了 §3.3 的设计意图：`$()` 的内部命令**必须也匹配规则**，否则 `echo "$(rm -rf /)"` 会以 `echo` 的名义放行。
 
@@ -485,7 +485,7 @@ EOF
 - 把定界符改成 `<<'EOF'`：`walkHeredocRedirect` 判定 `isQuoted`，`heredoc_body` 只含 `heredoc_content` → 通过；注意 heredoc 重定向**不会**进入 `Redirect[]`（`walkRedirectedStatement` 只把 `file_redirect` 的结果 push 进去），因为它不是文件写。此时 `commands = [cat, tee([>out.txt])]`，`checkSemantics` 通过，两条都只读（`tee` 不在只读名单，会走规则/passthrough → 最终 ask 或按 `Bash(tee:*)` 规则 allow）。
 
 **关键锚点**
-`walkString @ src/utils/bash/ast.ts:1508`、`walkHeredocRedirect @ src/utils/bash/ast.ts:1143`、`walkRedirectedStatement @ src/utils/bash/ast.ts:1017`、`validateOutputRedirections @ src/tools/BashTool/pathValidation.ts:924`。
+[`walkString @ src/utils/bash/ast.ts:1508`](../../../claude-code-main/src/utils/bash/ast.ts#L1508)、[`walkHeredocRedirect @ src/utils/bash/ast.ts:1143`](../../../claude-code-main/src/utils/bash/ast.ts#L1143)、[`walkRedirectedStatement @ src/utils/bash/ast.ts:1017`](../../../claude-code-main/src/utils/bash/ast.ts#L1017)、[`validateOutputRedirections @ src/tools/BashTool/pathValidation.ts:924`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L924)。
 
 **为什么这么设计**
 三例分别展示了 fail-closed 的三种出口：**结构性否决**（例 A 的 cd+重定向）、**递归可见**（例 B 的内部命令必须独立匹配）、**语义拒绝**（例 C 的未加引号 heredoc）。共同点是都不去猜「这个字符串大概想干什么」，而是把「能不能给出可信 argv」当作唯一判据。
@@ -498,82 +498,82 @@ EOF
 
 | # | 符号 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `BashTool` | `src/tools/BashTool/BashTool.tsx:420` | 工具定义入口（entry_anchor）；`maxResultSizeChars: 30_000` |
-| 2 | `fullInputSchema` | `src/tools/BashTool/BashTool.tsx:227` | 完整输入 schema：command/timeout/description/run_in_background/dangerouslyDisableSandbox/_simulatedSedEdit |
-| 3 | `inputSchema` | `src/tools/BashTool/BashTool.tsx:254` | 模型可见 schema：恒 omit `_simulatedSedEdit`，后台禁用时再 omit `run_in_background` |
-| 4 | `run_in_background` | `src/tools/BashTool/BashTool.tsx:241` | 显式后台开关；`isBackgroundTasksDisabled` 为模块加载期常量 |
-| 5 | `isReadOnly` | `src/tools/BashTool/BashTool.tsx:437` | 同步只读契约，转 `checkReadOnlyConstraints`；`isConcurrencySafe` 复用它 |
-| 6 | `validateInput` | `src/tools/BashTool/BashTool.tsx:523` | `feature('MONITOR_TOOL')` 下拦 `sleep N`（N≥2），errorCode 10 |
-| 7 | `checkPermissions` | `src/tools/BashTool/BashTool.tsx:539` | 直接转 `bashToolHasPermission`，无额外逻辑 |
-| 8 | `async call` | `src/tools/BashTool/BashTool.tsx:624` | 执行入口；先处理 `_simulatedSedEdit`，再消费 `runShellCommand` 生成器 |
-| 9 | `runShellCommand` | `src/tools/BashTool/BashTool.tsx:826` | 调 exec、管理后台转交、progress 循环 |
-| 10 | `exec(command` | `src/tools/BashTool/BashTool.tsx:881` | 唯一执行调用点；`timeout || getDefaultTimeoutMs()`（不 clamp） |
-| 11 | `mapToolResultToToolResultBlockParam` | `src/tools/BashTool/BashTool.tsx:555` | 组装 tool_result：`<persisted-output>` 包装、backgroundInfo、`<error>Command was aborted…</error>` |
-| 12 | `bashToolHasPermission` | `src/tools/BashTool/bashPermissions.ts:1663` | Bash 权限总入口（H-PERM-TO-BASH 的 to）；判定阶梯见 §3.5 |
-| 13 | `checkEarlyExitDeny` | `src/tools/BashTool/bashPermissions.ts:1391` | too-complex 分支的 deny 保全：精确 → 前缀 deny，避免把 deny 降级成 ask |
-| 14 | `checkSemanticsDeny` | `src/tools/BashTool/bashPermissions.ts:1431` | 逐 `SimpleCommand.text` 查前缀 deny，绕开 compound 保护 |
-| 15 | `MAX_SUBCOMMANDS_FOR_SECURITY_CHECK` | `src/tools/BashTool/bashPermissions.ts:103` | 50；CC-643 防子命令爆炸导致事件循环饿死，超限 ask |
-| 16 | `MAX_SUGGESTED_RULES_FOR_COMPOUND` | `src/tools/BashTool/bashPermissions.ts:110` | 5；GH#11380 限制一次弹窗保存的规则条数 |
-| 17 | `getSimpleCommandPrefix` | `src/tools/BashTool/bashPermissions.ts:161` | 2 词前缀提取；第二 token 必须形如子命令，安全 env 变量才跳过 |
-| 18 | `stripSafeWrappers` | `src/tools/BashTool/bashPermissions.ts:524` | allow 规则用：只剥安全 env 变量与 timeout/time/nice/stdbuf/nohup |
-| 19 | `stripAllLeadingEnvVars` | `src/tools/BashTool/bashPermissions.ts:733` | deny/ask 用：剥全部前导赋值，支持引号/数组合并、可选 blocklist |
-| 20 | `BINARY_HIJACK_VARS` | `src/tools/BashTool/bashPermissions.ts:708` | `/^(LD_\|DYLD_\|PATH$)/`；仅用于 sandbox.excludedCommands，命中即停止剥离 |
-| 21 | `bashToolCheckExactMatchPermission` | `src/tools/BashTool/bashPermissions.ts:991` | 精确规则：deny → ask → allow → passthrough（附 exact 建议） |
-| 22 | `bashToolCheckPermission` | `src/tools/BashTool/bashPermissions.ts:1050` | 单子命令 8 步：精确 → 前缀 deny/ask → 路径 → 精确 allow → allow 规则 → sed → mode → 只读 |
-| 23 | `checkCommandAndSuggestRules` | `src/tools/BashTool/bashPermissions.ts:1183` | 单命令收口：AST 成功时跳过 legacy safety 检查 |
-| 24 | `checkSandboxAutoAllow` | `src/tools/BashTool/bashPermissions.ts:1270` | 沙箱自动放行前先尊重显式 deny/ask |
-| 25 | `buildPendingClassifierCheck` | `src/tools/BashTool/bashPermissions.ts:1459` | H-BASH-TO-PERM 的 from；本树 stub 下恒 undefined |
-| 26 | `parseForSecurity` | `src/utils/bash/ast.ts:381` | 安全解析门面（exit_anchor）；空串短路、PARSE_ABORTED 转 too-complex |
-| 27 | `parseForSecurityFromAst` | `src/utils/bash/ast.ts:400` | 预检 6 项（控制字符/Unicode 空白/反斜杠空白/zsh `~[`/`=cmd`/引号内花括号）+ 树 walk |
-| 28 | `ParseForSecurityResult` | `src/utils/bash/ast.ts:42` | 三态联合：simple / too-complex(reason,nodeType) / parse-unavailable |
-| 29 | `SimpleCommand` | `src/utils/bash/ast.ts:31` | argv/envVars/redirects/text 四字段 |
-| 30 | `Redirect` | `src/utils/bash/ast.ts:25` | op 11 值联合 + target + 可选 fd |
-| 31 | `walkCommand` | `src/utils/bash/ast.ts:1237` | argv 提取主循环；未处理子节点 → `tooComplex`；必要时用 argv 重建 `.text` |
-| 32 | `walkRedirectedStatement` | `src/utils/bash/ast.ts:1017` | 重定向挂到最后一条命令；`heredoc_redirect` 只校验不记录 |
-| 33 | `walkHeredocRedirect` | `src/utils/bash/ast.ts:1143` | 仅接受带引号定界符；未加引号 → too-complex |
-| 34 | `extractSafeCatHeredoc` | `src/utils/bash/ast.ts:1721` | `$(cat <<'EOF')` 特例；body 单行则进 argv，含 `/proc/*/environ` 或 `system(` → DANGEROUS |
-| 35 | `checkSemantics` | `src/utils/bash/ast.ts:2213` | 语义层：wrapper 剥离、eval-like/zsh builtin、subscript 求值、jq、`/proc`、newline+# |
-| 36 | `EVAL_LIKE_BUILTINS` | `src/utils/bash/ast.ts:2086` | 20 个「参数即代码」的 builtin；`command -v`/`fc -l`/`compgen -c` 例外 |
-| 37 | `parseCommandRaw` | `src/utils/bash/parser.ts:104` | 瘦解析入口；区分 null（未加载）与 PARSE_ABORTED（超时/panic） |
-| 38 | `PARSE_ABORTED` | `src/utils/bash/parser.ts:93` | Symbol 哨兵，必须 fail-closed，不得退回 legacy |
-| 39 | `ensureParserInitialized` | `src/utils/bash/bashParser.ts:39` | 纯 TS 实现下是 no-op，保留 API 兼容 |
-| 40 | `PARSE_TIMEOUT_MS` | `src/utils/bash/bashParser.ts:29` | 50 ms；`MAX_NODES = 50_000` 防 OOM |
-| 41 | `extractQuoteContext` | `src/utils/bash/treeSitterAnalysis.ts:224` | 单次遍历收集 4 类引号 span，产出三种剥离视图 |
-| 42 | `extractCompoundStructure` | `src/utils/bash/treeSitterAnalysis.ts:296` | 产出 operators/segments/hasSubshell/hasCommandGroup/hasPipeline |
-| 43 | `bashCommandIsSafeAsync_DEPRECATED` | `src/tools/BashTool/bashSecurity.ts:2426` | legacy 路径 async 版；tree-sitter 不可用时退化为 sync |
-| 44 | `bashCommandIsSafe_DEPRECATED` | `src/tools/BashTool/bashSecurity.ts:2257` | legacy sync 版；只读判定链路唯一依赖的安全校验 |
-| 45 | `BASH_SECURITY_CHECK_IDS` | `src/tools/BashTool/bashSecurity.ts:77` | 23 个数字化 checkId，供 `tengu_bash_security_check_triggered` |
-| 46 | `checkReadOnlyConstraints` | `src/tools/BashTool/readOnlyValidation.ts:1876` | 只读判定的 9 步；4 道 git 否决都返回 passthrough |
-| 47 | `isCommandReadOnly` | `src/tools/BashTool/readOnlyValidation.ts:1678` | 单命令只读：`2>&1` 剥离 → UNC → 未引用展开 → flag 表 → 正则表 |
-| 48 | `isCommandSafeViaFlagParsing` | `src/tools/BashTool/readOnlyValidation.ts:1246` | 声明式 flag 校验；token 级 `$` 与 `{`+`,` 否决在 validateFlags 之前 |
-| 49 | `GIT_READ_ONLY_COMMANDS` | `src/utils/shell/readOnlyCommandValidation.ts:107` | git 逐子命令逐 flag 允许表，24 项 |
-| 50 | `validateFlags` | `src/utils/shell/readOnlyCommandValidation.ts:1684` | flag/值消费与 `--` 语义（`respectsDoubleDash`） |
-| 51 | `checkPathConstraints` | `src/tools/BashTool/pathValidation.ts:1013` | 进程替换 → 重定向 → 路径命令；优先用 AST 数据 |
-| 52 | `validateOutputRedirections` | `src/tools/BashTool/pathValidation.ts:924` | cd+重定向无条件下 ask；`/dev/null` 放行；其余按 create 校验 |
-| 53 | `exec` | `src/utils/Shell.ts:181` | spawn 封装：provider 拼串 → 沙箱包裹 → detached spawn → wrapSpawn |
-| 54 | `buildExecCommand` | `src/utils/shell/bashProvider.ts:77` | `source snapshot && … && eval '<cmd>' && pwd -P >| <cwdFile>` |
-| 55 | `getSpawnArgs` | `src/utils/shell/bashProvider.ts:200` | 快照可用时省略 `-l`；否则回退登录 shell |
-| 56 | `wrapSpawn` | `src/utils/ShellCommand.ts:387` | 构造 `ShellCommand`，暴露 result/kill/background/onTimeout/status/cleanup |
-| 57 | `#handleTimeout` | `src/utils/ShellCommand.ts:135` | 可自动后台时交给回调，否则 SIGTERM |
-| 58 | `#abortHandler` | `src/utils/ShellCommand.ts:186` | `reason === 'interrupt'` 故意不杀 |
-| 59 | `ExecResult` | `src/utils/ShellCommand.ts:13` | stdout/stderr/code/interrupted/backgroundTaskId/outputFilePath… |
-| 60 | `TaskOutput` | `src/utils/task/TaskOutput.ts:32` | 输出唯一真相源；file 模式轮询文件尾，pipe 模式内存+spill |
-| 61 | `getMaxOutputLength` | `src/utils/shell/outputLimits.ts:6` | `BASH_MAX_OUTPUT_LENGTH`，默认 30 000、上限 150 000 |
-| 62 | `spawnShellTask` | `src/tasks/LocalShellTask/LocalShellTask.tsx:180` | 后台任务注册：registerTask + `shellCommand.background()` |
-| 63 | `enqueueShellNotification` | `src/tasks/LocalShellTask/LocalShellTask.tsx:105` | `<task-notification>` 入队；先置 notified 去重 |
-| 64 | `createAndSaveSnapshot` | `src/utils/bash/ShellSnapshot.ts:413` | 拍函数/选项/别名快照；10 s 超时，失败降级为 undefined |
-| 65 | `getDestructiveCommandWarning` | `src/tools/BashTool/destructiveCommandWarning.ts:95` | 纯提示，不影响权限；被 GrowthBook gate 包裹 |
-| 66 | `DANGEROUS_BASH_PATTERNS` | `src/utils/permissions/dangerousPatterns.ts:44` | auto 模式下要剥离的宽泛 allow 规则形态 |
-| 67 | `isDangerousBashPermission` | `src/utils/permissions/permissionSetup.ts:94` | 匹配 `python`/`python:*`/`python*` 等规则形态 |
-| 68 | `isClassifierPermissionsEnabled` | `src/utils/permissions/bashClassifier.ts:23` | 本树恒 `false` → 分类器路径不可达 |
-| 69 | `splitCommand_DEPRECATED` | `src/utils/bash/commands.ts:265` | legacy 子命令切分；剥重定向，被 50 上限保护 |
-| 70 | `buildParsedCommandFromRoot` | `src/utils/bash/ParsedCommand.ts:255` | 复用已解析 AST 构造 IParsedCommand，省一次 native.parse |
-| 71 | `#createResultPromise` | `src/utils/ShellCommand.ts:263` | 'exit' 而非 'close'；`#handleExit`(:291) 把 SIGTERM→143、SIGKILL→interrupted |
-| 72 | `Math.min` | `src/tools/PowerShellTool/PowerShellTool.tsx:698` | PowerShell 对照：timeout 被 max 夹住，Bash 没有 |
+| 1 | `BashTool` | [`src/tools/BashTool/BashTool.tsx:420`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L420) | 工具定义入口（entry_anchor）；`maxResultSizeChars: 30_000` |
+| 2 | `fullInputSchema` | [`src/tools/BashTool/BashTool.tsx:227`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L227) | 完整输入 schema：command/timeout/description/run_in_background/dangerouslyDisableSandbox/_simulatedSedEdit |
+| 3 | `inputSchema` | [`src/tools/BashTool/BashTool.tsx:254`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L254) | 模型可见 schema：恒 omit `_simulatedSedEdit`，后台禁用时再 omit `run_in_background` |
+| 4 | `run_in_background` | [`src/tools/BashTool/BashTool.tsx:241`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L241) | 显式后台开关；`isBackgroundTasksDisabled` 为模块加载期常量 |
+| 5 | `isReadOnly` | [`src/tools/BashTool/BashTool.tsx:437`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L437) | 同步只读契约，转 `checkReadOnlyConstraints`；`isConcurrencySafe` 复用它 |
+| 6 | `validateInput` | [`src/tools/BashTool/BashTool.tsx:523`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L523) | `feature('MONITOR_TOOL')` 下拦 `sleep N`（N≥2），errorCode 10 |
+| 7 | `checkPermissions` | [`src/tools/BashTool/BashTool.tsx:539`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L539) | 直接转 `bashToolHasPermission`，无额外逻辑 |
+| 8 | `async call` | [`src/tools/BashTool/BashTool.tsx:624`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L624) | 执行入口；先处理 `_simulatedSedEdit`，再消费 `runShellCommand` 生成器 |
+| 9 | `runShellCommand` | [`src/tools/BashTool/BashTool.tsx:826`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L826) | 调 exec、管理后台转交、progress 循环 |
+| 10 | `exec(command` | [`src/tools/BashTool/BashTool.tsx:881`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L881) | 唯一执行调用点；`timeout || getDefaultTimeoutMs()`（不 clamp） |
+| 11 | `mapToolResultToToolResultBlockParam` | [`src/tools/BashTool/BashTool.tsx:555`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L555) | 组装 tool_result：`<persisted-output>` 包装、backgroundInfo、`<error>Command was aborted…</error>` |
+| 12 | `bashToolHasPermission` | [`src/tools/BashTool/bashPermissions.ts:1663`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1663) | Bash 权限总入口（H-PERM-TO-BASH 的 to）；判定阶梯见 §3.5 |
+| 13 | `checkEarlyExitDeny` | [`src/tools/BashTool/bashPermissions.ts:1391`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1391) | too-complex 分支的 deny 保全：精确 → 前缀 deny，避免把 deny 降级成 ask |
+| 14 | `checkSemanticsDeny` | [`src/tools/BashTool/bashPermissions.ts:1431`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1431) | 逐 `SimpleCommand.text` 查前缀 deny，绕开 compound 保护 |
+| 15 | `MAX_SUBCOMMANDS_FOR_SECURITY_CHECK` | [`src/tools/BashTool/bashPermissions.ts:103`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L103) | 50；CC-643 防子命令爆炸导致事件循环饿死，超限 ask |
+| 16 | `MAX_SUGGESTED_RULES_FOR_COMPOUND` | [`src/tools/BashTool/bashPermissions.ts:110`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L110) | 5；GH#11380 限制一次弹窗保存的规则条数 |
+| 17 | `getSimpleCommandPrefix` | [`src/tools/BashTool/bashPermissions.ts:161`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L161) | 2 词前缀提取；第二 token 必须形如子命令，安全 env 变量才跳过 |
+| 18 | `stripSafeWrappers` | [`src/tools/BashTool/bashPermissions.ts:524`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L524) | allow 规则用：只剥安全 env 变量与 timeout/time/nice/stdbuf/nohup |
+| 19 | `stripAllLeadingEnvVars` | [`src/tools/BashTool/bashPermissions.ts:733`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L733) | deny/ask 用：剥全部前导赋值，支持引号/数组合并、可选 blocklist |
+| 20 | `BINARY_HIJACK_VARS` | [`src/tools/BashTool/bashPermissions.ts:708`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L708) | `/^(LD_\|DYLD_\|PATH$)/`；仅用于 sandbox.excludedCommands，命中即停止剥离 |
+| 21 | `bashToolCheckExactMatchPermission` | [`src/tools/BashTool/bashPermissions.ts:991`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L991) | 精确规则：deny → ask → allow → passthrough（附 exact 建议） |
+| 22 | `bashToolCheckPermission` | [`src/tools/BashTool/bashPermissions.ts:1050`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1050) | 单子命令 8 步：精确 → 前缀 deny/ask → 路径 → 精确 allow → allow 规则 → sed → mode → 只读 |
+| 23 | `checkCommandAndSuggestRules` | [`src/tools/BashTool/bashPermissions.ts:1183`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1183) | 单命令收口：AST 成功时跳过 legacy safety 检查 |
+| 24 | `checkSandboxAutoAllow` | [`src/tools/BashTool/bashPermissions.ts:1270`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1270) | 沙箱自动放行前先尊重显式 deny/ask |
+| 25 | `buildPendingClassifierCheck` | [`src/tools/BashTool/bashPermissions.ts:1459`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1459) | H-BASH-TO-PERM 的 from；本树 stub 下恒 undefined |
+| 26 | `parseForSecurity` | [`src/utils/bash/ast.ts:381`](../../../claude-code-main/src/utils/bash/ast.ts#L381) | 安全解析门面（exit_anchor）；空串短路、PARSE_ABORTED 转 too-complex |
+| 27 | `parseForSecurityFromAst` | [`src/utils/bash/ast.ts:400`](../../../claude-code-main/src/utils/bash/ast.ts#L400) | 预检 6 项（控制字符/Unicode 空白/反斜杠空白/zsh `~[`/`=cmd`/引号内花括号）+ 树 walk |
+| 28 | `ParseForSecurityResult` | [`src/utils/bash/ast.ts:42`](../../../claude-code-main/src/utils/bash/ast.ts#L42) | 三态联合：simple / too-complex(reason,nodeType) / parse-unavailable |
+| 29 | `SimpleCommand` | [`src/utils/bash/ast.ts:31`](../../../claude-code-main/src/utils/bash/ast.ts#L31) | argv/envVars/redirects/text 四字段 |
+| 30 | `Redirect` | [`src/utils/bash/ast.ts:25`](../../../claude-code-main/src/utils/bash/ast.ts#L25) | op 11 值联合 + target + 可选 fd |
+| 31 | `walkCommand` | [`src/utils/bash/ast.ts:1237`](../../../claude-code-main/src/utils/bash/ast.ts#L1237) | argv 提取主循环；未处理子节点 → `tooComplex`；必要时用 argv 重建 `.text` |
+| 32 | `walkRedirectedStatement` | [`src/utils/bash/ast.ts:1017`](../../../claude-code-main/src/utils/bash/ast.ts#L1017) | 重定向挂到最后一条命令；`heredoc_redirect` 只校验不记录 |
+| 33 | `walkHeredocRedirect` | [`src/utils/bash/ast.ts:1143`](../../../claude-code-main/src/utils/bash/ast.ts#L1143) | 仅接受带引号定界符；未加引号 → too-complex |
+| 34 | `extractSafeCatHeredoc` | [`src/utils/bash/ast.ts:1721`](../../../claude-code-main/src/utils/bash/ast.ts#L1721) | `$(cat <<'EOF')` 特例；body 单行则进 argv，含 `/proc/*/environ` 或 `system(` → DANGEROUS |
+| 35 | `checkSemantics` | [`src/utils/bash/ast.ts:2213`](../../../claude-code-main/src/utils/bash/ast.ts#L2213) | 语义层：wrapper 剥离、eval-like/zsh builtin、subscript 求值、jq、`/proc`、newline+# |
+| 36 | `EVAL_LIKE_BUILTINS` | [`src/utils/bash/ast.ts:2086`](../../../claude-code-main/src/utils/bash/ast.ts#L2086) | 20 个「参数即代码」的 builtin；`command -v`/`fc -l`/`compgen -c` 例外 |
+| 37 | `parseCommandRaw` | [`src/utils/bash/parser.ts:104`](../../../claude-code-main/src/utils/bash/parser.ts#L104) | 瘦解析入口；区分 null（未加载）与 PARSE_ABORTED（超时/panic） |
+| 38 | `PARSE_ABORTED` | [`src/utils/bash/parser.ts:93`](../../../claude-code-main/src/utils/bash/parser.ts#L93) | Symbol 哨兵，必须 fail-closed，不得退回 legacy |
+| 39 | `ensureParserInitialized` | [`src/utils/bash/bashParser.ts:39`](../../../claude-code-main/src/utils/bash/bashParser.ts#L39) | 纯 TS 实现下是 no-op，保留 API 兼容 |
+| 40 | `PARSE_TIMEOUT_MS` | [`src/utils/bash/bashParser.ts:29`](../../../claude-code-main/src/utils/bash/bashParser.ts#L29) | 50 ms；`MAX_NODES = 50_000` 防 OOM |
+| 41 | `extractQuoteContext` | [`src/utils/bash/treeSitterAnalysis.ts:224`](../../../claude-code-main/src/utils/bash/treeSitterAnalysis.ts#L224) | 单次遍历收集 4 类引号 span，产出三种剥离视图 |
+| 42 | `extractCompoundStructure` | [`src/utils/bash/treeSitterAnalysis.ts:296`](../../../claude-code-main/src/utils/bash/treeSitterAnalysis.ts#L296) | 产出 operators/segments/hasSubshell/hasCommandGroup/hasPipeline |
+| 43 | `bashCommandIsSafeAsync_DEPRECATED` | [`src/tools/BashTool/bashSecurity.ts:2426`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L2426) | legacy 路径 async 版；tree-sitter 不可用时退化为 sync |
+| 44 | `bashCommandIsSafe_DEPRECATED` | [`src/tools/BashTool/bashSecurity.ts:2257`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L2257) | legacy sync 版；只读判定链路唯一依赖的安全校验 |
+| 45 | `BASH_SECURITY_CHECK_IDS` | [`src/tools/BashTool/bashSecurity.ts:77`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L77) | 23 个数字化 checkId，供 `tengu_bash_security_check_triggered` |
+| 46 | `checkReadOnlyConstraints` | [`src/tools/BashTool/readOnlyValidation.ts:1876`](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1876) | 只读判定的 9 步；4 道 git 否决都返回 passthrough |
+| 47 | `isCommandReadOnly` | [`src/tools/BashTool/readOnlyValidation.ts:1678`](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1678) | 单命令只读：`2>&1` 剥离 → UNC → 未引用展开 → flag 表 → 正则表 |
+| 48 | `isCommandSafeViaFlagParsing` | [`src/tools/BashTool/readOnlyValidation.ts:1246`](../../../claude-code-main/src/tools/BashTool/readOnlyValidation.ts#L1246) | 声明式 flag 校验；token 级 `$` 与 `{`+`,` 否决在 validateFlags 之前 |
+| 49 | `GIT_READ_ONLY_COMMANDS` | [`src/utils/shell/readOnlyCommandValidation.ts:107`](../../../claude-code-main/src/utils/shell/readOnlyCommandValidation.ts#L107) | git 逐子命令逐 flag 允许表，24 项 |
+| 50 | `validateFlags` | [`src/utils/shell/readOnlyCommandValidation.ts:1684`](../../../claude-code-main/src/utils/shell/readOnlyCommandValidation.ts#L1684) | flag/值消费与 `--` 语义（`respectsDoubleDash`） |
+| 51 | `checkPathConstraints` | [`src/tools/BashTool/pathValidation.ts:1013`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1013) | 进程替换 → 重定向 → 路径命令；优先用 AST 数据 |
+| 52 | `validateOutputRedirections` | [`src/tools/BashTool/pathValidation.ts:924`](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L924) | cd+重定向无条件下 ask；`/dev/null` 放行；其余按 create 校验 |
+| 53 | `exec` | [`src/utils/Shell.ts:181`](../../../claude-code-main/src/utils/Shell.ts#L181) | spawn 封装：provider 拼串 → 沙箱包裹 → detached spawn → wrapSpawn |
+| 54 | `buildExecCommand` | [`src/utils/shell/bashProvider.ts:77`](../../../claude-code-main/src/utils/shell/bashProvider.ts#L77) | `source snapshot && … && eval '<cmd>' && pwd -P >| <cwdFile>` |
+| 55 | `getSpawnArgs` | [`src/utils/shell/bashProvider.ts:200`](../../../claude-code-main/src/utils/shell/bashProvider.ts#L200) | 快照可用时省略 `-l`；否则回退登录 shell |
+| 56 | `wrapSpawn` | [`src/utils/ShellCommand.ts:387`](../../../claude-code-main/src/utils/ShellCommand.ts#L387) | 构造 `ShellCommand`，暴露 result/kill/background/onTimeout/status/cleanup |
+| 57 | `#handleTimeout` | [`src/utils/ShellCommand.ts:135`](../../../claude-code-main/src/utils/ShellCommand.ts#L135) | 可自动后台时交给回调，否则 SIGTERM |
+| 58 | `#abortHandler` | [`src/utils/ShellCommand.ts:186`](../../../claude-code-main/src/utils/ShellCommand.ts#L186) | `reason === 'interrupt'` 故意不杀 |
+| 59 | `ExecResult` | [`src/utils/ShellCommand.ts:13`](../../../claude-code-main/src/utils/ShellCommand.ts#L13) | stdout/stderr/code/interrupted/backgroundTaskId/outputFilePath… |
+| 60 | `TaskOutput` | [`src/utils/task/TaskOutput.ts:32`](../../../claude-code-main/src/utils/task/TaskOutput.ts#L32) | 输出唯一真相源；file 模式轮询文件尾，pipe 模式内存+spill |
+| 61 | `getMaxOutputLength` | [`src/utils/shell/outputLimits.ts:6`](../../../claude-code-main/src/utils/shell/outputLimits.ts#L6) | `BASH_MAX_OUTPUT_LENGTH`，默认 30 000、上限 150 000 |
+| 62 | `spawnShellTask` | [`src/tasks/LocalShellTask/LocalShellTask.tsx:180`](../../../claude-code-main/src/tasks/LocalShellTask/LocalShellTask.tsx#L180) | 后台任务注册：registerTask + `shellCommand.background()` |
+| 63 | `enqueueShellNotification` | [`src/tasks/LocalShellTask/LocalShellTask.tsx:105`](../../../claude-code-main/src/tasks/LocalShellTask/LocalShellTask.tsx#L105) | `<task-notification>` 入队；先置 notified 去重 |
+| 64 | `createAndSaveSnapshot` | [`src/utils/bash/ShellSnapshot.ts:413`](../../../claude-code-main/src/utils/bash/ShellSnapshot.ts#L413) | 拍函数/选项/别名快照；10 s 超时，失败降级为 undefined |
+| 65 | `getDestructiveCommandWarning` | [`src/tools/BashTool/destructiveCommandWarning.ts:95`](../../../claude-code-main/src/tools/BashTool/destructiveCommandWarning.ts#L95) | 纯提示，不影响权限；被 GrowthBook gate 包裹 |
+| 66 | `DANGEROUS_BASH_PATTERNS` | [`src/utils/permissions/dangerousPatterns.ts:44`](../../../claude-code-main/src/utils/permissions/dangerousPatterns.ts#L44) | auto 模式下要剥离的宽泛 allow 规则形态 |
+| 67 | `isDangerousBashPermission` | [`src/utils/permissions/permissionSetup.ts:94`](../../../claude-code-main/src/utils/permissions/permissionSetup.ts#L94) | 匹配 `python`/`python:*`/`python*` 等规则形态 |
+| 68 | `isClassifierPermissionsEnabled` | [`src/utils/permissions/bashClassifier.ts:23`](../../../claude-code-main/src/utils/permissions/bashClassifier.ts#L23) | 本树恒 `false` → 分类器路径不可达 |
+| 69 | `splitCommand_DEPRECATED` | [`src/utils/bash/commands.ts:265`](../../../claude-code-main/src/utils/bash/commands.ts#L265) | legacy 子命令切分；剥重定向，被 50 上限保护 |
+| 70 | `buildParsedCommandFromRoot` | [`src/utils/bash/ParsedCommand.ts:255`](../../../claude-code-main/src/utils/bash/ParsedCommand.ts#L255) | 复用已解析 AST 构造 IParsedCommand，省一次 native.parse |
+| 71 | `#createResultPromise` | [`src/utils/ShellCommand.ts:263`](../../../claude-code-main/src/utils/ShellCommand.ts#L263) | 'exit' 而非 'close'；`#handleExit`(:291) 把 SIGTERM→143、SIGKILL→interrupted |
+| 72 | `Math.min` | [`src/tools/PowerShellTool/PowerShellTool.tsx:698`](../../../claude-code-main/src/tools/PowerShellTool/PowerShellTool.tsx#L698) | PowerShell 对照：timeout 被 max 夹住，Bash 没有 |
 
 ## 5. 数据结构与消息形态
 
-### 5.1 `ParseForSecurityResult`（ast.ts:42）
+### 5.1 `ParseForSecurityResult`（[ast.ts:42](../../../claude-code-main/src/utils/bash/ast.ts#L42)）
 
 ```ts
 type ParseForSecurityResult =
@@ -584,7 +584,7 @@ type ParseForSecurityResult =
 
 三态的语义差别是**谁来做决定**：`simple` 表示「argv 可信，可以拿去做规则匹配」；`too-complex` 表示「解析器成功但不理解这段结构，必须问用户」；`parse-unavailable` 表示「解析器不可用（feature 关闭/超长/模块没加载），退回 legacy 正则」。`nodeType` 只用于埋点（`nodeTypeId` 把类型名映射成数字，`DANGEROUS_TYPES` 的顺序即 ID 基准，注释要求「Append new entries at the end to keep IDs stable」，另有 `-1 = ERROR`、`-2 = pre-check`）。
 
-### 5.2 `SimpleCommand`（ast.ts:31）与 `Redirect`（ast.ts:25）
+### 5.2 `SimpleCommand`（[ast.ts:31](../../../claude-code-main/src/utils/bash/ast.ts#L31)）与 `Redirect`（[ast.ts:25](../../../claude-code-main/src/utils/bash/ast.ts#L25)）
 
 ```ts
 type SimpleCommand = {
@@ -630,7 +630,7 @@ type HeredocExtractionResult = { processedCommand: string;
 
 用途是「给 shell-quote 喂一个没有 heredoc 的等价串」：把每个 heredoc 换成带 salt 的占位符（`__HEREDOC_0_a1b2c3d4__`），解析完再用 `restoreHeredocs`（:711）还原。`extractHeredocs(command, {quotedOnly: true})` 是安全路径唯一用法——只剥**带引号定界符**的 body（字面量），未加引号的 body 保留原样让校验器看见 `$()`/反引号。函数头明确写了「Paranoid pre-validation」：遇到无法安全跟踪的引号/注释组合就整体放弃提取（`processedCommand` 返回原文），放弃方向是「让校验器看到更多」，属于安全方向。
 
-### 5.5 `IParsedCommand`（ParsedCommand.ts:21）
+### 5.5 `IParsedCommand`（[ParsedCommand.ts:21](../../../claude-code-main/src/utils/bash/ParsedCommand.ts#L21)）
 
 ```ts
 interface IParsedCommand {
@@ -661,7 +661,7 @@ type ShellCommand = { background(taskId): boolean; result: Promise<ExecResult>;
 
 `status` 的四态直接驱动调用方分支：`runShellCommand` 的进度循环用 `shellCommand.status === 'backgrounded'` 判断「用户按了 Ctrl+B」。`preSpawnError` 是「进程根本没起来」（删掉 cwd 之类）的专用通道，`BashTool.call` 见到它直接 `throw`。
 
-`ExternalCommandConfig`（readOnlyCommandValidation.ts:26）与 `FlagArgType`（:18）是只读白名单的元类型：
+`ExternalCommandConfig`（[readOnlyCommandValidation.ts:26](../../../claude-code-main/src/utils/shell/readOnlyCommandValidation.ts#L26)）与 `FlagArgType`（:18）是只读白名单的元类型：
 
 ```ts
 type FlagArgType = 'none' | 'string' | 'number' | 'char' | '{}' | 'EOF'
@@ -695,9 +695,9 @@ Preview (first <PREVIEW_SIZE_BYTES>):
 
 ## 6. 与其他流程的衔接
 
-- **FLOW-04（权限系统）**：`H-PERM-TO-BASH` —— `hasPermissionsToUseTool` 在 1c 步调用 `tool.checkPermissions`（permissions.ts:1216），Bash 侧落到 `bashToolHasPermission`（bashPermissions.ts:1663）。Bash 返回的 `PermissionResult` 里，`decisionReason` 有多种 `type`（`rule` / `other` / `subcommandResults` / `mode` / `classifier` / `safetyCheck`），FLOW-04 用它决定弹窗文案与建议；`suggestions: PermissionUpdate[]` 是「总是允许」按钮要写入的规则（`addRules` → `localSettings`，见 bashPermissions.ts:2531；另有 `addDirectories`、`setMode: acceptEdits`）。`isBashSecurityCheckForMisparsing`（types/permissions.ts:214）是 Bash 独占的标志位，FLOW-04 不需要懂它的语义。
-- **FLOW-04（反向）**：`H-BASH-TO-PERM` —— `buildPendingClassifierCheck`（bashPermissions.ts:1459）把 `{command, cwd, descriptions}` 塞进 `PermissionResult.pendingClassifierCheck`，`useCanUseTool` 在 `case "ask"` 里读它（useCanUseTool.tsx:99 / 117 / 126）并可在弹窗期间被分类器自动放行。**本树 `src/utils/permissions/bashClassifier.ts` 是 ANT-ONLY stub，`isClassifierPermissionsEnabled()` 恒 `false`，因此该字段恒为 `undefined`，整条自动放行路径不可达。** `awaitClassifierAutoApproval`（:1555）另被 swarm 侧使用（`inProcessRunner.ts`、`PermissionContext.ts` 有 import），同样受 stub 限制。`startSpeculativeClassifierCheck`（:1497）的调用点分布在 `services/tools/toolExecution.ts`、`services/compact/postCompactCleanup.ts`（清缓存）。
-- **FLOW-03（Agent 主循环）**：工具调用由主循环的 tool 执行器发起；Bash 的 progress 事件通过 `onProgress` 以 `type: 'bash_progress'` 上报（BashTool.tsx:668）。`commandHasAnyCd`（:2617）被 `services/PromptSuggestion/speculation.ts` 复用，`startSpeculativeClassifierCheck` 被 tool 执行器用来预热分类器。
+- **FLOW-04（权限系统）**：`H-PERM-TO-BASH` —— `hasPermissionsToUseTool` 在 1c 步调用 `tool.checkPermissions`（[permissions.ts:1216](../../../claude-code-main/src/utils/permissions/permissions.ts#L1216)），Bash 侧落到 `bashToolHasPermission`（[bashPermissions.ts:1663](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1663)）。Bash 返回的 `PermissionResult` 里，`decisionReason` 有多种 `type`（`rule` / `other` / `subcommandResults` / `mode` / `classifier` / `safetyCheck`），FLOW-04 用它决定弹窗文案与建议；`suggestions: PermissionUpdate[]` 是「总是允许」按钮要写入的规则（`addRules` → `localSettings`，见 [bashPermissions.ts:2531](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L2531)；另有 `addDirectories`、`setMode: acceptEdits`）。`isBashSecurityCheckForMisparsing`（[types/permissions.ts:214](../../../claude-code-main/src/utils/permissions/permissions.ts#L214)）是 Bash 独占的标志位，FLOW-04 不需要懂它的语义。
+- **FLOW-04（反向）**：`H-BASH-TO-PERM` —— `buildPendingClassifierCheck`（[bashPermissions.ts:1459](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L1459)）把 `{command, cwd, descriptions}` 塞进 `PermissionResult.pendingClassifierCheck`，`useCanUseTool` 在 `case "ask"` 里读它（[useCanUseTool.tsx:99](../../../claude-code-main/src/hooks/useCanUseTool.tsx#L99) / 117 / 126）并可在弹窗期间被分类器自动放行。**本树 `src/utils/permissions/bashClassifier.ts` 是 ANT-ONLY stub，`isClassifierPermissionsEnabled()` 恒 `false`，因此该字段恒为 `undefined`，整条自动放行路径不可达。** `awaitClassifierAutoApproval`（:1555）另被 swarm 侧使用（`inProcessRunner.ts`、`PermissionContext.ts` 有 import），同样受 stub 限制。`startSpeculativeClassifierCheck`（:1497）的调用点分布在 `services/tools/toolExecution.ts`、`services/compact/postCompactCleanup.ts`（清缓存）。
+- **FLOW-03（Agent 主循环）**：工具调用由主循环的 tool 执行器发起；Bash 的 progress 事件通过 `onProgress` 以 `type: 'bash_progress'` 上报（[BashTool.tsx:668](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L668)）。`commandHasAnyCd`（:2617）被 `services/PromptSuggestion/speculation.ts` 复用，`startSpeculativeClassifierCheck` 被 tool 执行器用来预热分类器。
 - **FLOW-06（文件工具）**：大输出持久化后，模型用 FileRead 读 `tool-results/` 下的文件；`getToolResultPath`/`ensureToolResultsDir`/`buildLargeToolResultMessage` 都在 `utils/toolResultStorage.ts`，与 File 工具共享。`BashTool.call` 的 `_simulatedSedEdit` 分支会把结果写进 `readFileState`（与 FileEdit 的读时间戳机制同源）。
 - **FLOW-07（子 Agent）**：`BashTool.call` 用 `toolUseContext.agentId` 判断是否主线程，非主线程时 `preventCwdChanges = true`（子 Agent 的 `cd` 不影响主会话 cwd）；`setAppStateForTasks` 保证子 Agent 的后台 bash 任务可被注册并在 Agent 退出时 `killShellTasksForAgent` 清掉（LocalShellTask/killShellTasks.ts）。`awaitClassifierAutoApproval` 是 swarm worker 决定「要不要上报 leader」的前置。
 - **FLOW-09（TUI）**：`BashPermissionRequest` 负责弹窗，其中两处与本文强相关——`getDestructiveCommandWarning` 的提示行（被 `tengu_destructive_command_warning` gate 包裹），以及 `editablePrefix` 的初始化（`getSimpleCommandPrefix` → 失败用 `getFirstWordPrefix`；`decisionReason.type === 'subcommandResults'` 时改用后端建议，注释 GH#11380 解释为何不能用同步启发式处理复合命令）。`BashToolResultMessage` 只读 `data.stdout`，从不展示 `<persisted-output>` 包装。
@@ -705,14 +705,14 @@ Preview (first <PREVIEW_SIZE_BYTES>):
 
 ## 7. open_questions
 
-1. **`_DEPRECATED` 命名的保留理由无注释**。两个函数的 doc comment 只说明「legacy，只在 tree-sitter 不可用时用」，没有说明为何不重命名。结合 `bashPermissions.ts:88` 的纯别名 `const bashCommandIsSafeAsync = bashCommandIsSafeAsync_DEPRECATED`，命名与实现的错位是持续存在的。无 git，无法回溯。
-2. **`stripWrappersFromArgv` 双实现**。`bashPermissions.ts:678` 的那份被 pathValidation.ts:1155 注释判定为 dead code，但同一注释称删除会让 Bun 的 `feature()` DCE 失效（并给出 PR #21503 的 30/30 → 22/30 数字）。本树无 build 配置、无测试，无法复核这条断言；也无法判断两份实现当前是否等价。
-3. **timeout 不 clamp**。`BashTool.tsx:860` 直接 `timeout || getDefaultTimeoutMs()`，schema 描述与 prompt 都写「max `${getMaxTimeoutMs()}``」，但代码不夹。PowerShellTool 有 `Math.min`。这是有意（让调用方自负其责）还是遗漏，本树无法判断。
+1. **`_DEPRECATED` 命名的保留理由无注释**。两个函数的 doc comment 只说明「legacy，只在 tree-sitter 不可用时用」，没有说明为何不重命名。结合 [`bashPermissions.ts:88`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L88) 的纯别名 `const bashCommandIsSafeAsync = bashCommandIsSafeAsync_DEPRECATED`，命名与实现的错位是持续存在的。无 git，无法回溯。
+2. **`stripWrappersFromArgv` 双实现**。[`bashPermissions.ts:678`](../../../claude-code-main/src/tools/BashTool/bashPermissions.ts#L678) 的那份被 [pathValidation.ts:1155](../../../claude-code-main/src/tools/BashTool/pathValidation.ts#L1155) 注释判定为 dead code，但同一注释称删除会让 Bun 的 `feature()` DCE 失效（并给出 PR #21503 的 30/30 → 22/30 数字）。本树无 build 配置、无测试，无法复核这条断言；也无法判断两份实现当前是否等价。
+3. **timeout 不 clamp**。[`BashTool.tsx:860`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L860) 直接 `timeout || getDefaultTimeoutMs()`，schema 描述与 prompt 都写「max `${getMaxTimeoutMs()}``」，但代码不夹。PowerShellTool 有 `Math.min`。这是有意（让调用方自负其责）还是遗漏，本树无法判断。
 4. **`CLAUDE_CODE_DISABLE_COMMAND_INJECTION_CHECK` 的四处短路是否留有兜底**。它同时关掉 AST 权威解析（:1679）、legacy misparsing gate（:2087）、`checkCommandAndSuggestRules` 第 3 步（:1219）和逐子命令 re-check（:2346）。关闭后仅剩规则匹配、路径约束与只读判定。无测试文件，无法验证是否存在设计上的补偿。
 5. **只读判定永久走 legacy**。`BashTool.isReadOnly` 是同步契约，`checkReadOnlyConstraints` 只用 `bashCommandIsSafe_DEPRECATED` + `splitCommand_DEPRECATED`。可能出现「AST 判定 too-complex 导致 ask，但同一命令在只读判定里被正则判为 allow」的组合；本树无测试可证两套结论是否会冲突，也无法判断实际弹窗行为。
 6. **例 A/B/C 的树形状属静态推断**。`redirected_statement` 与 `heredoc_redirect` 的嵌套关系来自 `bashParser.ts` 的构造分支（如 `pipeline(redirected_statement(...))`）与 `ast.ts` 的 walker 分支，未运行解析器验证（任务禁止执行）。若启用的是原生 tree-sitter 绑定（本树不可见），节点形状可能不同。
-7. **`BINARY_HIJACK_VARS` 自称 heuristic**。`shouldUseSandbox.ts:76` 的注释写「BINARY_HIJACK_VARS kept as a heuristic」，并且同文件开头就把 `excludedCommands` 定性为「user-facing convenience feature, not a security boundary」。哪些变量算「换掉要跑的二进制」只有 `LD_`/`DYLD_`/`PATH` 三条正则；`PYTHONPATH`/`NODE_OPTIONS`/`GOFLAGS`/`BASH_ENV` 这类同样能注入代码的变量**不在**其中。它们只是被 bashPermissions 的 `SAFE_ENV_VARS` 注释列为「绝不可加入安全名单」，与这份 blocklist 是两回事——这份是否也该覆盖它们，本树无设计说明。
-8. **`COMMAND_SEMANTICS` 表的覆盖面**。`interpretCommandResult` 只对表内命令（grep/rg/find/diff/test/`[` 等，commandSemantics.ts:124 附近）改写退出码语义，其余走 `DEFAULT_SEMANTIC`（非 0 即错）。表内命令是否完整（例如 `git diff --exit-code` 的 1）本树无法枚举校验。
+7. **`BINARY_HIJACK_VARS` 自称 heuristic**。[`shouldUseSandbox.ts:76`](../../../claude-code-main/src/tools/BashTool/shouldUseSandbox.ts#L76) 的注释写「BINARY_HIJACK_VARS kept as a heuristic」，并且同文件开头就把 `excludedCommands` 定性为「user-facing convenience feature, not a security boundary」。哪些变量算「换掉要跑的二进制」只有 `LD_`/`DYLD_`/`PATH` 三条正则；`PYTHONPATH`/`NODE_OPTIONS`/`GOFLAGS`/`BASH_ENV` 这类同样能注入代码的变量**不在**其中。它们只是被 bashPermissions 的 `SAFE_ENV_VARS` 注释列为「绝不可加入安全名单」，与这份 blocklist 是两回事——这份是否也该覆盖它们，本树无设计说明。
+8. **`COMMAND_SEMANTICS` 表的覆盖面**。`interpretCommandResult` 只对表内命令（grep/rg/find/diff/test/`[` 等，[commandSemantics.ts:124](../../../claude-code-main/src/tools/BashTool/commandSemantics.ts#L124) 附近）改写退出码语义，其余走 `DEFAULT_SEMANTIC`（非 0 即错）。表内命令是否完整（例如 `git diff --exit-code` 的 1）本树无法枚举校验。
 9. **`ShellSnapshot` 的快照内容不可复现**。快照来自用户 `.bashrc`/`.zshrc`，其中若定义了与校验器假设冲突的 alias（如 `alias grep='grep --color'`）或函数，命令的实际行为与静态分析对象会有偏差。代码只做了「`unalias -a` 再重放 alias」与关 extglob 两项收口，是否还有其它需要中和的 shell 侧改写，本树无清单。
 10. **`MAX_SUBCOMMANDS_FOR_SECURITY_CHECK` 只保护 legacy 路径**。判断条件带 `astSubcommands === null`，注释称 AST 路径天然有界（要么 bounded list，要么 too-complex）。若某个输入能让 AST 产出大量 `SimpleCommand`（例如长子命令链的 `&&` 序列），这条上限不生效——本树只能确认代码如此，无法测出实际边界。
 11. **示例 C 的 `tee out.txt` 定论依赖规则配置**。文中把它写成「最终 ask 或按 `Bash(tee:*)` allow」，因为 `tee` 不在只读名单、也不在 `COMMAND_ALLOWLIST`，实际结果取决于用户规则；无 settings 无法给唯一结论。

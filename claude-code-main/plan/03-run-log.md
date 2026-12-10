@@ -75,9 +75,9 @@ started_at: 2026-12-07
 
 | Agent | 状态 | 锚点数 | 通过率 | 偏差与贡献 |
 | --- | --- | ---: | ---: | --- |
-| flow-boot | ✅ | 77 | 100% | 纠正「入口是 main.tsx」→ 实为 `entrypoints/cli.tsx:302`；指出「IDE 桥接是顶层分支」不成立；标注 main.tsx 顶部注释与 ESM 求值顺序的张力 |
+| flow-boot | ✅ | 77 | 100% | 纠正「入口是 main.tsx」→ 实为 [`entrypoints/cli.tsx:302`](../../../claude-code-main/src/entrypoints/cli.tsx#L302)；指出「IDE 桥接是顶层分支」不成立；标注 main.tsx 顶部注释与 ESM 求值顺序的张力 |
 | flow-loop | ✅ | 142 | 100% | 拆清 `while(true)` 的 7 处续跑 + 1 处内层重试；首次报告树不完整（5 个文件缺失） |
-| flow-ui | ✅ | 136 | 100% | 纠正 `H-UI-TO-COMMAND`：分流在 `processUserInput.ts:536`，`getCommands` 是启动期建表；证实位打包 `Int32Array` 屏幕缓冲 |
+| flow-ui | ✅ | 136 | 100% | 纠正 `H-UI-TO-COMMAND`：分流在 [`processUserInput.ts:536`](../../../claude-code-main/src/utils/processUserInput/processUserInput.ts#L536)，`getCommands` 是启动期建表；证实位打包 `Int32Array` 屏幕缓冲 |
 | flow-api | ✅ | 321 | 100% | 发现 `_missing-modules` 计数 bug（`src//` 双斜杠）；锚点密度最高 |
 
 ### 2.2 第 2 批（FLOW-02 / 04 / 06 / 08）— 已完成
@@ -103,10 +103,10 @@ started_at: 2026-12-07
 | revision | 日期 | 内容 | 触发 |
 | --- | --- | --- | --- |
 | 1 | 2026-12-07 | 初版冻结：12 条流程边界 + 24 个 handoff anchor | S1 |
-| 2 | 2026-12-07 | FLOW-01 入口改为 `cli.tsx:302`；删除「IDE 桥接是顶层分支」；修正三个权限 handler 的导出名与顺序回退语义 | FLOW-01 |
+| 2 | 2026-12-07 | FLOW-01 入口改为 [`cli.tsx:302`](../../../claude-code-main/src/entrypoints/cli.tsx#L302)；删除「IDE 桥接是顶层分支」；修正三个权限 handler 的导出名与顺序回退语义 | FLOW-01 |
 | 3 | 2026-12-07 | 新增「§六 树不完整」：75 个被引用模块不存在，`types/message.ts` 被 182 文件引用 | FLOW-03 + 总控复核 |
 | 4 | 2026-12-07 | 修正缺失模块计数 bug（`src//` 双斜杠），统一口径为「按文件数」 | FLOW-12 |
-| 5 | 2026-12-07 | 修正 `H-UI-TO-COMMAND` 分流点（`processUserInput.ts:536`）；明确下游可登记 `direction: in` | FLOW-09 |
+| 5 | 2026-12-07 | 修正 `H-UI-TO-COMMAND` 分流点（[`processUserInput.ts:536`](../../../claude-code-main/src/utils/processUserInput/processUserInput.ts#L536)）；明确下游可登记 `direction: in` | FLOW-09 |
 | 5.1 | 2026-12-07 | 新增 §五之二 实测结论：bypass 语义、bashClassifier stub、三 handler 收口方式 | FLOW-04 |
 | 5.2 | 2026-12-07 | 追加：`SETTING_SOURCES` 书写顺序 ≠ 实际优先级；GlobalConfig 与 settings 两套存储 | FLOW-02 |
 | 5.3 | 2026-12-07 | 追加：`MAX_LINES_TO_READ` 非读取硬上限；「先 Read 才能 Edit」在 `validateInput` | FLOW-06 |
@@ -122,8 +122,8 @@ started_at: 2026-12-07
 | --- | --- | --- |
 | 1 | `export default` 符号被当成普通符号解析失败 | 允许 ±1 行 + 提取符号末段标识符 |
 | 2 | 表格里只写 `:150`（继承本章节最近路径）被判缺失 | 支持「简写行号」，向前继承最近一次出现的完整路径 |
-| 3 | Mermaid 图里的节点标注 `coordinatorHandler.ts:26` 被误当锚点 | 先剥 ```` ```mermaid ```` 块再剥普通围栏 |
-| 4 | 表格「说明」列里的交叉引用（`定义 coordinatorHandler.ts:26`）被误当锚点 | 符号只从「位置列之前」的单元格取；简写行号必须整格匹配 |
+| 3 | Mermaid 图里的节点标注 [`coordinatorHandler.ts:26`](../../../claude-code-main/src/hooks/toolPermission/handlers/coordinatorHandler.ts#L26) 被误当锚点 | 先剥 ```` ```mermaid ```` 块再剥普通围栏 |
+| 4 | 表格「说明」列里的交叉引用（[`定义 coordinatorHandler.ts:26`](../../../claude-code-main/src/hooks/toolPermission/handlers/coordinatorHandler.ts#L26)）被误当锚点 | 符号只从「位置列之前」的单元格取；简写行号必须整格匹配 |
 | 5 | 中文概括（`bash 分流`）混进符号列仍可能蒙混 | 含中日韩文字的符号列直接判不合格（写进契约 §五 第 3 条） |
 
 ---

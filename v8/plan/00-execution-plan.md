@@ -136,111 +136,111 @@
 
 | anchor_id | 上游 → 下游 | from（上游交出什么） | to（下游从哪里接，含实测行号） |
 | --- | --- | --- | --- |
-| `H-PARSE-TO-BYTECODE` | 01 → 04 | 解析产出 `FunctionLiteral` AST | `BytecodeGenerator::GenerateBytecode` @ `src/interpreter/bytecode-generator.cc:1788` |
-| `H-PARSE-TO-BUILTIN` | 01 → 03 | `FunctionLiteral` 是 builtins 的 JS 源（`.tq`/`.js`）入口 | `Compiler::GetSharedFunctionInfoForScript` @ `src/codegen/compiler.cc:4439` |
-| `H-BOOT-TO-EXEC` | 02 → 04 | Context 就绪，可以编译执行脚本 | `ScriptCompiler::Compile` @ `src/api/api.cc:2701` |
-| `H-BOOT-TO-BUILTINS` | 02 → 03 | Isolate 初始化时决定"从快照反序列化 vs 现场编译 builtins" | `SetupIsolateDelegate::SetupBuiltins` @ `src/init/setup-isolate-full.cc:23` |
-| `H-BOOT-TO-HEAP` | 02 → 09 | `Heap::SetUp` 完成，此后分配与 GC 生效 | `Heap::SetUp` @ `src/heap/heap.cc:5276` |
-| `H-BOOT-TO-SANDBOX` | 02 → 08 | 进程级沙箱在 Isolate 之前初始化 | `Sandbox::Initialize` @ `src/sandbox/sandbox.cc:436` |
-| `H-ISOLATE-TO-API` | 02 → 14 | `Isolate::New` 是公共 API 的唯一入口 | `Isolate::New` @ `src/api/api.cc:10305` |
-| `H-OBJECTS-TO-GC` | 07 → 09 | 对象分配走 `Heap::AllocateRaw`，进入 GC 统计与阈值 | `Heap::AllocateRaw` @ `src/heap/heap-inl.h:215` |
-| `H-OBJECTS-TO-SANDBOX` | 07 → 08 | 对象内的外部指针/代码指针由表间接寻址 | `Sandbox::InitializeConstants` @ `src/sandbox/sandbox.cc:608` |
-| `H-OBJECTS-TO-SUBSTRATES` | 07 → 10 | 子系统都在操作 V8 对象（String/JSRegExp/BigInt） | `JSRegExp::New` @ `src/objects/js-regexp.cc:156` |
-| `H-IC-TO-TIERING` | 07 → 05 | IC 的反馈向量决定函数是否够热 | `FeedbackVector` @ `src/objects/feedback-vector.h:306` |
-| `H-EXEC-TO-TIERING` | 04 → 05 | 解释器累加 interrupt budget，触发分层 | `TieringManager::OnInterruptTick` @ `src/execution/tiering-manager.cc:602` |
-| `H-EXEC-TO-DEBUG` | 04 → 12 | 帧结构是断点/栈回溯的共同基础 | `JavaScriptFrame::GetFunctions` @ `src/execution/frames.cc:2628` |
-| `H-EXEC-TO-SUBSTRATES` | 04 → 10 | runtime 函数是内建子系统的执行入口 | `Runtime_StringAdd` @ `src/runtime/runtime-strings.cc:158` |
-| `H-TIERING-TO-BACKEND` | 05 → 06 | 优化图交给后端发射 | `CodeGenerator::AssembleCode` @ `src/compiler/backend/code-generator.cc:232` |
-| `H-TIERING-TO-DEBUG` | 05 → 12 | 去优化信息决定断点能否落在优化帧上 | `Deoptimizer::DoComputeOutputFrames` @ `src/deoptimizer/deoptimizer.cc:1718` |
-| `H-BUILTINS-TO-BACKEND` | 03 → 06 | Torque/CSA builtins 最终也走同一后端 | `CodeStubAssembler` @ `src/codegen/code-stub-assembler.h:71` |
-| `H-BACKEND-TO-WASM` | 06 → 11 | Liftoff/TurboFan 共用后端与寄存器分配 | `WasmCompilationUnit::ExecuteCompilation` @ `src/wasm/function-compiler.cc:28` |
-| `H-GC-TO-WASM` | 09 → 11 | GC 在内存压力/最后手段时冲刷 Liftoff 代码，并在并行清扫阶段回收 wasm 代码指针表段 | `WasmEngine::FlushLiftoffCode` @ `src/wasm/wasm-engine.cc:1075`（GC 侧调用点 `src/heap/heap.cc:1196`）；辅：`GetProcessWideWasmCodePointerTable()->SweepSegments` @ `src/heap/mark-compact.cc:3100` |
+| `H-PARSE-TO-BYTECODE` | 01 → 04 | 解析产出 `FunctionLiteral` AST | `BytecodeGenerator::GenerateBytecode` @ [`src/interpreter/bytecode-generator.cc:1788`](../../../v8/src/interpreter/bytecode-generator.cc#L1788) |
+| `H-PARSE-TO-BUILTIN` | 01 → 03 | `FunctionLiteral` 是 builtins 的 JS 源（`.tq`/`.js`）入口 | `Compiler::GetSharedFunctionInfoForScript` @ [`src/codegen/compiler.cc:4439`](../../../v8/src/codegen/compiler.cc#L4439) |
+| `H-BOOT-TO-EXEC` | 02 → 04 | Context 就绪，可以编译执行脚本 | `ScriptCompiler::Compile` @ [`src/api/api.cc:2701`](../../../v8/src/api/api.cc#L2701) |
+| `H-BOOT-TO-BUILTINS` | 02 → 03 | Isolate 初始化时决定"从快照反序列化 vs 现场编译 builtins" | `SetupIsolateDelegate::SetupBuiltins` @ [`src/init/setup-isolate-full.cc:23`](../../../v8/src/init/setup-isolate-full.cc#L23) |
+| `H-BOOT-TO-HEAP` | 02 → 09 | `Heap::SetUp` 完成，此后分配与 GC 生效 | `Heap::SetUp` @ [`src/heap/heap.cc:5276`](../../../v8/src/heap/heap.cc#L5276) |
+| `H-BOOT-TO-SANDBOX` | 02 → 08 | 进程级沙箱在 Isolate 之前初始化 | `Sandbox::Initialize` @ [`src/sandbox/sandbox.cc:436`](../../../v8/src/sandbox/sandbox.cc#L436) |
+| `H-ISOLATE-TO-API` | 02 → 14 | `Isolate::New` 是公共 API 的唯一入口 | `Isolate::New` @ [`src/api/api.cc:10305`](../../../v8/src/api/api.cc#L10305) |
+| `H-OBJECTS-TO-GC` | 07 → 09 | 对象分配走 `Heap::AllocateRaw`，进入 GC 统计与阈值 | `Heap::AllocateRaw` @ [`src/heap/heap-inl.h:215`](../../../v8/src/heap/heap-inl.h#L215) |
+| `H-OBJECTS-TO-SANDBOX` | 07 → 08 | 对象内的外部指针/代码指针由表间接寻址 | `Sandbox::InitializeConstants` @ [`src/sandbox/sandbox.cc:608`](../../../v8/src/sandbox/sandbox.cc#L608) |
+| `H-OBJECTS-TO-SUBSTRATES` | 07 → 10 | 子系统都在操作 V8 对象（String/JSRegExp/BigInt） | `JSRegExp::New` @ [`src/objects/js-regexp.cc:156`](../../../v8/src/objects/js-regexp.cc#L156) |
+| `H-IC-TO-TIERING` | 07 → 05 | IC 的反馈向量决定函数是否够热 | `FeedbackVector` @ [`src/objects/feedback-vector.h:306`](../../../v8/src/objects/feedback-vector.h#L306) |
+| `H-EXEC-TO-TIERING` | 04 → 05 | 解释器累加 interrupt budget，触发分层 | `TieringManager::OnInterruptTick` @ [`src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602) |
+| `H-EXEC-TO-DEBUG` | 04 → 12 | 帧结构是断点/栈回溯的共同基础 | `JavaScriptFrame::GetFunctions` @ [`src/execution/frames.cc:2628`](../../../v8/src/execution/frames.cc#L2628) |
+| `H-EXEC-TO-SUBSTRATES` | 04 → 10 | runtime 函数是内建子系统的执行入口 | `Runtime_StringAdd` @ [`src/runtime/runtime-strings.cc:158`](../../../v8/src/runtime/runtime-strings.cc#L158) |
+| `H-TIERING-TO-BACKEND` | 05 → 06 | 优化图交给后端发射 | `CodeGenerator::AssembleCode` @ [`src/compiler/backend/code-generator.cc:232`](../../../v8/src/compiler/backend/code-generator.cc#L232) |
+| `H-TIERING-TO-DEBUG` | 05 → 12 | 去优化信息决定断点能否落在优化帧上 | `Deoptimizer::DoComputeOutputFrames` @ [`src/deoptimizer/deoptimizer.cc:1718`](../../../v8/src/deoptimizer/deoptimizer.cc#L1718) |
+| `H-BUILTINS-TO-BACKEND` | 03 → 06 | Torque/CSA builtins 最终也走同一后端 | `CodeStubAssembler` @ [`src/codegen/code-stub-assembler.h:71`](../../../v8/src/codegen/code-stub-assembler.h#L71) |
+| `H-BACKEND-TO-WASM` | 06 → 11 | Liftoff/TurboFan 共用后端与寄存器分配 | `WasmCompilationUnit::ExecuteCompilation` @ [`src/wasm/function-compiler.cc:28`](../../../v8/src/wasm/function-compiler.cc#L28) |
+| `H-GC-TO-WASM` | 09 → 11 | GC 在内存压力/最后手段时冲刷 Liftoff 代码，并在并行清扫阶段回收 wasm 代码指针表段 | `WasmEngine::FlushLiftoffCode` @ [`src/wasm/wasm-engine.cc:1075`](../../../v8/src/wasm/wasm-engine.cc#L1075)（GC 侧调用点 [`src/heap/heap.cc:1196`](../../../v8/src/heap/heap.cc#L1196)）；辅：`GetProcessWideWasmCodePointerTable()->SweepSegments` @ [`src/heap/mark-compact.cc:3100`](../../../v8/src/heap/mark-compact.cc#L3100) |
 
 **补充锚点表（规划期实测，子 Agent 可直接引用，避免重复找行号）**
 
 | 符号 | 位置 |
 | --- | --- |
-| `int Shell::Main` | `src/d8/d8.cc:8651` |
-| `V8::InitializePlatform` / `V8::Initialize` | `src/init/v8.cc:116` / `src/init/v8.cc:201` |
-| `Isolate::Allocate` / `Isolate::Init` | `src/execution/isolate.cc:4717` / `src/execution/isolate.cc:6149` |
-| `Context::New` | `src/api/api.cc:6868` |
-| `Bootstrapper::CreateEnvironment` | `src/init/bootstrapper.cc:353` |
-| `Genesis::CreateRoots` / `Genesis::InitializeGlobal` | `src/init/bootstrapper.cc:1240` / `src/init/bootstrapper.cc:2052` |
-| `SetupIsolateDelegate::SetupHeap` | `src/init/setup-isolate-full.cc:14` |
-| `Snapshot::Initialize` / `Snapshot::Create` | `src/snapshot/snapshot.cc:180` / `src/snapshot/snapshot.cc:406` |
-| `ScriptCompiler::CompileUnboundInternal` | `src/api/api.cc:2629` |
-| `Script::Run` | `src/api/api.cc:1997` |
-| `Parser::ParseProgram` | `src/parsing/parser.cc:724` |
-| `PreParser::PreParseProgram` | `src/parsing/preparser.cc:64` |
-| `Scanner::Initialize` | `src/parsing/scanner.cc:246` |
-| `FunctionLiteral` | `src/ast/ast.h:2343` |
-| `Parser::ParseFunctionLiteral` | `src/parsing/parser.cc:2842` |
-| `Compiler::Compile` / `Compiler::CompileOptimized` | `src/codegen/compiler.cc:3245` / `src/codegen/compiler.cc:3491` |
-| `BytecodeGenerator::GenerateBytecodeBody` | `src/interpreter/bytecode-generator.cc:1842` |
-| `Interpreter::Initialize` | `src/interpreter/interpreter.cc:334` |
-| `InterpreterCompilationJob::ExecuteJobImpl` | `src/interpreter/interpreter.cc:172` |
-| `Builtins::Generate_InterpreterEntryTrampoline` | `src/builtins/x64/builtins-x64.cc:1208` |
-| `Execution::Call` | `src/execution/execution.cc:587` |
-| `MicrotaskQueue::RunMicrotasks` | `src/execution/microtask-queue.cc:234` |
-| `MicrotaskQueue::PerformCheckpointInternal` | `src/execution/microtask-queue.cc:142` |
-| `TieringManager::Optimize` | `src/execution/tiering-manager.cc:145` |
-| `TieringManager::MarkForMaglevOptimization` | `src/execution/tiering-manager.cc:152` |
-| `Runtime_CompileLazy` | `src/runtime/runtime-compiler.cc:228` |
-| `BaselineCompiler::GenerateCode` | `src/baseline/baseline-compiler.cc:333` |
-| `MaglevCompiler::Compile` | `src/maglev/maglev-compiler.cc:90` |
-| `MaglevCodeGenerator::Generate` | `src/maglev/maglev-code-generator.cc:1829` |
-| `PipelineImpl::CreateGraph` / `PipelineImpl::OptimizeTurbofanGraph` | `src/compiler/pipeline.cc:1850` / `src/compiler/pipeline.cc:1884` |
-| `Pipeline` | `src/compiler/pipeline.h:70` |
-| `RegisterAllocator` | `src/compiler/backend/register-allocator.h:1349` |
-| `InstructionSelector` | `src/compiler/backend/instruction-selector.h:403` |
-| `Deoptimizer::DeoptimizeFunction` | `src/deoptimizer/deoptimizer.cc:527` |
-| `Deoptimizer::DeoptimizeAll` | `src/deoptimizer/deoptimizer.cc:507` |
-| `Map::DeprecateTransitionTree` | `src/objects/map.cc:707` |
-| `Map::ConnectTransition` / `Map::CopyReplaceDescriptors` | `src/objects/map.cc:1649` / `src/objects/map.cc:1680` |
-| `DescriptorArray` | `src/objects/descriptor-array.h:108` |
-| `LookupIterator::LookupIterator` / `LookupIterator::Next` | `src/objects/lookup-inl.h:27` / `src/objects/lookup.cc:79` |
-| `Object::GetProperty` / `Object::SetProperty` | `src/objects/objects.cc:1332` / `src/objects/objects.cc:2389` |
-| `LoadIC::UpdateCaches` | `src/ic/ic.cc:1013` |
-| `KeyedStoreIC::Store` | `src/ic/ic.cc:3044` |
-| `StoreIC::UpdateCaches` | `src/ic/ic.cc:2391` |
-| `ElementsAccessorBase` | `src/objects/elements.cc:665` |
-| `FeedbackVector` | `src/objects/feedback-vector.h:306` |
-| `Heap::CollectGarbage` / `Heap::PerformGarbageCollection` | `src/heap/heap.cc:1339` / `src/heap/heap.cc:2096` |
-| `Heap::Scavenge` / `Heap::MarkCompact` | `src/heap/heap.cc:2443` / `src/heap/heap.cc:2390` |
-| `Heap::CollectAllGarbage` | `src/heap/heap.cc:1159` |
-| `MarkCompactCollector::CollectGarbage` / `MarkLiveObjects` | `src/heap/mark-compact.cc:525` / `src/heap/mark-compact.cc:2507` |
-| `ConcurrentMarking::Run` | `src/heap/concurrent-marking.cc:297` |
-| `Sweeper::StartSweeping` | `src/heap/sweeper.cc:314` |
-| `IncrementalMarking::Start` | `src/heap/incremental-marking.cc:137` |
-| `BUILTIN_LIST_BASE_TIER0` / `BUILTIN_LIST` | `src/builtins/builtins-definitions.h:82` / `src/builtins/builtins-definitions.h:2044` |
-| `Builtins::InitializeIsolateDataTables` | `src/builtins/builtins.cc:448` |
-| `CodeStubAssembler::HandleBreakOnNode` | `src/codegen/code-stub-assembler.cc:97` |
-| `int main`（torque 编译器） | `src/torque/torque.cc:104` |
-| `ImplementationVisitor` | `src/torque/implementation-visitor.h:449` |
-| `CSAGenerator` | `src/torque/csa-generator.h:14` |
-| `int main`（mksnapshot） | `src/snapshot/mksnapshot.cc:225` |
-| `CodeSerializer::Serialize` | `src/snapshot/code-serializer.cc:87` |
-| `WasmEngine::SyncCompile` | `src/wasm/wasm-engine.cc:651` |
-| `DecodeWasmModule` | `src/wasm/module-decoder.cc:78` |
-| `LiftoffCompiler` | `src/wasm/baseline/liftoff-compiler.cc:708` |
-| `TurboshaftGraphBuildingInterface` | `src/wasm/turboshaft-graph-interface.cc:218` |
-| `TriggerTierUp` | `src/wasm/module-compiler.cc:1581` |
-| `RegExpImpl::CompileIrregexpFromSource` | `src/regexp/regexp.cc:1100` |
-| `JsonParser<Char>::Parse` | `src/json/json-parser.cc:2413` |
-| `JSRegExp` / `JSRegExp::New` | `src/objects/js-regexp.h:31` / `src/objects/js-regexp.cc:156` |
-| `ProcessorImpl::FromStringClassic` / `ProcessorImpl::ToString` | `src/bigint/fromstring.cc:14` / `src/bigint/tostring.cc:559` |
-| `StringToDouble` | `src/numbers/conversions.cc:953` |
-| `Debug::Break` / `Debug::PrepareStep` / `Debug::SetBreakPointForScript` | `src/debug/debug.cc:792` / `src/debug/debug.cc:1632` / `src/debug/debug.cc:1188` |
-| `V8InspectorImpl::contextCreated` | `src/inspector/v8-inspector-impl.cc:296` |
-| `SamplingEventsProcessor::Run` | `src/profiler/cpu-profiler.cc:308` |
-| `NewDefaultPlatform` | `src/libplatform/default-platform.cc:49` |
-| `StandardTestRunner` | `tools/testrunner/standard_runner.py:69` |
-| `TestSuite` | `tools/testrunner/local/testsuite.py:244` |
-| `v8_executable("d8")` | `BUILD.gn:9197` |
-| `Isolate::Throw` / `Isolate::ThrowAt` | `src/execution/isolate.cc:2776` / `src/execution/isolate.cc:2577` |
-| `v8::TryCatch::TryCatch` | `src/api/api.cc:3007` |
-| `HandleScope::HandleScope` | `src/handles/handles-inl.h:173` |
-| `WorkerThread::Run` | `src/libplatform/worker-thread.cc:22` |
+| `int Shell::Main` | [`src/d8/d8.cc:8651`](../../../v8/src/d8/d8.cc#L8651) |
+| `V8::InitializePlatform` / `V8::Initialize` | [`src/init/v8.cc:116`](../../../v8/src/init/v8.cc#L116) / [`src/init/v8.cc:201`](../../../v8/src/init/v8.cc#L201) |
+| `Isolate::Allocate` / `Isolate::Init` | [`src/execution/isolate.cc:4717`](../../../v8/src/execution/isolate.cc#L4717) / [`src/execution/isolate.cc:6149`](../../../v8/src/execution/isolate.cc#L6149) |
+| `Context::New` | [`src/api/api.cc:6868`](../../../v8/src/api/api.cc#L6868) |
+| `Bootstrapper::CreateEnvironment` | [`src/init/bootstrapper.cc:353`](../../../v8/src/init/bootstrapper.cc#L353) |
+| `Genesis::CreateRoots` / `Genesis::InitializeGlobal` | [`src/init/bootstrapper.cc:1240`](../../../v8/src/init/bootstrapper.cc#L1240) / [`src/init/bootstrapper.cc:2052`](../../../v8/src/init/bootstrapper.cc#L2052) |
+| `SetupIsolateDelegate::SetupHeap` | [`src/init/setup-isolate-full.cc:14`](../../../v8/src/init/setup-isolate-full.cc#L14) |
+| `Snapshot::Initialize` / `Snapshot::Create` | [`src/snapshot/snapshot.cc:180`](../../../v8/src/snapshot/snapshot.cc#L180) / [`src/snapshot/snapshot.cc:406`](../../../v8/src/snapshot/snapshot.cc#L406) |
+| `ScriptCompiler::CompileUnboundInternal` | [`src/api/api.cc:2629`](../../../v8/src/api/api.cc#L2629) |
+| `Script::Run` | [`src/api/api.cc:1997`](../../../v8/src/api/api.cc#L1997) |
+| `Parser::ParseProgram` | [`src/parsing/parser.cc:724`](../../../v8/src/parsing/parser.cc#L724) |
+| `PreParser::PreParseProgram` | [`src/parsing/preparser.cc:64`](../../../v8/src/parsing/preparser.cc#L64) |
+| `Scanner::Initialize` | [`src/parsing/scanner.cc:246`](../../../v8/src/parsing/scanner.cc#L246) |
+| `FunctionLiteral` | [`src/ast/ast.h:2343`](../../../v8/src/ast/ast.h#L2343) |
+| `Parser::ParseFunctionLiteral` | [`src/parsing/parser.cc:2842`](../../../v8/src/parsing/parser.cc#L2842) |
+| `Compiler::Compile` / `Compiler::CompileOptimized` | [`src/codegen/compiler.cc:3245`](../../../v8/src/codegen/compiler.cc#L3245) / [`src/codegen/compiler.cc:3491`](../../../v8/src/codegen/compiler.cc#L3491) |
+| `BytecodeGenerator::GenerateBytecodeBody` | [`src/interpreter/bytecode-generator.cc:1842`](../../../v8/src/interpreter/bytecode-generator.cc#L1842) |
+| `Interpreter::Initialize` | [`src/interpreter/interpreter.cc:334`](../../../v8/src/interpreter/interpreter.cc#L334) |
+| `InterpreterCompilationJob::ExecuteJobImpl` | [`src/interpreter/interpreter.cc:172`](../../../v8/src/interpreter/interpreter.cc#L172) |
+| `Builtins::Generate_InterpreterEntryTrampoline` | [`src/builtins/x64/builtins-x64.cc:1208`](../../../v8/src/builtins/x64/builtins-x64.cc#L1208) |
+| `Execution::Call` | [`src/execution/execution.cc:587`](../../../v8/src/execution/execution.cc#L587) |
+| `MicrotaskQueue::RunMicrotasks` | [`src/execution/microtask-queue.cc:234`](../../../v8/src/execution/microtask-queue.cc#L234) |
+| `MicrotaskQueue::PerformCheckpointInternal` | [`src/execution/microtask-queue.cc:142`](../../../v8/src/execution/microtask-queue.cc#L142) |
+| `TieringManager::Optimize` | [`src/execution/tiering-manager.cc:145`](../../../v8/src/execution/tiering-manager.cc#L145) |
+| `TieringManager::MarkForMaglevOptimization` | [`src/execution/tiering-manager.cc:152`](../../../v8/src/execution/tiering-manager.cc#L152) |
+| `Runtime_CompileLazy` | [`src/runtime/runtime-compiler.cc:228`](../../../v8/src/runtime/runtime-compiler.cc#L228) |
+| `BaselineCompiler::GenerateCode` | [`src/baseline/baseline-compiler.cc:333`](../../../v8/src/baseline/baseline-compiler.cc#L333) |
+| `MaglevCompiler::Compile` | [`src/maglev/maglev-compiler.cc:90`](../../../v8/src/maglev/maglev-compiler.cc#L90) |
+| `MaglevCodeGenerator::Generate` | [`src/maglev/maglev-code-generator.cc:1829`](../../../v8/src/maglev/maglev-code-generator.cc#L1829) |
+| `PipelineImpl::CreateGraph` / `PipelineImpl::OptimizeTurbofanGraph` | [`src/compiler/pipeline.cc:1850`](../../../v8/src/compiler/pipeline.cc#L1850) / [`src/compiler/pipeline.cc:1884`](../../../v8/src/compiler/pipeline.cc#L1884) |
+| `Pipeline` | [`src/compiler/pipeline.h:70`](../../../v8/src/compiler/pipeline.h#L70) |
+| `RegisterAllocator` | [`src/compiler/backend/register-allocator.h:1349`](../../../v8/src/compiler/backend/register-allocator.h#L1349) |
+| `InstructionSelector` | [`src/compiler/backend/instruction-selector.h:403`](../../../v8/src/compiler/backend/instruction-selector.h#L403) |
+| `Deoptimizer::DeoptimizeFunction` | [`src/deoptimizer/deoptimizer.cc:527`](../../../v8/src/deoptimizer/deoptimizer.cc#L527) |
+| `Deoptimizer::DeoptimizeAll` | [`src/deoptimizer/deoptimizer.cc:507`](../../../v8/src/deoptimizer/deoptimizer.cc#L507) |
+| `Map::DeprecateTransitionTree` | [`src/objects/map.cc:707`](../../../v8/src/objects/map.cc#L707) |
+| `Map::ConnectTransition` / `Map::CopyReplaceDescriptors` | [`src/objects/map.cc:1649`](../../../v8/src/objects/map.cc#L1649) / [`src/objects/map.cc:1680`](../../../v8/src/objects/map.cc#L1680) |
+| `DescriptorArray` | [`src/objects/descriptor-array.h:108`](../../../v8/src/objects/descriptor-array.h#L108) |
+| `LookupIterator::LookupIterator` / `LookupIterator::Next` | [`src/objects/lookup-inl.h:27`](../../../v8/src/objects/lookup-inl.h#L27) / [`src/objects/lookup.cc:79`](../../../v8/src/objects/lookup.cc#L79) |
+| `Object::GetProperty` / `Object::SetProperty` | [`src/objects/objects.cc:1332`](../../../v8/src/objects/objects.cc#L1332) / [`src/objects/objects.cc:2389`](../../../v8/src/objects/objects.cc#L2389) |
+| `LoadIC::UpdateCaches` | [`src/ic/ic.cc:1013`](../../../v8/src/ic/ic.cc#L1013) |
+| `KeyedStoreIC::Store` | [`src/ic/ic.cc:3044`](../../../v8/src/ic/ic.cc#L3044) |
+| `StoreIC::UpdateCaches` | [`src/ic/ic.cc:2391`](../../../v8/src/ic/ic.cc#L2391) |
+| `ElementsAccessorBase` | [`src/objects/elements.cc:665`](../../../v8/src/objects/elements.cc#L665) |
+| `FeedbackVector` | [`src/objects/feedback-vector.h:306`](../../../v8/src/objects/feedback-vector.h#L306) |
+| `Heap::CollectGarbage` / `Heap::PerformGarbageCollection` | [`src/heap/heap.cc:1339`](../../../v8/src/heap/heap.cc#L1339) / [`src/heap/heap.cc:2096`](../../../v8/src/heap/heap.cc#L2096) |
+| `Heap::Scavenge` / `Heap::MarkCompact` | [`src/heap/heap.cc:2443`](../../../v8/src/heap/heap.cc#L2443) / [`src/heap/heap.cc:2390`](../../../v8/src/heap/heap.cc#L2390) |
+| `Heap::CollectAllGarbage` | [`src/heap/heap.cc:1159`](../../../v8/src/heap/heap.cc#L1159) |
+| `MarkCompactCollector::CollectGarbage` / `MarkLiveObjects` | [`src/heap/mark-compact.cc:525`](../../../v8/src/heap/mark-compact.cc#L525) / [`src/heap/mark-compact.cc:2507`](../../../v8/src/heap/mark-compact.cc#L2507) |
+| `ConcurrentMarking::Run` | [`src/heap/concurrent-marking.cc:297`](../../../v8/src/heap/concurrent-marking.cc#L297) |
+| `Sweeper::StartSweeping` | [`src/heap/sweeper.cc:314`](../../../v8/src/heap/sweeper.cc#L314) |
+| `IncrementalMarking::Start` | [`src/heap/incremental-marking.cc:137`](../../../v8/src/heap/incremental-marking.cc#L137) |
+| `BUILTIN_LIST_BASE_TIER0` / `BUILTIN_LIST` | [`src/builtins/builtins-definitions.h:82`](../../../v8/src/builtins/builtins-definitions.h#L82) / [`src/builtins/builtins-definitions.h:2044`](../../../v8/src/builtins/builtins-definitions.h#L2044) |
+| `Builtins::InitializeIsolateDataTables` | [`src/builtins/builtins.cc:448`](../../../v8/src/builtins/builtins.cc#L448) |
+| `CodeStubAssembler::HandleBreakOnNode` | [`src/codegen/code-stub-assembler.cc:97`](../../../v8/src/codegen/code-stub-assembler.cc#L97) |
+| `int main`（torque 编译器） | [`src/torque/torque.cc:104`](../../../v8/src/torque/torque.cc#L104) |
+| `ImplementationVisitor` | [`src/torque/implementation-visitor.h:449`](../../../v8/src/torque/implementation-visitor.h#L449) |
+| `CSAGenerator` | [`src/torque/csa-generator.h:14`](../../../v8/src/torque/csa-generator.h#L14) |
+| `int main`（mksnapshot） | [`src/snapshot/mksnapshot.cc:225`](../../../v8/src/snapshot/mksnapshot.cc#L225) |
+| `CodeSerializer::Serialize` | [`src/snapshot/code-serializer.cc:87`](../../../v8/src/snapshot/code-serializer.cc#L87) |
+| `WasmEngine::SyncCompile` | [`src/wasm/wasm-engine.cc:651`](../../../v8/src/wasm/wasm-engine.cc#L651) |
+| `DecodeWasmModule` | [`src/wasm/module-decoder.cc:78`](../../../v8/src/wasm/module-decoder.cc#L78) |
+| `LiftoffCompiler` | [`src/wasm/baseline/liftoff-compiler.cc:708`](../../../v8/src/wasm/baseline/liftoff-compiler.cc#L708) |
+| `TurboshaftGraphBuildingInterface` | [`src/wasm/turboshaft-graph-interface.cc:218`](../../../v8/src/wasm/turboshaft-graph-interface.cc#L218) |
+| `TriggerTierUp` | [`src/wasm/module-compiler.cc:1581`](../../../v8/src/wasm/module-compiler.cc#L1581) |
+| `RegExpImpl::CompileIrregexpFromSource` | [`src/regexp/regexp.cc:1100`](../../../v8/src/regexp/regexp.cc#L1100) |
+| `JsonParser<Char>::Parse` | [`src/json/json-parser.cc:2413`](../../../v8/src/json/json-parser.cc#L2413) |
+| `JSRegExp` / `JSRegExp::New` | [`src/objects/js-regexp.h:31`](../../../v8/src/objects/js-regexp.h#L31) / [`src/objects/js-regexp.cc:156`](../../../v8/src/objects/js-regexp.cc#L156) |
+| `ProcessorImpl::FromStringClassic` / `ProcessorImpl::ToString` | [`src/bigint/fromstring.cc:14`](../../../v8/src/bigint/fromstring.cc#L14) / [`src/bigint/tostring.cc:559`](../../../v8/src/bigint/tostring.cc#L559) |
+| `StringToDouble` | [`src/numbers/conversions.cc:953`](../../../v8/src/numbers/conversions.cc#L953) |
+| `Debug::Break` / `Debug::PrepareStep` / `Debug::SetBreakPointForScript` | [`src/debug/debug.cc:792`](../../../v8/src/debug/debug.cc#L792) / [`src/debug/debug.cc:1632`](../../../v8/src/debug/debug.cc#L1632) / [`src/debug/debug.cc:1188`](../../../v8/src/debug/debug.cc#L1188) |
+| `V8InspectorImpl::contextCreated` | [`src/inspector/v8-inspector-impl.cc:296`](../../../v8/src/inspector/v8-inspector-impl.cc#L296) |
+| `SamplingEventsProcessor::Run` | [`src/profiler/cpu-profiler.cc:308`](../../../v8/src/profiler/cpu-profiler.cc#L308) |
+| `NewDefaultPlatform` | [`src/libplatform/default-platform.cc:49`](../../../v8/src/libplatform/default-platform.cc#L49) |
+| `StandardTestRunner` | [`tools/testrunner/standard_runner.py:69`](../../../v8/tools/testrunner/standard_runner.py#L69) |
+| `TestSuite` | [`tools/testrunner/local/testsuite.py:244`](../../../v8/tools/testrunner/local/testsuite.py#L244) |
+| `v8_executable("d8")` | [`BUILD.gn:9197`](../../../v8/BUILD.gn#L9197) |
+| `Isolate::Throw` / `Isolate::ThrowAt` | [`src/execution/isolate.cc:2776`](../../../v8/src/execution/isolate.cc#L2776) / [`src/execution/isolate.cc:2577`](../../../v8/src/execution/isolate.cc#L2577) |
+| `v8::TryCatch::TryCatch` | [`src/api/api.cc:3007`](../../../v8/src/api/api.cc#L3007) |
+| `HandleScope::HandleScope` | [`src/handles/handles-inl.h:173`](../../../v8/src/handles/handles-inl.h#L173) |
+| `WorkerThread::Run` | [`src/libplatform/worker-thread.cc:22`](../../../v8/src/libplatform/worker-thread.cc#L22) |
 
 > 上表 100% 经 `docs/verify_anchors.py` 实测（脚本在 §4.1 的 `docs/` 目录下，见 `_seed-anchors.md`）。
 

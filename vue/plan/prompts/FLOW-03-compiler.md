@@ -35,19 +35,19 @@
 
 **scope_in**
 
-- 入口：`baseCompile`（`compile.ts:67`）的三段式：`baseParse` → `transform` → `generate`
-- `tokenizer.ts` 的状态机与 `State` 枚举；`parser.ts` 的 `baseParse`（`parser.ts:1039`）
+- 入口：`baseCompile`（[`compile.ts:67`](../../../../vue/packages/compiler-core/src/compile.ts#L67)）的三段式：`baseParse` → `transform` → `generate`
+- `tokenizer.ts` 的状态机与 `State` 枚举；`parser.ts` 的 `baseParse`（[`parser.ts:1039`](../../../../vue/packages/compiler-core/src/parser.ts#L1039)）
   与元素/属性/插值/注释/指令的解析
 - AST 结构：`ast.ts` 里的 `NodeTypes`、`ElementNode`、`SimpleExpressionNode`、`DirectiveNode`、
   `InterpolationNode`、`CompoundExpressionNode`
-- 变换上下文：`createTransformContext`（`transform.ts:128`）、`traverseNode`（`transform.ts:425`）、
-  `traverseChildren`、`createStructuralDirectiveTransform`（`transform.ts:488`）
+- 变换上下文：`createTransformContext`（[`transform.ts:128`](../../../../vue/packages/compiler-core/src/transform.ts#L128)）、`traverseNode`（[`transform.ts:425`](../../../../vue/packages/compiler-core/src/transform.ts#L425)）、
+  `traverseChildren`、`createStructuralDirectiveTransform`（[`transform.ts:488`](../../../../vue/packages/compiler-core/src/transform.ts#L488)）
 - 结构指令：`vIf`、`vFor`、`vOnce`、`vMemo`、`vSlot`、`transformSlotOutlet`
-- 属性指令：`vBind`、`vOn`、`vModel`、`transformExpression`、`transformElement`（`transforms/transformElement.ts:73`）
+- 属性指令：`vBind`、`vOn`、`vModel`、`transformExpression`、`transformElement`（[`transforms/transformElement.ts:73`](../../../../vue/packages/compiler-core/src/transforms/transformElement.ts#L73)）
 - 文本合并：`transformText`；静态提升：`hoistStatic`/`cacheStatic`；常量折叠
-- 代码生成：`generate`（`codegen.ts:283`）、`CodegenContext`、`push`/`genNode`、
-  helpers 导入（`aliasHelper`，`codegen.ts:104`）
-- **产物契约**：`PatchFlags`（`shared/src/patchFlags.ts:19`）、`ShapeFlags`（`shared/src/shapeFlags.ts:1`）、
+- 代码生成：`generate`（[`codegen.ts:283`](../../../../vue/packages/compiler-core/src/codegen.ts#L283)）、`CodegenContext`、`push`/`genNode`、
+  helpers 导入（`aliasHelper`，[`codegen.ts:104`](../../../../vue/packages/compiler-core/src/codegen.ts#L104)）
+- **产物契约**：`PatchFlags`（[`shared/src/patchFlags.ts:19`](../../../../vue/packages/shared/src/patchFlags.ts#L19)）、`ShapeFlags`（[`shared/src/shapeFlags.ts:1`](../../../../vue/packages/shared/src/shapeFlags.ts#L1)）、
   `dynamicChildren`、`createElementVNode`/`createBlock`/`openBlock` 的调用形态、`runtimeHelpers` 映射
 - compiler-dom 的 DOM 特有 transform：`vHtml`、`vText`、`vShow`、`vModel`、`vOn`、`transformStyle`、
   `stringifyStatic`、`validateHtmlNesting`、`Transition`
@@ -77,7 +77,7 @@
 6. **静态提升的三种层次**：`hoistStatic`（提升到 render 外）、`cacheStatic`（缓存节点）、
    `stringifyStatic`（整段 innerHTML）。各自触发条件是什么？给出 `compiler-dom/src/transforms/stringifyStatic.ts` 的阈值常量
 7. **`PatchFlags` 与 `ShapeFlags` 的完整含义表**：每个 bit 的名字、数值、什么时候被设置
-8. **`codegen` 的 helpers**：`_createElementVNode` 这样的别名从哪来（`runtimeHelpers.ts:86` 的 `helperNameMap`），
+8. **`codegen` 的 helpers**：`_createElementVNode` 这样的别名从哪来（[`runtimeHelpers.ts:86`](../../../../vue/packages/compiler-core/src/runtimeHelpers.ts#L86) 的 `helperNameMap`），
    如何避免与用户变量冲突
 9. **`@babel/parser` 到底在哪几个地方被用**？（`babelUtils.ts`、`transformExpression.ts`、`validateExpression.ts`）
    browser build 里怎么处理这个依赖（看 `rollup.config.js` 与 `packages/compiler-core/package.json`）
@@ -92,20 +92,20 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export function baseParse` | `packages/compiler-core/src/parser.ts:1039` |
-| `export function baseCompile` | `packages/compiler-core/src/compile.ts:67` |
-| `export function createTransformContext` | `packages/compiler-core/src/transform.ts:128` |
-| `export function transform` | `packages/compiler-core/src/transform.ts:334` |
-| `export function traverseNode` | `packages/compiler-core/src/transform.ts:425` |
-| `export function createStructuralDirectiveTransform` | `packages/compiler-core/src/transform.ts:488` |
-| `export function generate` | `packages/compiler-core/src/codegen.ts:283` |
-| `const PURE_ANNOTATION` | `packages/compiler-core/src/codegen.ts:102` |
-| `const aliasHelper` | `packages/compiler-core/src/codegen.ts:104` |
-| `export const helperNameMap` | `packages/compiler-core/src/runtimeHelpers.ts:86` |
-| `export function registerRuntimeHelpers` | `packages/compiler-core/src/runtimeHelpers.ts:128` |
-| `export const transformElement` | `packages/compiler-core/src/transforms/transformElement.ts:73` |
-| `export enum PatchFlags` | `packages/shared/src/patchFlags.ts:19` |
-| `export enum ShapeFlags` | `packages/shared/src/shapeFlags.ts:1` |
+| `export function baseParse` | [`packages/compiler-core/src/parser.ts:1039`](../../../../vue/packages/compiler-core/src/parser.ts#L1039) |
+| `export function baseCompile` | [`packages/compiler-core/src/compile.ts:67`](../../../../vue/packages/compiler-core/src/compile.ts#L67) |
+| `export function createTransformContext` | [`packages/compiler-core/src/transform.ts:128`](../../../../vue/packages/compiler-core/src/transform.ts#L128) |
+| `export function transform` | [`packages/compiler-core/src/transform.ts:334`](../../../../vue/packages/compiler-core/src/transform.ts#L334) |
+| `export function traverseNode` | [`packages/compiler-core/src/transform.ts:425`](../../../../vue/packages/compiler-core/src/transform.ts#L425) |
+| `export function createStructuralDirectiveTransform` | [`packages/compiler-core/src/transform.ts:488`](../../../../vue/packages/compiler-core/src/transform.ts#L488) |
+| `export function generate` | [`packages/compiler-core/src/codegen.ts:283`](../../../../vue/packages/compiler-core/src/codegen.ts#L283) |
+| `const PURE_ANNOTATION` | [`packages/compiler-core/src/codegen.ts:102`](../../../../vue/packages/compiler-core/src/codegen.ts#L102) |
+| `const aliasHelper` | [`packages/compiler-core/src/codegen.ts:104`](../../../../vue/packages/compiler-core/src/codegen.ts#L104) |
+| `export const helperNameMap` | [`packages/compiler-core/src/runtimeHelpers.ts:86`](../../../../vue/packages/compiler-core/src/runtimeHelpers.ts#L86) |
+| `export function registerRuntimeHelpers` | [`packages/compiler-core/src/runtimeHelpers.ts:128`](../../../../vue/packages/compiler-core/src/runtimeHelpers.ts#L128) |
+| `export const transformElement` | [`packages/compiler-core/src/transforms/transformElement.ts:73`](../../../../vue/packages/compiler-core/src/transforms/transformElement.ts#L73) |
+| `export enum PatchFlags` | [`packages/shared/src/patchFlags.ts:19`](../../../../vue/packages/shared/src/patchFlags.ts#L19) |
+| `export enum ShapeFlags` | [`packages/shared/src/shapeFlags.ts:1`](../../../../vue/packages/shared/src/shapeFlags.ts#L1) |
 | `export function parse`（dom） | `packages/compiler-dom/src/index.ts`（找 parserOptions 用法） |
 
 目录锚点（用于锚点表的「文件:行号」需自己定位）：

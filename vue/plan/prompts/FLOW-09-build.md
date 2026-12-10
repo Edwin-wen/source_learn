@@ -74,7 +74,7 @@
    `cjs`/`global`/`global-runtime`/`iife`（以 `rollup.config.js` 实际值为准，别照抄我这里的猜测）。
    每种 format 的：产物文件名、是否含编译器、`__DEV__` 处理、`__BROWSER__` 取值
 3. **`__DEV__` 的三层处理**：① rollup `replace` 注入；② `process.env.NODE_ENV` 分支；
-   ③ `isProductionBuild` 判断（`rollup.config.js:132`）。三者什么时候各自生效
+   ③ `isProductionBuild` 判断（[`rollup.config.js:132`](../../../../vue/rollup.config.js#L132)）。三者什么时候各自生效
 4. **`packages/*/package.json` 的 `buildOptions`**：字段含义、和 `rollup.config.js` 里哪个变量对应、
    和 `exports` 条件导出的对应关系。给出至少 3 个包的对照
 5. **`catalog:` 协议**：`pnpm-workspace.yaml` 里版本集中管理，`packages/*/package.json` 写
@@ -99,28 +99,28 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `async function run` | `scripts/build.js:85` |
-| `async function buildAll` | `scripts/build.js:119` |
-| `async function build` | `scripts/build.js:160` |
-| `async function checkSize` | `scripts/build.js:222` |
-| `formats:` | `scripts/build.js:37`（`parseArgs` 选项） |
-| `isProductionBuild` 判断 | `rollup.config.js:131` |
-| `__FEATURE_SUSPENSE__` 注入 | `rollup.config.js:191` |
-| `__FEATURE_OPTIONS_API__` 注入 | `rollup.config.js:192` |
-| `__FEATURE_PROD_DEVTOOLS__` 注入 | `rollup.config.js:195` |
-| `__FEATURE_PROD_HYDRATION_MISMATCH_DETAILS__` 注入 | `rollup.config.js:198` |
-| `replacements.__DEV__` | `rollup.config.js:205` |
-| `__DEV__: \`!!(process.env.NODE_ENV !== 'production')\`` | `rollup.config.js:237` |
-| `resolveEntryForPkg` | `scripts/aliases.js:7` |
-| `nonSrcPackages` | `scripts/aliases.js:23` |
-| `__DEV__: true`（test） | `vitest.config.ts:7`（`define` 段） |
-| `name: 'unit'` | `vitest.config.ts:55` |
-| `name: 'unit-gc'` | `vitest.config.ts:69` |
-| `name: 'unit-jsdom'` | `vitest.config.ts:82` |
-| `name: 'e2e'` | `vitest.config.ts:91` |
-| `name: 'e2e-browser'` | `vitest.config.ts:107` |
-| `packages:` 段 | `pnpm-workspace.yaml:1` |
-| `catalog:` 段 | `pnpm-workspace.yaml:5`（自己定位） |
+| `async function run` | [`scripts/build.js:85`](../../../../vue/scripts/build.js#L85) |
+| `async function buildAll` | [`scripts/build.js:119`](../../../../vue/scripts/build.js#L119) |
+| `async function build` | [`scripts/build.js:160`](../../../../vue/scripts/build.js#L160) |
+| `async function checkSize` | [`scripts/build.js:222`](../../../../vue/scripts/build.js#L222) |
+| `formats:` | [`scripts/build.js:37`](../../../../vue/scripts/build.js#L37)（`parseArgs` 选项） |
+| `isProductionBuild` 判断 | [`rollup.config.js:131`](../../../../vue/rollup.config.js#L131) |
+| `__FEATURE_SUSPENSE__` 注入 | [`rollup.config.js:191`](../../../../vue/rollup.config.js#L191) |
+| `__FEATURE_OPTIONS_API__` 注入 | [`rollup.config.js:192`](../../../../vue/rollup.config.js#L192) |
+| `__FEATURE_PROD_DEVTOOLS__` 注入 | [`rollup.config.js:195`](../../../../vue/rollup.config.js#L195) |
+| `__FEATURE_PROD_HYDRATION_MISMATCH_DETAILS__` 注入 | [`rollup.config.js:198`](../../../../vue/rollup.config.js#L198) |
+| `replacements.__DEV__` | [`rollup.config.js:205`](../../../../vue/rollup.config.js#L205) |
+| `__DEV__: \`!!(process.env.NODE_ENV !== 'production')\`` | [`rollup.config.js:237`](../../../../vue/rollup.config.js#L237) |
+| `resolveEntryForPkg` | [`scripts/aliases.js:7`](../../../../vue/scripts/aliases.js#L7) |
+| `nonSrcPackages` | [`scripts/aliases.js:23`](../../../../vue/scripts/aliases.js#L23) |
+| `__DEV__: true`（test） | [`vitest.config.ts:7`](../../../../vue/vitest.config.ts#L7)（`define` 段） |
+| `name: 'unit'` | [`vitest.config.ts:55`](../../../../vue/vitest.config.ts#L55) |
+| `name: 'unit-gc'` | [`vitest.config.ts:69`](../../../../vue/vitest.config.ts#L69) |
+| `name: 'unit-jsdom'` | [`vitest.config.ts:82`](../../../../vue/vitest.config.ts#L82) |
+| `name: 'e2e'` | [`vitest.config.ts:91`](../../../../vue/vitest.config.ts#L91) |
+| `name: 'e2e-browser'` | [`vitest.config.ts:107`](../../../../vue/vitest.config.ts#L107) |
+| `packages:` 段 | [`pnpm-workspace.yaml:1`](../../../../vue/pnpm-workspace.yaml#L1) |
+| `catalog:` 段 | [`pnpm-workspace.yaml:5`](../../../../vue/pnpm-workspace.yaml#L5)（自己定位） |
 | `"@babel/parser": "catalog:"` | `packages/compiler-core/package.json`（自己定位行号） |
 | `"compat": true` | `packages/compiler-core/package.json`（自己定位） |
 

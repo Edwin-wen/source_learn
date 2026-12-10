@@ -22,12 +22,12 @@
 
 ## ⚠️ 本树特有
 
-- `compiler-ssr` 的 `compile()`（`index.ts:34`）会**强制关闭优化**：
+- `compiler-ssr` 的 `compile()`（[`index.ts:34`](../../../../vue/packages/compiler-ssr/src/index.ts#L34)）会**强制关闭优化**：
   `cacheHandlers: false`、`hoistStatic: false`、`prefixIdentifiers: true`（`index.ts` 内直接可见）。
   这是「SSR 产物和客户端产物不一样」的根因
 - `server-renderer` 有**四种流式输出**：`renderToSimpleStream`(60) / `renderToNodeStream`(114) /
   `renderToWebStream`(152) / `pipeToNodeWritable`(133) / `pipeToWebWritable`(189)
-- `SSRBuffer` 是**嵌套数组 + Promise 混合**结构（`render.ts:45-47`），`hasAsync` 标记
+- `SSRBuffer` 是**嵌套数组 + Promise 混合**结构（[`render.ts:45-47`](../../../../vue/packages/server-renderer/src/render.ts#L45-L47)），`hasAsync` 标记
 - `runtime-core/src/hydrationStrategies.ts` 提供 **懒水合**策略：`hydrateOnIdle`(29) /
   `hydrateOnVisible`(46) / `hydrateOnMediaQuery`(79) / `hydrateOnInteraction`(92)。老文章没有
 - 水合不再是简单 `hydrateNode`，`hydration.ts` 有 `isMismatchAllowed` 系列（`1058`/`1076`/`1094`/`1102`/`1112`）
@@ -39,9 +39,9 @@
 
 **scope_in**
 
-- `renderToString`（`renderToString.ts:70`）：输入 `App | VNode`、`SSRContext`
-- `createBuffer`（`render.ts:69`）/ `SSRBuffer` / `unrollBuffer` / `PushFn`
-- `renderComponentVNode`（`render.ts:94`）/ `renderComponentSubTree`（`141`）
+- `renderToString`（[`renderToString.ts:70`](../../../../vue/packages/server-renderer/src/renderToString.ts#L70)）：输入 `App | VNode`、`SSRContext`
+- `createBuffer`（[`render.ts:69`](../../../../vue/packages/server-renderer/src/render.ts#L69)）/ `SSRBuffer` / `unrollBuffer` / `PushFn`
+- `renderComponentVNode`（[`render.ts:94`](../../../../vue/packages/server-renderer/src/render.ts#L94)）/ `renderComponentSubTree`（`141`）
 - `renderVNode`（`241`）/ `renderVNodeChildren`（`299`）/ `renderElementVNode`（`310`）/
   `applySSRDirectives`（`387`）/ `renderTeleportVNode`（`406`）
 - 流式：`renderToSimpleStream`(60) / `renderToNodeStream`(114) / `renderToWebStream`(152) /
@@ -49,12 +49,12 @@
 - SSR helpers（`server-renderer/src/helpers/`）：`ssrRenderAttrs`、`ssrRenderComponent`、
   `ssrRenderList`、`ssrRenderSlot`、`ssrRenderSuspense`、`ssrRenderTeleport`、`ssrInterpolate`、
   `ssrVModelHelpers`、`ssrGetDirectiveProps`、`ssrCompile`（`22`）
-- `compiler-ssr`：`compile`（`index.ts:34`）、`ssrCodegenTransform`（`ssrCodegenTransform.ts:38`）、
+- `compiler-ssr`：`compile`（[`index.ts:34`](../../../../vue/packages/compiler-ssr/src/index.ts#L34)）、`ssrCodegenTransform`（[`ssrCodegenTransform.ts:38`](../../../../vue/packages/compiler-ssr/src/ssrCodegenTransform.ts#L38)）、
   `processChildren`（`154`）、`processChildrenAsStatement`（`242`）与 13 个 `ssrTransform*`
-- 水合：`createHydrationFunctions`（`hydration.ts:92`）、`DOMNodeTypes`（`52`）、`isComment`（`84`）、
+- 水合：`createHydrationFunctions`（[`hydration.ts:92`](../../../../vue/packages/runtime-core/src/hydration.ts#L92)）、`DOMNodeTypes`（`52`）、`isComment`（`84`）、
   节点复用与 `mismatch` 判定、`isMismatchAllowed*` 家族、`resolveCssVars`/`isCssVarsRoot`
 - 懒水合：`hydrationStrategies.ts` 的四个策略与 `forEachElement`（`123`）
-- `runtime-dom` 的 `hydrate`（`index.ts:100`）/ `createSSRApp`（`index.ts:154`）如何把它们接起来
+- `runtime-dom` 的 `hydrate`（[`index.ts:100`](../../../../vue/packages/runtime-dom/src/index.ts#L100)）/ `createSSRApp`（[`index.ts:154`](../../../../vue/packages/runtime-dom/src/index.ts#L154)）如何把它们接起来
 
 **scope_out**
 
@@ -97,37 +97,37 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export async function renderToString` | `packages/server-renderer/src/renderToString.ts:70` |
-| `export type SSRBuffer` | `packages/server-renderer/src/render.ts:45` |
-| `export type SSRContext` | `packages/server-renderer/src/render.ts:50` |
-| `export function createBuffer` | `packages/server-renderer/src/render.ts:69` |
-| `export function renderComponentVNode` | `packages/server-renderer/src/render.ts:94` |
-| `function renderComponentSubTree` | `packages/server-renderer/src/render.ts:141` |
-| `export function renderVNode` | `packages/server-renderer/src/render.ts:241` |
-| `export function renderVNodeChildren` | `packages/server-renderer/src/render.ts:299` |
-| `function renderElementVNode` | `packages/server-renderer/src/render.ts:310` |
-| `function applySSRDirectives` | `packages/server-renderer/src/render.ts:387` |
-| `function renderTeleportVNode` | `packages/server-renderer/src/render.ts:406` |
-| `export function renderToSimpleStream` | `packages/server-renderer/src/renderToStream.ts:60` |
-| `export function renderToNodeStream` | `packages/server-renderer/src/renderToStream.ts:114` |
-| `export function renderToWebStream` | `packages/server-renderer/src/renderToStream.ts:152` |
-| `export function ssrCompile` | `packages/server-renderer/src/helpers/ssrCompile.ts:22` |
-| `export function compile`（ssr） | `packages/compiler-ssr/src/index.ts:34` |
-| `export function ssrCodegenTransform` | `packages/compiler-ssr/src/ssrCodegenTransform.ts:38` |
-| `export function processChildren` | `packages/compiler-ssr/src/ssrCodegenTransform.ts:154` |
-| `export function processChildrenAsStatement` | `packages/compiler-ssr/src/ssrCodegenTransform.ts:242` |
-| `export enum DOMNodeTypes` | `packages/runtime-core/src/hydration.ts:52` |
-| `export const isComment` | `packages/runtime-core/src/hydration.ts:84` |
-| `export function createHydrationFunctions` | `packages/runtime-core/src/hydration.ts:92` |
-| `function propHasMismatch` | `packages/runtime-core/src/hydration.ts:853` |
-| `function isMismatchAllowed` | `packages/runtime-core/src/hydration.ts:1058` |
-| `export const hydrateOnIdle` | `packages/runtime-core/src/hydrationStrategies.ts:29` |
-| `export const hydrateOnVisible` | `packages/runtime-core/src/hydrationStrategies.ts:46` |
-| `export const hydrateOnMediaQuery` | `packages/runtime-core/src/hydrationStrategies.ts:79` |
-| `export const hydrateOnInteraction` | `packages/runtime-core/src/hydrationStrategies.ts:92` |
-| `export function forEachElement` | `packages/runtime-core/src/hydrationStrategies.ts:123` |
-| `export const hydrate`（dom） | `packages/runtime-dom/src/index.ts:100` |
-| `export const createSSRApp` | `packages/runtime-dom/src/index.ts:154` |
+| `export async function renderToString` | [`packages/server-renderer/src/renderToString.ts:70`](../../../../vue/packages/server-renderer/src/renderToString.ts#L70) |
+| `export type SSRBuffer` | [`packages/server-renderer/src/render.ts:45`](../../../../vue/packages/server-renderer/src/render.ts#L45) |
+| `export type SSRContext` | [`packages/server-renderer/src/render.ts:50`](../../../../vue/packages/server-renderer/src/render.ts#L50) |
+| `export function createBuffer` | [`packages/server-renderer/src/render.ts:69`](../../../../vue/packages/server-renderer/src/render.ts#L69) |
+| `export function renderComponentVNode` | [`packages/server-renderer/src/render.ts:94`](../../../../vue/packages/server-renderer/src/render.ts#L94) |
+| `function renderComponentSubTree` | [`packages/server-renderer/src/render.ts:141`](../../../../vue/packages/server-renderer/src/render.ts#L141) |
+| `export function renderVNode` | [`packages/server-renderer/src/render.ts:241`](../../../../vue/packages/server-renderer/src/render.ts#L241) |
+| `export function renderVNodeChildren` | [`packages/server-renderer/src/render.ts:299`](../../../../vue/packages/server-renderer/src/render.ts#L299) |
+| `function renderElementVNode` | [`packages/server-renderer/src/render.ts:310`](../../../../vue/packages/server-renderer/src/render.ts#L310) |
+| `function applySSRDirectives` | [`packages/server-renderer/src/render.ts:387`](../../../../vue/packages/server-renderer/src/render.ts#L387) |
+| `function renderTeleportVNode` | [`packages/server-renderer/src/render.ts:406`](../../../../vue/packages/server-renderer/src/render.ts#L406) |
+| `export function renderToSimpleStream` | [`packages/server-renderer/src/renderToStream.ts:60`](../../../../vue/packages/server-renderer/src/renderToStream.ts#L60) |
+| `export function renderToNodeStream` | [`packages/server-renderer/src/renderToStream.ts:114`](../../../../vue/packages/server-renderer/src/renderToStream.ts#L114) |
+| `export function renderToWebStream` | [`packages/server-renderer/src/renderToStream.ts:152`](../../../../vue/packages/server-renderer/src/renderToStream.ts#L152) |
+| `export function ssrCompile` | [`packages/server-renderer/src/helpers/ssrCompile.ts:22`](../../../../vue/packages/server-renderer/src/helpers/ssrCompile.ts#L22) |
+| `export function compile`（ssr） | [`packages/compiler-ssr/src/index.ts:34`](../../../../vue/packages/compiler-ssr/src/index.ts#L34) |
+| `export function ssrCodegenTransform` | [`packages/compiler-ssr/src/ssrCodegenTransform.ts:38`](../../../../vue/packages/compiler-ssr/src/ssrCodegenTransform.ts#L38) |
+| `export function processChildren` | [`packages/compiler-ssr/src/ssrCodegenTransform.ts:154`](../../../../vue/packages/compiler-ssr/src/ssrCodegenTransform.ts#L154) |
+| `export function processChildrenAsStatement` | [`packages/compiler-ssr/src/ssrCodegenTransform.ts:242`](../../../../vue/packages/compiler-ssr/src/ssrCodegenTransform.ts#L242) |
+| `export enum DOMNodeTypes` | [`packages/runtime-core/src/hydration.ts:52`](../../../../vue/packages/runtime-core/src/hydration.ts#L52) |
+| `export const isComment` | [`packages/runtime-core/src/hydration.ts:84`](../../../../vue/packages/runtime-core/src/hydration.ts#L84) |
+| `export function createHydrationFunctions` | [`packages/runtime-core/src/hydration.ts:92`](../../../../vue/packages/runtime-core/src/hydration.ts#L92) |
+| `function propHasMismatch` | [`packages/runtime-core/src/hydration.ts:853`](../../../../vue/packages/runtime-core/src/hydration.ts#L853) |
+| `function isMismatchAllowed` | [`packages/runtime-core/src/hydration.ts:1058`](../../../../vue/packages/runtime-core/src/hydration.ts#L1058) |
+| `export const hydrateOnIdle` | [`packages/runtime-core/src/hydrationStrategies.ts:29`](../../../../vue/packages/runtime-core/src/hydrationStrategies.ts#L29) |
+| `export const hydrateOnVisible` | [`packages/runtime-core/src/hydrationStrategies.ts:46`](../../../../vue/packages/runtime-core/src/hydrationStrategies.ts#L46) |
+| `export const hydrateOnMediaQuery` | [`packages/runtime-core/src/hydrationStrategies.ts:79`](../../../../vue/packages/runtime-core/src/hydrationStrategies.ts#L79) |
+| `export const hydrateOnInteraction` | [`packages/runtime-core/src/hydrationStrategies.ts:92`](../../../../vue/packages/runtime-core/src/hydrationStrategies.ts#L92) |
+| `export function forEachElement` | [`packages/runtime-core/src/hydrationStrategies.ts:123`](../../../../vue/packages/runtime-core/src/hydrationStrategies.ts#L123) |
+| `export const hydrate`（dom） | [`packages/runtime-dom/src/index.ts:100`](../../../../vue/packages/runtime-dom/src/index.ts#L100) |
+| `export const createSSRApp` | [`packages/runtime-dom/src/index.ts:154`](../../../../vue/packages/runtime-dom/src/index.ts#L154) |
 
 ---
 

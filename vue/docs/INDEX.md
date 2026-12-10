@@ -11,16 +11,16 @@
 
 | ID | 链路 | 文档 | 入口锚点 | 出口锚点 | 上游 | 下游 | 状态 | 置信度 | 锚点 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---: |
-| FLOW-01 | 响应式系统 | [01-reactivity-system.md](./01-reactivity-system.md) | `reactive` `reactive.ts:87` | `endBatch` `effect.ts:273` | — | 02 | done | high | 74 |
-| FLOW-02 | 调度器与 nextTick | [02-scheduler-nexttick.md](./02-scheduler-nexttick.md) | `queueJob` `scheduler.ts:110` | `flushJobs` `scheduler.ts:283` | 01 | 04 | done | high | 82 |
-| FLOW-03 | 模板编译器流水线 | [03-compiler-pipeline.md](./03-compiler-pipeline.md) | `baseCompile` `compile.ts:67` | `generate` `codegen.ts:283` | — | 04 / 07 | done | high | 67 |
-| FLOW-04 | 渲染器与 vnode diff | [04-renderer-vnode.md](./04-renderer-vnode.md) | `createVNode` `vnode.ts:563` | `render` `renderer.ts:2483` | 02 / 03 | 05 / 06 / 08 | done | high | 166 |
-| FLOW-05 | 组件实例与生命周期 | [05-component-lifecycle.md](./05-component-lifecycle.md) | `createComponentInstance` `component.ts:618` | `createAppAPI` `apiCreateApp.ts:253` | 04 / 07 | 06 | done | high | 201 |
-| FLOW-06 | runtime-dom 宿主操作 | [06-runtime-dom-patch.md](./06-runtime-dom-patch.md) | `patchProp` `patchProp.ts:25` | `defineCustomElement` `apiCustomElement.ts:65` | 04 / 05 / 08 | — | done | high | 133 |
-| FLOW-07 | SFC 编译器 | [07-sfc-compiler.md](./07-sfc-compiler.md) | `parse` `parse.ts:107` | `compileStyle` `compileStyle.ts:70` | 03 | 05 | done | high | 69 |
-| FLOW-08 | SSR 与水合 | [08-ssr-hydration.md](./08-ssr-hydration.md) | `renderToString` `renderToString.ts:70` | `createHydrationFunctions` `hydration.ts:92` | 04 | 06 | done | high | 89 |
-| FLOW-09 | 构建 / 产物 / 测试 | [09-build-test-toolchain.md](./09-build-test-toolchain.md) | `run` `scripts/build.js:85` | `checkSize` `scripts/build.js:222` | — | 全部（广播） | done | high | 50 |
-| FLOW-10 | 只读实验验证 | [10-reactivity-playground.md](./10-reactivity-playground.md) | `ref` `ref.ts:64` | `flushJobs` `scheduler.ts:283` | 01 / 02 / 04 | — | done | high | 92 |
+| FLOW-01 | 响应式系统 | [01-reactivity-system.md](./01-reactivity-system.md) | `reactive` [`reactive.ts:87`](../../../vue/packages/reactivity/src/reactive.ts#L87) | `endBatch` [`effect.ts:273`](../../../vue/packages/reactivity/src/effect.ts#L273) | — | 02 | done | high | 74 |
+| FLOW-02 | 调度器与 nextTick | [02-scheduler-nexttick.md](./02-scheduler-nexttick.md) | `queueJob` [`scheduler.ts:110`](../../../vue/packages/runtime-core/src/scheduler.ts#L110) | `flushJobs` [`scheduler.ts:283`](../../../vue/packages/runtime-core/src/scheduler.ts#L283) | 01 | 04 | done | high | 82 |
+| FLOW-03 | 模板编译器流水线 | [03-compiler-pipeline.md](./03-compiler-pipeline.md) | `baseCompile` [`compile.ts:67`](../../../vue/packages/compiler-core/src/compile.ts#L67) | `generate` [`codegen.ts:283`](../../../vue/packages/compiler-core/src/codegen.ts#L283) | — | 04 / 07 | done | high | 67 |
+| FLOW-04 | 渲染器与 vnode diff | [04-renderer-vnode.md](./04-renderer-vnode.md) | `createVNode` [`vnode.ts:563`](../../../vue/packages/runtime-core/src/vnode.ts#L563) | `render` [`renderer.ts:2483`](../../../vue/packages/runtime-core/src/renderer.ts#L2483) | 02 / 03 | 05 / 06 / 08 | done | high | 166 |
+| FLOW-05 | 组件实例与生命周期 | [05-component-lifecycle.md](./05-component-lifecycle.md) | `createComponentInstance` [`component.ts:618`](../../../vue/packages/runtime-core/src/component.ts#L618) | `createAppAPI` [`apiCreateApp.ts:253`](../../../vue/packages/runtime-core/src/apiCreateApp.ts#L253) | 04 / 07 | 06 | done | high | 201 |
+| FLOW-06 | runtime-dom 宿主操作 | [06-runtime-dom-patch.md](./06-runtime-dom-patch.md) | `patchProp` [`patchProp.ts:25`](../../../vue/packages/runtime-dom/src/patchProp.ts#L25) | `defineCustomElement` [`apiCustomElement.ts:65`](../../../vue/packages/runtime-dom/src/apiCustomElement.ts#L65) | 04 / 05 / 08 | — | done | high | 133 |
+| FLOW-07 | SFC 编译器 | [07-sfc-compiler.md](./07-sfc-compiler.md) | `parse` [`parse.ts:107`](../../../vue/packages/compiler-sfc/src/parse.ts#L107) | `compileStyle` [`compileStyle.ts:70`](../../../vue/packages/compiler-sfc/src/compileStyle.ts#L70) | 03 | 05 | done | high | 69 |
+| FLOW-08 | SSR 与水合 | [08-ssr-hydration.md](./08-ssr-hydration.md) | `renderToString` [`renderToString.ts:70`](../../../vue/packages/server-renderer/src/renderToString.ts#L70) | `createHydrationFunctions` [`hydration.ts:92`](../../../vue/packages/runtime-core/src/hydration.ts#L92) | 04 | 06 | done | high | 89 |
+| FLOW-09 | 构建 / 产物 / 测试 | [09-build-test-toolchain.md](./09-build-test-toolchain.md) | `run` [`scripts/build.js:85`](../../../vue/scripts/build.js#L85) | `checkSize` [`scripts/build.js:222`](../../../vue/scripts/build.js#L222) | — | 全部（广播） | done | high | 50 |
+| FLOW-10 | 只读实验验证 | [10-reactivity-playground.md](./10-reactivity-playground.md) | `ref` [`ref.ts:64`](../../../vue/packages/reactivity/src/ref.ts#L64) | `flushJobs` [`scheduler.ts:283`](../../../vue/packages/runtime-core/src/scheduler.ts#L283) | 01 / 02 / 04 | — | done | high | 92 |
 
 > 锚点数字为 `plan/verify_anchors.py` 机械统计口径（含 front-matter 的 entry/exit 锚点）。
 > **合计 1025 条锚点，1025 通过 / 0 失败**（01~10；FLOW-00 为路由文档无锚点表）。
@@ -50,9 +50,9 @@
 
 | # | 原文档说法 | 实测结果 | 根因 | 处置 |
 | --- | --- | --- | --- | --- |
-| 1 | [FLOW-02](./02-scheduler-nexttick.md) 称「有 pending flush 时 `await Promise.resolve()` 只等一个空微任务，DOM 还是旧的」 | **假**。改状态后只 `await Promise.resolve()` **一次**就能看到新 DOM（E14-A / E26 双证） | `queueFlush` 排的是**已经 resolve** 的 `resolvedPromise`（`scheduler.ts:132`），flush 是微任务队列里第一个，用户 await 的续体必在其后 | 已改正 FLOW-02 §3.6 对照表第 2 行 |
-| 2 | [FLOW-04](./04-renderer-vnode.md) 称「`key` 为 `null` 与 `undefined` 也视为不同，会重建节点」 | **假**。`normalizeKey`（`vnode.ts:424`）把两者都归一化为 `null`，`isSameVNodeType` 返回 true，节点不重建（E23：`create=0 remove=0 insert=0`，DOM id 不变） | 原文档只看了 `n1.key === n2.key`，漏了创建阶段的归一化 | 已改正 FLOW-04 §3 的 key 判定段落 |
-| 3 | [FLOW-01](./01-reactivity-system.md) 把 `Dep.sc` 注释为「订阅者计数」 | 取值不当。5 轮订阅/退订后 `sc=5` 而有效订阅者为 0（E18） | `sc` 只在 `addSub` 递增（`dep.ts:208`），soft 退订（`effect.ts:463` 的 `!soft` 短路）不递减 | 已改成「历史累计硬订阅数」，并关闭该 open_question |
+| 1 | [FLOW-02](./02-scheduler-nexttick.md) 称「有 pending flush 时 `await Promise.resolve()` 只等一个空微任务，DOM 还是旧的」 | **假**。改状态后只 `await Promise.resolve()` **一次**就能看到新 DOM（E14-A / E26 双证） | `queueFlush` 排的是**已经 resolve** 的 `resolvedPromise`（[`scheduler.ts:132`](../../../vue/packages/runtime-core/src/scheduler.ts#L132)），flush 是微任务队列里第一个，用户 await 的续体必在其后 | 已改正 FLOW-02 §3.6 对照表第 2 行 |
+| 2 | [FLOW-04](./04-renderer-vnode.md) 称「`key` 为 `null` 与 `undefined` 也视为不同，会重建节点」 | **假**。`normalizeKey`（[`vnode.ts:424`](../../../vue/packages/runtime-core/src/vnode.ts#L424)）把两者都归一化为 `null`，`isSameVNodeType` 返回 true，节点不重建（E23：`create=0 remove=0 insert=0`，DOM id 不变） | 原文档只看了 `n1.key === n2.key`，漏了创建阶段的归一化 | 已改正 FLOW-04 §3 的 key 判定段落 |
+| 3 | [FLOW-01](./01-reactivity-system.md) 把 `Dep.sc` 注释为「订阅者计数」 | 取值不当。5 轮订阅/退订后 `sc=5` 而有效订阅者为 0（E18） | `sc` 只在 `addSub` 递增（[`dep.ts:208`](../../../vue/packages/reactivity/src/dep.ts#L208)），soft 退订（[`effect.ts:463`](../../../vue/packages/reactivity/src/effect.ts#L463) 的 `!soft` 短路）不递减 | 已改成「历史累计硬订阅数」，并关闭该 open_question |
 
 > 这三条都经总控**独立重跑**实验脚本确认（不是采信子 Agent 的说法）。
 > 复核命令：`cd /tmp/vue-probe && node --experimental-transform-types --import ./register2.mjs e14.ts`（e18/e23 同理）。
@@ -62,7 +62,7 @@
 - FLOW-02 §3.3 的 `id === -1` 插队——实测 `["cb1","cb(-1)","cb2"]` 证实
 
 **FLOW-10 未能验证的部分**（如实标注）：
-- compiler 层跑不通：`compiler-core/src/tokenizer.ts:39` 依赖外部包 `entities`，`ERR_MODULE_NOT_FOUND`。E11 的 vnode 树是手工按编译器产物形态构造的
+- compiler 层跑不通：[`compiler-core/src/tokenizer.ts:39`](../../../vue/packages/compiler-core/src/tokenizer.ts#L39) 依赖外部包 `entities`，`ERR_MODULE_NOT_FOUND`。E11 的 vnode 树是手工按编译器产物形态构造的
 - E33 的 `PatchFlags.BAIL` 分支只证实了 `cloneVNode` 产出 `patchFlag=-2`，patch 内部清 `dynamicChildren` 未能外部观测，标为「推演未运行」
 
 ## 二、流程衔接图

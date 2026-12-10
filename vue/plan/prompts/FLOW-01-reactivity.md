@@ -18,7 +18,7 @@
 
 **纪律（违反任一条即打回）**：
 
-1. 每条结论必须带 `file:line`，路径相对源码根，例如 `packages/reactivity/src/dep.ts:262`
+1. 每条结论必须带 `file:line`，路径相对源码根，例如 [`packages/reactivity/src/dep.ts:262`](../../../../vue/packages/reactivity/src/dep.ts#L262)
 2. **禁止编造行号**。总控会用脚本逐行复验，对不上的一律打回。你写的每个锚点自己先复核一遍
 3. **先 grep 定位，再 read 该行 ±80 行**。不要整文件读
 4. 禁止修改 `packages/` 下任何源码；禁止 `pnpm install`；禁止任何 git 写操作
@@ -31,8 +31,8 @@
 本树 `3.5.47` 的 reactivity 是**新架构**，和网上 90% 的 Vue 3 源码分析文章（基于 3.0–3.4）不一样：
 
 - 有 `Subscriber` 接口 + `Link` 双向链表 + `Dep`，**没有** `Dep.target` 静态字段
-- 全局当前订阅者是 `export let activeSub`（`packages/reactivity/src/effect.ts:39`），**不是** `activeEffect`
-- 批量用 `startBatch`/`endBatch`/`batch`（`effect.ts:251/265/273`），**不是**只有 scheduler 去重
+- 全局当前订阅者是 `export let activeSub`（[`packages/reactivity/src/effect.ts:39`](../../../../vue/packages/reactivity/src/effect.ts#L39)），**不是** `activeEffect`
+- 批量用 `startBatch`/`endBatch`/`batch`（[`effect.ts:251/265/273`](../../../../vue/packages/reactivity/src/effect.ts#L251)），**不是**只有 scheduler 去重
 - `track`/`trigger` 在 `dep.ts`（`262` / `294`），**不在** `effect.ts`
 
 写之前先 `grep` 确认每个符号真的存在。如果发现你的印象与本树不符，**以本树为准**。
@@ -71,7 +71,7 @@
 3. **`Link` 这个双向链表解决什么问题？** 对比「`Dep` 里放 `Set<effect>`」的老做法，
    新版为什么每对 (dep, sub) 建一个 `Link` 对象？`version` 字段用来干什么？
 4. **触发一条链**：`trigger()` → `Dep.notify()` → 遍历 link → `sub.notify()`。
-   为什么 `notify()` 返回 `true` 时要额外调 `(link.sub as ComputedRefImpl).dep.notify()`（见 `dep.ts:194` 附近）？
+   为什么 `notify()` 返回 `true` 时要额外调 `(link.sub as ComputedRefImpl).dep.notify()`（见 [`dep.ts:194`](../../../../vue/packages/reactivity/src/dep.ts#L194) 附近）？
 5. **`batch` / `startBatch` / `endBatch` 的深度计数与「trigger 后不立即 notify、endBatch 时统一 notify」**
    是怎么实现的？为什么 computed 要特殊处理（第二个参数 `isComputed`）？
 6. **`computed` 的惰性与缓存**：`ComputedRefImpl` 的 `_dirty`/`_value` 怎么维护？
@@ -91,36 +91,36 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export let activeSub` | `packages/reactivity/src/effect.ts:39` |
-| `export class ReactiveEffect` | `packages/reactivity/src/effect.ts:87` |
-| `export function batch` | `packages/reactivity/src/effect.ts:251` |
-| `export function startBatch` | `packages/reactivity/src/effect.ts:265` |
-| `export function endBatch` | `packages/reactivity/src/effect.ts:273` |
-| `export function refreshComputed` | `packages/reactivity/src/effect.ts:376` |
-| `export function effect` | `packages/reactivity/src/effect.ts:484` |
-| `export function stop` | `packages/reactivity/src/effect.ts:512` |
-| `export let shouldTrack` | `packages/reactivity/src/effect.ts:519` |
-| `export function onEffectCleanup` | `packages/reactivity/src/effect.ts:558` |
-| `export class Link` | `packages/reactivity/src/dep.ts:32` |
-| `export class Dep` | `packages/reactivity/src/dep.ts:67` |
-| `notify(` | `packages/reactivity/src/dep.ts:173` |
-| `function addSub` | `packages/reactivity/src/dep.ts:207` |
-| `export function track` | `packages/reactivity/src/dep.ts:262` |
-| `export function trigger` | `packages/reactivity/src/dep.ts:294` |
-| `export function getDepFromReactive` | `packages/reactivity/src/dep.ts:391` |
-| `class BaseReactiveHandler` | `packages/reactivity/src/baseHandlers.ts:49` |
-| `class MutableReactiveHandler` | `packages/reactivity/src/baseHandlers.ts:137` |
-| `export const mutableHandlers` | `packages/reactivity/src/baseHandlers.ts:251` |
-| `export const mutableCollectionHandlers` | `packages/reactivity/src/collectionHandlers.ts:298` |
-| `export function reactive` | `packages/reactivity/src/reactive.ts:87` |
-| `export function ref` | `packages/reactivity/src/ref.ts:64` |
-| `class RefImpl` | `packages/reactivity/src/ref.ts:114` |
-| `export function triggerRef` | `packages/reactivity/src/ref.ts:192` |
-| `export function proxyRefs` | `packages/reactivity/src/ref.ts:277` |
-| `export function toRefs` | `packages/reactivity/src/ref.ts:361` |
-| `export class ComputedRefImpl` | `packages/reactivity/src/computed.ts:47` |
-| `export class EffectScope` | `packages/reactivity/src/effectScope.ts:6` |
-| `export function effectScope` | `packages/reactivity/src/effectScope.ts:207` |
+| `export let activeSub` | [`packages/reactivity/src/effect.ts:39`](../../../../vue/packages/reactivity/src/effect.ts#L39) |
+| `export class ReactiveEffect` | [`packages/reactivity/src/effect.ts:87`](../../../../vue/packages/reactivity/src/effect.ts#L87) |
+| `export function batch` | [`packages/reactivity/src/effect.ts:251`](../../../../vue/packages/reactivity/src/effect.ts#L251) |
+| `export function startBatch` | [`packages/reactivity/src/effect.ts:265`](../../../../vue/packages/reactivity/src/effect.ts#L265) |
+| `export function endBatch` | [`packages/reactivity/src/effect.ts:273`](../../../../vue/packages/reactivity/src/effect.ts#L273) |
+| `export function refreshComputed` | [`packages/reactivity/src/effect.ts:376`](../../../../vue/packages/reactivity/src/effect.ts#L376) |
+| `export function effect` | [`packages/reactivity/src/effect.ts:484`](../../../../vue/packages/reactivity/src/effect.ts#L484) |
+| `export function stop` | [`packages/reactivity/src/effect.ts:512`](../../../../vue/packages/reactivity/src/effect.ts#L512) |
+| `export let shouldTrack` | [`packages/reactivity/src/effect.ts:519`](../../../../vue/packages/reactivity/src/effect.ts#L519) |
+| `export function onEffectCleanup` | [`packages/reactivity/src/effect.ts:558`](../../../../vue/packages/reactivity/src/effect.ts#L558) |
+| `export class Link` | [`packages/reactivity/src/dep.ts:32`](../../../../vue/packages/reactivity/src/dep.ts#L32) |
+| `export class Dep` | [`packages/reactivity/src/dep.ts:67`](../../../../vue/packages/reactivity/src/dep.ts#L67) |
+| `notify(` | [`packages/reactivity/src/dep.ts:173`](../../../../vue/packages/reactivity/src/dep.ts#L173) |
+| `function addSub` | [`packages/reactivity/src/dep.ts:207`](../../../../vue/packages/reactivity/src/dep.ts#L207) |
+| `export function track` | [`packages/reactivity/src/dep.ts:262`](../../../../vue/packages/reactivity/src/dep.ts#L262) |
+| `export function trigger` | [`packages/reactivity/src/dep.ts:294`](../../../../vue/packages/reactivity/src/dep.ts#L294) |
+| `export function getDepFromReactive` | [`packages/reactivity/src/dep.ts:391`](../../../../vue/packages/reactivity/src/dep.ts#L391) |
+| `class BaseReactiveHandler` | [`packages/reactivity/src/baseHandlers.ts:49`](../../../../vue/packages/reactivity/src/baseHandlers.ts#L49) |
+| `class MutableReactiveHandler` | [`packages/reactivity/src/baseHandlers.ts:137`](../../../../vue/packages/reactivity/src/baseHandlers.ts#L137) |
+| `export const mutableHandlers` | [`packages/reactivity/src/baseHandlers.ts:251`](../../../../vue/packages/reactivity/src/baseHandlers.ts#L251) |
+| `export const mutableCollectionHandlers` | [`packages/reactivity/src/collectionHandlers.ts:298`](../../../../vue/packages/reactivity/src/collectionHandlers.ts#L298) |
+| `export function reactive` | [`packages/reactivity/src/reactive.ts:87`](../../../../vue/packages/reactivity/src/reactive.ts#L87) |
+| `export function ref` | [`packages/reactivity/src/ref.ts:64`](../../../../vue/packages/reactivity/src/ref.ts#L64) |
+| `class RefImpl` | [`packages/reactivity/src/ref.ts:114`](../../../../vue/packages/reactivity/src/ref.ts#L114) |
+| `export function triggerRef` | [`packages/reactivity/src/ref.ts:192`](../../../../vue/packages/reactivity/src/ref.ts#L192) |
+| `export function proxyRefs` | [`packages/reactivity/src/ref.ts:277`](../../../../vue/packages/reactivity/src/ref.ts#L277) |
+| `export function toRefs` | [`packages/reactivity/src/ref.ts:361`](../../../../vue/packages/reactivity/src/ref.ts#L361) |
+| `export class ComputedRefImpl` | [`packages/reactivity/src/computed.ts:47`](../../../../vue/packages/reactivity/src/computed.ts#L47) |
+| `export class EffectScope` | [`packages/reactivity/src/effectScope.ts:6`](../../../../vue/packages/reactivity/src/effectScope.ts#L6) |
+| `export function effectScope` | [`packages/reactivity/src/effectScope.ts:207`](../../../../vue/packages/reactivity/src/effectScope.ts#L207) |
 
 ---
 

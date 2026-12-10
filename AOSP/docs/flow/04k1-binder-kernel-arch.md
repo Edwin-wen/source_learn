@@ -87,7 +87,7 @@ sequenceDiagram
 
 **做什么**：向内核注册 binder 设备，初始化全局 context manager 占位。
 
-`kernel/drivers/android/binder.c:6118` 的 `binder_init()` 是 `module_init` 入口，主要完成：
+[`kernel/drivers/android/binder.c:6118`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L6118) 的 `binder_init()` 是 `module_init` 入口，主要完成：
 - 注册 `binder` misc device（老路径 `/dev/binder`）
 - 调用 `binder_proc_init()` 创建 debugfs 入口
 
@@ -178,7 +178,7 @@ struct binder_thread {
 };
 ```
 
-`looper` 的位定义（`binder.c:535-542`）：
+`looper` 的位定义（[`binder.c:535-542`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L535-L542)）：
 
 | 位 | 含义 |
 | --- | --- |
@@ -394,7 +394,7 @@ adb shell cat /dev/binderfs/binder_logs/proc/$(adb shell pidof system_server) | 
 
 | 现象 | 内核侧原因 | 看哪里 |
 | --- | --- | --- |
-| `-ENOSPC` | `free_async_space < size`（`binder_alloc.c:431`） | async 空间耗尽 |
+| `-ENOSPC` | `free_async_space < size`（[`binder_alloc.c:431`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L431)） | async 空间耗尽 |
 | `-ENOMEM` | 无法 `kzalloc` 或 buffer 结构失败 | 内存压力 |
 | 事务挂起不返回 | 目标线程未 `binder_thread_read` | `proc->todo` 堆积 |
 | 死亡通知不触发 | `node` 的 `has_strong_ref` 未变 | `delivered_death` 队列 |
@@ -414,7 +414,7 @@ adb shell cat /dev/binderfs/binder_logs/proc/$(adb shell pidof system_server) | 
 
 ### 6.2 与 mmap 的衔接（exit_anchor）
 
-本文档的出口是 `binder_alloc_mmap_handler`（`binder_alloc.c:734`）——它建立了后续所有事务可用的地址空间。没有这一步，任何 `binder_transaction` 都会因无 buffer 可切而失败。
+本文档的出口是 `binder_alloc_mmap_handler`（[`binder_alloc.c:734`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L734)）——它建立了后续所有事务可用的地址空间。没有这一步，任何 `binder_transaction` 都会因无 buffer 可切而失败。
 
 ### 6.3 三份内核文档的分工
 
@@ -430,22 +430,22 @@ adb shell cat /dev/binderfs/binder_logs/proc/$(adb shell pidof system_server) | 
 
 | 符号 | 文件:行号 | 作用 |
 | --- | --- | --- |
-| `binder_init` | `kernel/drivers/android/binder.c:6118` | 驱动初始化入口 |
-| `struct binder_proc` | `kernel/drivers/android/binder.c:503` | 进程级簿记对象 |
-| `struct binder_thread` | `kernel/drivers/android/binder.c:581` | 线程级簿记对象 |
-| `struct binder_node` | `kernel/drivers/android/binder.c:321` | 服务实体（内核侧 BBinder） |
-| `struct binder_ref` | `kernel/drivers/android/binder.c:407` | 跨进程引用（内核侧 BpBinder） |
-| `struct binder_transaction` | `kernel/drivers/android/binder.c:600` | 事务对象 |
-| `struct binder_work` | `kernel/drivers/android/binder.c:239` | 延迟工作单元 |
-| `struct binder_buffer` | `kernel/drivers/android/binder_alloc.h:48` | 地址空间里的一块 |
-| `BINDER_LOOPER_STATE_REGISTERED` | `kernel/drivers/android/binder.c:536` | 线程由驱动请求创建 |
-| `BINDER_LOOPER_STATE_ENTERED` | `kernel/drivers/android/binder.c:537` | 线程主动进入 |
-| `binder_alloc_mmap_handler` | `kernel/drivers/android/binder_alloc.c:734` | mmap 建立地址空间 |
-| `alloc->buffer_size` | `kernel/drivers/android/binder_alloc.c:759` | 缓冲区总大小 = vma 大小 |
-| `alloc->free_async_space` | `kernel/drivers/android/binder_alloc.c:772` | async 上限 = buffer_size / 2 |
-| `binder_insert_free_buffer` |  `kernel/drivers/android/binder_alloc.c:76` | 空闲块插入红黑树 |
-| `Opt_stats_mode` | `kernel/drivers/android/binderfs.c:53` | binderfs 挂载选项 |
-| `stats=global` 解析 | `kernel/drivers/android/binderfs.c:296` | stats 模式取值 |
-| `struct binder_context` | `kernel/drivers/android/binder_internal.h:16` | 全局 context manager 上下文 |
-| `struct binderfs_mount_opts` | `kernel/drivers/android/binder_internal.h:45` | binderfs 挂载参数 |
-| `BINDERFS_MAX_MINOR` | `kernel/drivers/android/binderfs.c:43` | binderfs 设备数量上限 |
+| `binder_init` | [`kernel/drivers/android/binder.c:6118`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L6118) | 驱动初始化入口 |
+| `struct binder_proc` | [`kernel/drivers/android/binder.c:503`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L503) | 进程级簿记对象 |
+| `struct binder_thread` | [`kernel/drivers/android/binder.c:581`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L581) | 线程级簿记对象 |
+| `struct binder_node` | [`kernel/drivers/android/binder.c:321`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L321) | 服务实体（内核侧 BBinder） |
+| `struct binder_ref` | [`kernel/drivers/android/binder.c:407`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L407) | 跨进程引用（内核侧 BpBinder） |
+| `struct binder_transaction` | [`kernel/drivers/android/binder.c:600`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L600) | 事务对象 |
+| `struct binder_work` | [`kernel/drivers/android/binder.c:239`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L239) | 延迟工作单元 |
+| `struct binder_buffer` | [`kernel/drivers/android/binder_alloc.h:48`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.h#L48) | 地址空间里的一块 |
+| `BINDER_LOOPER_STATE_REGISTERED` | [`kernel/drivers/android/binder.c:536`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L536) | 线程由驱动请求创建 |
+| `BINDER_LOOPER_STATE_ENTERED` | [`kernel/drivers/android/binder.c:537`](../../../../../AOSP/kernel-4.19/drivers/android/binder.c#L537) | 线程主动进入 |
+| `binder_alloc_mmap_handler` | [`kernel/drivers/android/binder_alloc.c:734`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L734) | mmap 建立地址空间 |
+| `alloc->buffer_size` | [`kernel/drivers/android/binder_alloc.c:759`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L759) | 缓冲区总大小 = vma 大小 |
+| `alloc->free_async_space` | [`kernel/drivers/android/binder_alloc.c:772`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L772) | async 上限 = buffer_size / 2 |
+| `binder_insert_free_buffer` |  [`kernel/drivers/android/binder_alloc.c:76`](../../../../../AOSP/kernel-4.19/drivers/android/binder_alloc.c#L76) | 空闲块插入红黑树 |
+| `Opt_stats_mode` | [`kernel/drivers/android/binderfs.c:53`](../../../../../AOSP/kernel-4.19/drivers/android/binderfs.c#L53) | binderfs 挂载选项 |
+| `stats=global` 解析 | [`kernel/drivers/android/binderfs.c:296`](../../../../../AOSP/kernel-4.19/drivers/android/binderfs.c#L296) | stats 模式取值 |
+| `struct binder_context` | [`kernel/drivers/android/binder_internal.h:16`](../../../../../AOSP/kernel-4.19/drivers/android/binder_internal.h#L16) | 全局 context manager 上下文 |
+| `struct binderfs_mount_opts` | [`kernel/drivers/android/binder_internal.h:45`](../../../../../AOSP/kernel-4.19/drivers/android/binder_internal.h#L45) | binderfs 挂载参数 |
+| `BINDERFS_MAX_MINOR` | [`kernel/drivers/android/binderfs.c:43`](../../../../../AOSP/kernel-4.19/drivers/android/binderfs.c#L43) | binderfs 设备数量上限 |

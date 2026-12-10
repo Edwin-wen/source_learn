@@ -22,8 +22,8 @@
    | 层 | 语言 | 体量（实测） | 入口 |
    | --- | --- | --- | --- |
    | ArkTS 应用侧（UIAbility / XComponent / 插件） | ArkTS(.ets) | **31729 行**（不含 `ohosTest`） | `FlutterAbility.ets:44` |
-   | NAPI 桥（C++ ↔ ArkTS） | C++ | `napi/platform_view_ohos_napi.cpp` **3605 行** | `library_loader.cpp:19` |
-   | 原生嵌入（Shell/Surface/Vsync/语义） | C++ | **20366 行**（不含 unittests） | `ohos_main.cpp:88` |
+   | NAPI 桥（C++ ↔ ArkTS） | C++ | `napi/platform_view_ohos_napi.cpp` **3605 行** | [`library_loader.cpp:19`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L19) |
+   | 原生嵌入（Shell/Surface/Vsync/语义） | C++ | **20366 行**（不含 unittests） | [`ohos_main.cpp:88`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L88) |
 
    > 这四处是**业务代码**落点。另有 6 个**支撑设施目录**亦属鸿蒙新增（详见 `03-run-log.md` §十）：
    > `engine/src/build/config/ohos`(5) 与 `engine/src/build/ohos`(2) —— **在 `engine/src/build/` 下，
@@ -33,7 +33,7 @@
    对比 Android：只有 Java + JNI，**没有这么厚的 ArkTS 应用层**。
 3. **运行时后端只有三条，且存在一套「未接线」的实现**：`OHOSRenderingAPI` 三值
    （`kSoftware`/`kOpenGLES`/`kImpellerVulkan`）对应三个分派分支
-   （`platform_view_ohos.cpp:51` 的 surface 工厂、`:73` 的 `CreateOHOSContext`）。
+   （[`platform_view_ohos.cpp:51`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L51) 的 surface 工厂、`:73` 的 `CreateOHOSContext`）。
    但源码里有**四套** surface/context 文件 —— `ohos_surface_gl_impeller.*` 与
    `ohos_context_gl_impeller.*` **没有任何分派点引用**（非单测代码 grep 0 命中），
    即 OHOS 上不存在「GL + Impeller」运行时组合。
@@ -123,56 +123,56 @@
 
 | anchor_id | 上游 → 下游 | from（上游产出什么） | to（下游从哪接，含实测行号） |
 | --- | --- | --- | --- |
-| `H-MAP-TO-TOOL` | 01 → 02 | 三语言边界地图标出工具链只碰 Dart + 模板 | `OhosBuilder @ packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32` |
-| `H-TOOL-TO-BUILD` | 02 → 03 | `assembleHap` 产出 `.hap` 并给出产物路径 | `Future<int> assembleHap @ packages/flutter_tools/lib/src/ohos/hvigor.dart:138` |
-| `H-BUILD-TO-DEPLOY` | 02 → 03 | HAP 路径 + 包名交给设备层 | `OhosDevice.installApp @ packages/flutter_tools/lib/src/ohos/ohos_device.dart:391` |
+| `H-MAP-TO-TOOL` | 01 → 02 | 三语言边界地图标出工具链只碰 Dart + 模板 | [`OhosBuilder @ packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L32) |
+| `H-TOOL-TO-BUILD` | 02 → 03 | `assembleHap` 产出 `.hap` 并给出产物路径 | [`Future<int> assembleHap @ packages/flutter_tools/lib/src/ohos/hvigor.dart:138`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L138) |
+| `H-BUILD-TO-DEPLOY` | 02 → 03 | HAP 路径 + 包名交给设备层 | [`OhosDevice.installApp @ packages/flutter_tools/lib/src/ohos/ohos_device.dart:391`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L391) |
 | `H-INIT-TO-ARKTS` | 04 → 05 | `nativeInit` 完成，`OhosMain` 单例就绪 | `FlutterNapi.init @ engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterNapi.ets:117` |
-| `H-INIT-TO-RENDER` | 04 → 06 | `OhosMain` 依 `ohos_rendering_api` 选定后端 | `OHOSRenderingAPI 分支 @ engine/src/flutter/shell/platform/ohos/ohos_main.cpp:156-169` |
-| `H-INIT-TO-VSYNC` | 04 → 07 | Shell 创建时注入 `TaskRunners` 与 vsync waiter | `OHOSShellHolder::Spawn @ engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364` |
-| `H-INIT-TO-CHANNEL` | 04 → 09 | Shell 就绪，平台消息处理器可挂载 | `PlatformMessageHandlerOHOS @ engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21` |
-| `H-ARKTS-TO-SURFACE` | 05 → 06 | ArkTS 侧 `XComponent` 拿到 `OH_NativeXComponent` 与 window | `XComponentAdapter::OnSurfaceCreated @ engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:48` |
-| `H-ARKTS-TO-INPUT` | 05 → 08 | ArkTS 收到触摸事件并转交 NativeXComponent | `OhosTouchProcessor::HandleTouchEvent @ engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:30` |
-| `H-VSYNC-TO-INPUT` | 07 → 08 | 一帧开始的时间基准 | `VsyncWaiterOHOS::AwaitVSync @ engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:99` |
-| `H-RENDER-TO-TEXTURE` | 06 → 09 | 渲染后端已就绪，可承载外部纹理 | `OHOSExternalTextureGL @ engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25` |
-| `H-SURFACE-TO-PLATFORMVIEW` | 06 → 05 | 原生 window 交给 `PlatformView` 建 surface | `PlatformViewOHOS::NotifyCreate @ engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:147` |
+| `H-INIT-TO-RENDER` | 04 → 06 | `OhosMain` 依 `ohos_rendering_api` 选定后端 | [`OHOSRenderingAPI 分支 @ engine/src/flutter/shell/platform/ohos/ohos_main.cpp:156-169`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L156-L169) |
+| `H-INIT-TO-VSYNC` | 04 → 07 | Shell 创建时注入 `TaskRunners` 与 vsync waiter | [`OHOSShellHolder::Spawn @ engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L364) |
+| `H-INIT-TO-CHANNEL` | 04 → 09 | Shell 就绪，平台消息处理器可挂载 | [`PlatformMessageHandlerOHOS @ engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h:21`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.h#L21) |
+| `H-ARKTS-TO-SURFACE` | 05 → 06 | ArkTS 侧 `XComponent` 拿到 `OH_NativeXComponent` 与 window | [`XComponentAdapter::OnSurfaceCreated @ engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:48`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L48) |
+| `H-ARKTS-TO-INPUT` | 05 → 08 | ArkTS 收到触摸事件并转交 NativeXComponent | [`OhosTouchProcessor::HandleTouchEvent @ engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:30`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h#L30) |
+| `H-VSYNC-TO-INPUT` | 07 → 08 | 一帧开始的时间基准 | [`VsyncWaiterOHOS::AwaitVSync @ engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:99`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp#L99) |
+| `H-RENDER-TO-TEXTURE` | 06 → 09 | 渲染后端已就绪，可承载外部纹理 | [`OHOSExternalTextureGL @ engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h#L25) |
+| `H-SURFACE-TO-PLATFORMVIEW` | 06 → 05 | 原生 window 交给 `PlatformView` 建 surface | [`PlatformViewOHOS::NotifyCreate @ engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:147`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L147) |
 
 **运行期已实测的补充锚点（供各 Agent 直接引用，避免重复找行号）**
 
 | 符号 | 位置 |
 | --- | --- |
-| `napi_property_descriptor desc[]`（NAPI 导出表，`nativeInit` 在此注册） | `engine/src/flutter/shell/platform/ohos/library_loader.cpp:19` |
-| `OhosMain::Init`（读 7 个参数、选后端、建单例） | `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:88` |
-| `OhosMain::NativeInit` | `engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195` |
-| `class OHOSShellHolder` | `engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h:37` |
-| `OHOSShellHolder::SpawnAsync` | `engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:343` |
-| `OHOSShellHolder::Spawn` | `engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364` |
-| `PlatformViewOHOSNapi::nativeSpawn` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:755` |
-| `PlatformViewOHOSNapi::nativeSpawnAsync` | `engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:3442` |
-| `class PlatformViewOHOS final` | `engine/src/flutter/shell/platform/ohos/platform_view_ohos.h:58` |
-| `PlatformViewOHOS::SetViewportMetrics` | `engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:371` |
-| `PlatformViewOHOS::UpdateSemantics` | `engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:455` |
-| `PlatformMessageHandlerOHOS::HandlePlatformMessage` | `engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.cpp:19` |
-| `class VsyncWaiterOHOS final` | `engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h:20` |
-| `VsyncWaiterOHOS::OnVsyncFromOHOS` | `engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:122` |
-| `class OhosTouchProcessor` | `engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:20` |
-| `class XComponentAdapter` | `engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:116` |
-| `class OHOSDisplay : public Display` | `engine/src/flutter/shell/platform/ohos/ohos_display.h:18` |
-| `class SemanticsBridge` | `engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.h:13` |
-| `SemanticsBridge::UpdateNodeTree` | `engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.cpp:15` |
-| `class OHOSExternalTextureGL` | `engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25` |
+| `napi_property_descriptor desc[]`（NAPI 导出表，`nativeInit` 在此注册） | [`engine/src/flutter/shell/platform/ohos/library_loader.cpp:19`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L19) |
+| `OhosMain::Init`（读 7 个参数、选后端、建单例） | [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:88`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L88) |
+| `OhosMain::NativeInit` | [`engine/src/flutter/shell/platform/ohos/ohos_main.cpp:195`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L195) |
+| `class OHOSShellHolder` | [`engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h:37`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.h#L37) |
+| `OHOSShellHolder::SpawnAsync` | [`engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:343`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L343) |
+| `OHOSShellHolder::Spawn` | [`engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp:364`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L364) |
+| `PlatformViewOHOSNapi::nativeSpawn` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:755`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L755) |
+| `PlatformViewOHOSNapi::nativeSpawnAsync` | [`engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp:3442`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/napi/platform_view_ohos_napi.cpp#L3442) |
+| `class PlatformViewOHOS final` | [`engine/src/flutter/shell/platform/ohos/platform_view_ohos.h:58`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.h#L58) |
+| `PlatformViewOHOS::SetViewportMetrics` | [`engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:371`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L371) |
+| `PlatformViewOHOS::UpdateSemantics` | [`engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp:455`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos.cpp#L455) |
+| `PlatformMessageHandlerOHOS::HandlePlatformMessage` | [`engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.cpp:19`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_message_handler_ohos.cpp#L19) |
+| `class VsyncWaiterOHOS final` | [`engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.h#L20) |
+| `VsyncWaiterOHOS::OnVsyncFromOHOS` | [`engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp:122`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/vsync_waiter_ohos.cpp#L122) |
+| `class OhosTouchProcessor` | [`engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h:20`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_touch_processor.h#L20) |
+| `class XComponentAdapter` | [`engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h:116`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L116) |
+| `class OHOSDisplay : public Display` | [`engine/src/flutter/shell/platform/ohos/ohos_display.h:18`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_display.h#L18) |
+| `class SemanticsBridge` | [`engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.h:13`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.h#L13) |
+| `SemanticsBridge::UpdateNodeTree` | [`engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.cpp:15`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/accessibility/ohos_semantics_bridge.cpp#L15) |
+| `class OHOSExternalTextureGL` | [`engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h:25`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_external_texture_gl.h#L25) |
 | `export class FlutterAbility extends UIAbility` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/ohos/FlutterAbility.ets:44` |
 | `export default class FlutterEngine` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/FlutterEngine.ets:71` |
 | `export class FlutterView` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/view/FlutterView.ets:288` |
 | `export default class NativeVsyncChannel` | `engine/src/flutter/shell/platform/ohos/flutter_embedding/flutter/src/main/ets/embedding/engine/systemchannels/NativeVsyncChannel.ets:39` |
-| `abstract class OhosBuilder` | `packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32` |
-| `class OhosDevice extends Device` | `packages/flutter_tools/lib/src/ohos/ohos_device.dart:29` |
-| `class OhosDevicePortForwarder` | `packages/flutter_tools/lib/src/ohos/ohos_device.dart:503` |
-| `class OhosSdk implements HarmonySdk` | `packages/flutter_tools/lib/src/ohos/ohos_sdk.dart:105` |
-| `class OhosAotBundle extends Target` | `packages/flutter_tools/lib/src/build_system/targets/ohos.dart:60` |
-| `abstract class OhosAssetBundle extends Target` | `packages/flutter_tools/lib/src/build_system/targets/ohos.dart:266` |
-| `Shell::Create`（引擎通用，OHOS 复用） | `engine/src/flutter/shell/common/shell.cc:179` |
-| `Shell::CreateShellOnPlatformThread` | `engine/src/flutter/shell/common/shell.cc:209` |
-| `Shell::Spawn` | `engine/src/flutter/shell/common/shell.cc:637` |
+| `abstract class OhosBuilder` | [`packages/flutter_tools/lib/src/ohos/ohos_builder.dart:32`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L32) |
+| `class OhosDevice extends Device` | [`packages/flutter_tools/lib/src/ohos/ohos_device.dart:29`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L29) |
+| `class OhosDevicePortForwarder` | [`packages/flutter_tools/lib/src/ohos/ohos_device.dart:503`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_device.dart#L503) |
+| `class OhosSdk implements HarmonySdk` | [`packages/flutter_tools/lib/src/ohos/ohos_sdk.dart:105`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_sdk.dart#L105) |
+| `class OhosAotBundle extends Target` | [`packages/flutter_tools/lib/src/build_system/targets/ohos.dart:60`](../../../flutter_ohos/packages/flutter_tools/lib/src/build_system/targets/ohos.dart#L60) |
+| `abstract class OhosAssetBundle extends Target` | [`packages/flutter_tools/lib/src/build_system/targets/ohos.dart:266`](../../../flutter_ohos/packages/flutter_tools/lib/src/build_system/targets/ohos.dart#L266) |
+| `Shell::Create`（引擎通用，OHOS 复用） | [`engine/src/flutter/shell/common/shell.cc:179`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L179) |
+| `Shell::CreateShellOnPlatformThread` | [`engine/src/flutter/shell/common/shell.cc:209`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L209) |
+| `Shell::Spawn` | [`engine/src/flutter/shell/common/shell.cc:637`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L637) |
 
 ---
 

@@ -25,6 +25,15 @@ import os
 import re
 import sys
 
+
+def _unwrap_md_links(text):
+    """Docs may wrap a source anchor in a markdown link for editor
+    click-through:  [`path:line`](rel/path#Lline).  Strip the wrapper so the
+    anchor text is read exactly as before the links were introduced."""
+    text = re.sub(r"\[([^\[\]\n|]*)\]\(([^()\s]*)\)", r"\1", text)
+    return text.replace("\\`", "`")
+
+
 DOCS = os.path.dirname(os.path.abspath(__file__))
 SLACK = 1  # 允许行号偏差（符号可能落在上一行或下一行）
 
@@ -319,7 +328,7 @@ def main():
             print(f"[跳过] 不存在：{path}")
             continue
         with open(path, "r", encoding="utf-8", errors="replace") as f:
-            text = f.read()
+            text = _unwrap_md_links(f.read())
         anchors = extract_anchors(text, include_fenced=include_fenced)
         ok = 0
         fails = []

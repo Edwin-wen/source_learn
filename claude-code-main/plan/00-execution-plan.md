@@ -189,82 +189,82 @@ handoff 锚点核对 + 契约修订，再放下一批。12 条流程按 4 批跑
 
 | anchor_id | 上游 → 下游 | from（上游产出什么） | to（下游从哪接，含实测行号） |
 | --- | --- | --- | --- |
-| `H-BOOT-TO-CONFIG` | 01 → 02 | 启动时读取配置/认证的**时机**与调用点 | `getGlobalConfig` @ `src/utils/config.ts:1044` |
-| `H-BOOT-TO-LOOP` | 01 → 03 | CLI 解析完成，选定交互/非交互后进入会话 | `launchRepl` @ `src/replLauncher.tsx:12` |
-| `H-BOOT-TO-UI` | 01 → 09 | Ink 根实例创建完成，可挂载 React 树 | `wrappedRender` @ `src/ink/root.ts:107` |
-| `H-BOOT-TO-FRONTEND` | 01 → 11 | 启动分支判定为 IDE 桥接 / 无头模式 | `runHeadless` @ `src/cli/print.ts:455`；`runBridgeLoop` @ `src/bridge/bridgeMain.ts:141` |
-| `H-UI-TO-LOOP` | 09 → 03 | 用户在 REPL 提交一条输入，转成 API 消息 | `handlePromptSubmit` @ `src/utils/handlePromptSubmit.ts:120` |
-| `H-LOOP-TO-API` | 03 → 12 | 主循环决定发起一次模型调用 | `queryModelWithStreaming` @ `src/services/api/claude.ts:752` |
-| `H-API-TO-LOOP` | 12 → 03 | 流式响应被归一化为内部 Message 并回灌循环 | `deps.callModel` 的 `for await` 消费点 @ `src/query.ts:659`（`while (attemptWithFallback)` 内层，行号 654） |
-| `H-LOOP-TO-PERMISSION` | 03 → 04 | 主循环拿到 tool_use，执行前先要权限裁决 | `canUseTool` 注入点 @ `src/QueryEngine.ts:136`；`Tool.checkPermissions` @ `src/Tool.ts:500` |
-| `H-PERM-TO-TOOL` | 04 → 07 | 权限放行后交回统一工具执行器 | `runToolUse` @ `src/services/tools/toolExecution.ts:337` |
-| `H-LOOP-TO-TOOLS` | 03 → 07 | 一批 tool_use 进入编排（串行或流式并发） | `runTools` @ `src/services/tools/toolOrchestration.ts:19`；`StreamingToolExecutor` @ `src/services/tools/StreamingToolExecutor.ts:40` |
-| `H-PERM-TO-BASH` | 04 → 05 | Bash 工具的自定义权限逻辑接管裁决 | `BashTool` 定义 @ `src/tools/BashTool/BashTool.tsx:420`；`bashCommandIsSafeAsync_DEPRECATED` @ `src/tools/BashTool/bashSecurity.ts:2426` |
-| `H-BASH-TO-PERM` | 05 → 04 | 解析出的子命令结构用于规则匹配与分类器判定 | `parseForSecurity` @ `src/utils/bash/ast.ts:381` |
-| `H-PERM-TO-FILE` | 04 → 06 | 文件工具走文件系统权限模式（cwd/临时目录/受保护路径） | `FileReadTool` 定义 @ `src/tools/FileReadTool/FileReadTool.ts:337` |
-| `H-LOOP-TO-FILE` | 03 → 06 | 工具结果如何回灌上下文（含截断与大文件外置） | `FileEditTool` 定义 @ `src/tools/FileEditTool/FileEditTool.ts:86`；`GrepTool` @ `src/tools/GrepTool/GrepTool.ts:160` |
-| `H-LOOP-TO-AGENT` | 03 → 07 | 主循环遇到 Agent 工具，转入子会话 | `AgentTool` 定义 @ `src/tools/AgentTool/AgentTool.tsx:196`；`runAgent` @ `src/tools/AgentTool/runAgent.ts:248` |
-| `H-PERM-TO-AGENT` | 04 → 07 | 子 Agent 的权限继承与转交（leader 代批） | `runInProcessTeammate` @ `src/utils/swarm/inProcessRunner.ts:883` |
-| `H-AGENT-TO-LOOP` | 07 → 03 | 子 Agent 复用同一 `query()` 内核 | `query` @ `src/query.ts:219`（`runAgent.ts:748` 调用） |
-| `H-COMMAND-TO-EXT` | 08 → 10 | 命令/技能/插件三类来源合并成统一 Command 列表 | `getCommands` @ `src/commands.ts:476`；`builtInCommandNames` @ `src/commands.ts:348` |
-| `H-UI-TO-COMMAND` | 09 → 08 | UI 层输入提交前先做斜杠命令匹配 | `getCommands` @ `src/commands.ts:476` |
-| `H-EXT-TO-AGENTS` | 10 → 07 | 插件声明 agent，合并进 agent 定义表 | `loadPluginAgents @ src/utils/plugins/loadPluginAgents.ts:231` |
-| `H-EXT-TO-TOOLS` | 10 → 07 | 插件/hook 拦截工具调用（PreToolUse 链路） | `runPreToolUseHooks @ src/services/tools/toolHooks.ts:435` | `getMatchingHooks` @ `src/utils/hooks.ts:1603` |
-| `H-LOOP-TO-SESSION` | 03 → 03(自) | 每轮结束写 transcript | `recordTranscript` @ `src/utils/sessionStorage.ts:1408` |
-| `H-LOOP-TO-COMPACT` | 03 → 03(自) | 上下文逼近上限时触发压缩 | `compactConversation` @ `src/services/compact/compact.ts:387`；`shouldAutoCompact` @ `src/services/compact/autoCompact.ts:160` |
-| `H-LOOP-TO-FRONTEND` | 03 → 11 | 内核以消息流形式对前端暴露 | `QueryEngine.submitMessage` @ `src/QueryEngine.ts:209` |
+| `H-BOOT-TO-CONFIG` | 01 → 02 | 启动时读取配置/认证的**时机**与调用点 | `getGlobalConfig` @ [`src/utils/config.ts:1044`](../../../claude-code-main/src/utils/config.ts#L1044) |
+| `H-BOOT-TO-LOOP` | 01 → 03 | CLI 解析完成，选定交互/非交互后进入会话 | `launchRepl` @ [`src/replLauncher.tsx:12`](../../../claude-code-main/src/replLauncher.tsx#L12) |
+| `H-BOOT-TO-UI` | 01 → 09 | Ink 根实例创建完成，可挂载 React 树 | `wrappedRender` @ [`src/ink/root.ts:107`](../../../claude-code-main/src/ink/root.ts#L107) |
+| `H-BOOT-TO-FRONTEND` | 01 → 11 | 启动分支判定为 IDE 桥接 / 无头模式 | `runHeadless` @ [`src/cli/print.ts:455`](../../../claude-code-main/src/cli/print.ts#L455)；`runBridgeLoop` @ [`src/bridge/bridgeMain.ts:141`](../../../claude-code-main/src/bridge/bridgeMain.ts#L141) |
+| `H-UI-TO-LOOP` | 09 → 03 | 用户在 REPL 提交一条输入，转成 API 消息 | `handlePromptSubmit` @ [`src/utils/handlePromptSubmit.ts:120`](../../../claude-code-main/src/utils/handlePromptSubmit.ts#L120) |
+| `H-LOOP-TO-API` | 03 → 12 | 主循环决定发起一次模型调用 | `queryModelWithStreaming` @ [`src/services/api/claude.ts:752`](../../../claude-code-main/src/services/api/claude.ts#L752) |
+| `H-API-TO-LOOP` | 12 → 03 | 流式响应被归一化为内部 Message 并回灌循环 | `deps.callModel` 的 `for await` 消费点 @ [`src/query.ts:659`](../../../claude-code-main/src/query.ts#L659)（`while (attemptWithFallback)` 内层，行号 654） |
+| `H-LOOP-TO-PERMISSION` | 03 → 04 | 主循环拿到 tool_use，执行前先要权限裁决 | `canUseTool` 注入点 @ [`src/QueryEngine.ts:136`](../../../claude-code-main/src/QueryEngine.ts#L136)；`Tool.checkPermissions` @ [`src/Tool.ts:500`](../../../claude-code-main/src/Tool.ts#L500) |
+| `H-PERM-TO-TOOL` | 04 → 07 | 权限放行后交回统一工具执行器 | `runToolUse` @ [`src/services/tools/toolExecution.ts:337`](../../../claude-code-main/src/services/tools/toolExecution.ts#L337) |
+| `H-LOOP-TO-TOOLS` | 03 → 07 | 一批 tool_use 进入编排（串行或流式并发） | `runTools` @ [`src/services/tools/toolOrchestration.ts:19`](../../../claude-code-main/src/services/tools/toolOrchestration.ts#L19)；`StreamingToolExecutor` @ [`src/services/tools/StreamingToolExecutor.ts:40`](../../../claude-code-main/src/services/tools/StreamingToolExecutor.ts#L40) |
+| `H-PERM-TO-BASH` | 04 → 05 | Bash 工具的自定义权限逻辑接管裁决 | `BashTool` 定义 @ [`src/tools/BashTool/BashTool.tsx:420`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L420)；`bashCommandIsSafeAsync_DEPRECATED` @ [`src/tools/BashTool/bashSecurity.ts:2426`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L2426) |
+| `H-BASH-TO-PERM` | 05 → 04 | 解析出的子命令结构用于规则匹配与分类器判定 | `parseForSecurity` @ [`src/utils/bash/ast.ts:381`](../../../claude-code-main/src/utils/bash/ast.ts#L381) |
+| `H-PERM-TO-FILE` | 04 → 06 | 文件工具走文件系统权限模式（cwd/临时目录/受保护路径） | `FileReadTool` 定义 @ [`src/tools/FileReadTool/FileReadTool.ts:337`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L337) |
+| `H-LOOP-TO-FILE` | 03 → 06 | 工具结果如何回灌上下文（含截断与大文件外置） | `FileEditTool` 定义 @ [`src/tools/FileEditTool/FileEditTool.ts:86`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L86)；`GrepTool` @ [`src/tools/GrepTool/GrepTool.ts:160`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L160) |
+| `H-LOOP-TO-AGENT` | 03 → 07 | 主循环遇到 Agent 工具，转入子会话 | `AgentTool` 定义 @ [`src/tools/AgentTool/AgentTool.tsx:196`](../../../claude-code-main/src/tools/AgentTool/AgentTool.tsx#L196)；`runAgent` @ [`src/tools/AgentTool/runAgent.ts:248`](../../../claude-code-main/src/tools/AgentTool/runAgent.ts#L248) |
+| `H-PERM-TO-AGENT` | 04 → 07 | 子 Agent 的权限继承与转交（leader 代批） | `runInProcessTeammate` @ [`src/utils/swarm/inProcessRunner.ts:883`](../../../claude-code-main/src/utils/swarm/inProcessRunner.ts#L883) |
+| `H-AGENT-TO-LOOP` | 07 → 03 | 子 Agent 复用同一 `query()` 内核 | `query` @ [`src/query.ts:219`](../../../claude-code-main/src/query.ts#L219)（[`runAgent.ts:748`](../../../claude-code-main/src/tools/AgentTool/runAgent.ts#L748) 调用） |
+| `H-COMMAND-TO-EXT` | 08 → 10 | 命令/技能/插件三类来源合并成统一 Command 列表 | `getCommands` @ [`src/commands.ts:476`](../../../claude-code-main/src/commands.ts#L476)；`builtInCommandNames` @ [`src/commands.ts:348`](../../../claude-code-main/src/commands.ts#L348) |
+| `H-UI-TO-COMMAND` | 09 → 08 | UI 层输入提交前先做斜杠命令匹配 | `getCommands` @ [`src/commands.ts:476`](../../../claude-code-main/src/commands.ts#L476) |
+| `H-EXT-TO-AGENTS` | 10 → 07 | 插件声明 agent，合并进 agent 定义表 | [`loadPluginAgents @ src/utils/plugins/loadPluginAgents.ts:231`](../../../claude-code-main/src/utils/plugins/loadPluginAgents.ts#L231) |
+| `H-EXT-TO-TOOLS` | 10 → 07 | 插件/hook 拦截工具调用（PreToolUse 链路） | [`runPreToolUseHooks @ src/services/tools/toolHooks.ts:435`](../../../claude-code-main/src/services/tools/toolHooks.ts#L435) | `getMatchingHooks` @ [`src/utils/hooks.ts:1603`](../../../claude-code-main/src/utils/hooks.ts#L1603) |
+| `H-LOOP-TO-SESSION` | 03 → 03(自) | 每轮结束写 transcript | `recordTranscript` @ [`src/utils/sessionStorage.ts:1408`](../../../claude-code-main/src/utils/sessionStorage.ts#L1408) |
+| `H-LOOP-TO-COMPACT` | 03 → 03(自) | 上下文逼近上限时触发压缩 | `compactConversation` @ [`src/services/compact/compact.ts:387`](../../../claude-code-main/src/services/compact/compact.ts#L387)；`shouldAutoCompact` @ [`src/services/compact/autoCompact.ts:160`](../../../claude-code-main/src/services/compact/autoCompact.ts#L160) |
+| `H-LOOP-TO-FRONTEND` | 03 → 11 | 内核以消息流形式对前端暴露 | `QueryEngine.submitMessage` @ [`src/QueryEngine.ts:209`](../../../claude-code-main/src/QueryEngine.ts#L209) |
 
 **运行期已实测的补充锚点（供各 Agent 直接引用，避免重复找行号）**
 
 | 符号 | 位置 |
 | --- | --- |
-| `profileCheckpoint` | `src/utils/startupProfiler.ts:65` |
-| `startDeferredPrefetches` | `src/main.tsx:388` |
-| `initializeEntrypoint` | `src/main.tsx:517` |
-| `main` | `src/main.tsx:585` |
-| `run`（Commander 组装） | `src/main.tsx:884` |
-| `init`（`entrypoints/init.ts`，memoize 包裹） | `src/entrypoints/init.ts:57` |
-| `initializeTelemetryAfterTrust` | `src/entrypoints/init.ts:247` |
-| `getSystemContext` / `getUserContext` | `src/context.ts:116` / `src/context.ts:155` |
-| `getGitStatus` | `src/context.ts:36` |
-| `query`（`async function*`） | `src/query.ts:219` |
-| `QueryEngine` 类 / `submitMessage` | `src/QueryEngine.ts:184` / `src/QueryEngine.ts:209` |
-| `ask`（QueryEngine 的便捷封装） | `src/QueryEngine.ts:1186` |
-| `Tool` 类型 / `Tool.call` / `Tool.checkPermissions` | `src/Tool.ts:362` / `src/Tool.ts:379` / `src/Tool.ts:500` |
-| `buildTool` | `src/Tool.ts:783` |
-| `getTools` / `getMergedTools` / `assembleToolPool` | `src/tools.ts:271` / `src/tools.ts:383` / `src/tools.ts:345` |
-| `getCommands` | `src/commands.ts:476` |
-| `queryModelWithStreaming` / `queryModelWithoutStreaming` | `src/services/api/claude.ts:752` / `src/services/api/claude.ts:709` |
-| `createUserMessage` / `createAssistantMessage` | `src/utils/messages.ts:460` / `src/utils/messages.ts:411` |
-| `getTranscriptPath` / `recordTranscript` | `src/utils/sessionStorage.ts:202` / `src/utils/sessionStorage.ts:1408` |
-| `shouldAutoCompact` / `compactConversation` | `src/services/compact/autoCompact.ts:160` / `src/services/compact/compact.ts:387` |
-| `FileReadTool` / `FileEditTool` / `FileWriteTool` | `src/tools/FileReadTool/FileReadTool.ts:337` / `src/tools/FileEditTool/FileEditTool.ts:86` / `src/tools/FileWriteTool/FileWriteTool.ts:94` |
-| `GlobTool` / `GrepTool` | `src/tools/GlobTool/GlobTool.ts:57` / `src/tools/GrepTool/GrepTool.ts:160` |
-| `BashTool` / `BashTool.buildTool` | `src/tools/BashTool/BashTool.tsx:420` |
-| `parseForSecurity` | `src/utils/bash/ast.ts:381` |
-| `ensureParserInitialized` | `src/utils/bash/bashParser.ts:39` |
-| `bashCommandIsSafeAsync_DEPRECATED` | `src/tools/BashTool/bashSecurity.ts:2426` |
-| `AgentTool` / `runAgent` | `src/tools/AgentTool/AgentTool.tsx:196` / `src/tools/AgentTool/runAgent.ts:248` |
-| `TeamCreateTool` | `src/tools/TeamCreateTool/TeamCreateTool.ts:74` |
-| `runInProcessTeammate` | `src/utils/swarm/inProcessRunner.ts:883` |
-| `runTools` / `runToolUse` | `src/services/tools/toolOrchestration.ts:19` / `src/services/tools/toolExecution.ts:337` |
-| `StreamingToolExecutor` | `src/services/tools/StreamingToolExecutor.ts:40` |
-| `getMatchingHooks` | `src/utils/hooks.ts:1603` |
-| `loadPluginManifest` | `src/utils/plugins/pluginLoader.ts:1147` |
-| `createSkillCommand` | `src/skills/loadSkillsDir.ts:270` |
-| `initializeLspServerManager` | `src/services/lsp/manager.ts:145` |
-| `ensureConnectedClient`（MCP） | `src/services/mcp/client.ts:1688` |
-| `getSettingsForSource` | `src/utils/settings/settings.ts:309` |
-| `getGlobalConfig` | `src/utils/config.ts:1044` |
-| `logEvent` | `src/services/analytics/index.ts:133` |
-| `REPL` 组件 | `src/screens/REPL.tsx:572` |
-| `Messages` 组件 | `src/components/Messages.tsx:741` |
-| `App` 组件 | `src/components/App.tsx:19` |
-| `getDefaultAppState` | `src/state/AppStateStore.ts:456` |
-| `useCanUseTool`（`export default`） | `src/hooks/useCanUseTool.tsx:203` |
-| `launchRepl` | `src/replLauncher.tsx:12` |
-| `wrappedRender`（`export default`） | `src/ink/root.ts:107` |
-| `Ink` 类（`export default`） | `src/ink/ink.tsx:76` |
+| `profileCheckpoint` | [`src/utils/startupProfiler.ts:65`](../../../claude-code-main/src/utils/startupProfiler.ts#L65) |
+| `startDeferredPrefetches` | [`src/main.tsx:388`](../../../claude-code-main/src/main.tsx#L388) |
+| `initializeEntrypoint` | [`src/main.tsx:517`](../../../claude-code-main/src/main.tsx#L517) |
+| `main` | [`src/main.tsx:585`](../../../claude-code-main/src/main.tsx#L585) |
+| `run`（Commander 组装） | [`src/main.tsx:884`](../../../claude-code-main/src/main.tsx#L884) |
+| `init`（`entrypoints/init.ts`，memoize 包裹） | [`src/entrypoints/init.ts:57`](../../../claude-code-main/src/entrypoints/init.ts#L57) |
+| `initializeTelemetryAfterTrust` | [`src/entrypoints/init.ts:247`](../../../claude-code-main/src/entrypoints/init.ts#L247) |
+| `getSystemContext` / `getUserContext` | [`src/context.ts:116`](../../../claude-code-main/src/context.ts#L116) / [`src/context.ts:155`](../../../claude-code-main/src/context.ts#L155) |
+| `getGitStatus` | [`src/context.ts:36`](../../../claude-code-main/src/context.ts#L36) |
+| `query`（`async function*`） | [`src/query.ts:219`](../../../claude-code-main/src/query.ts#L219) |
+| `QueryEngine` 类 / `submitMessage` | [`src/QueryEngine.ts:184`](../../../claude-code-main/src/QueryEngine.ts#L184) / [`src/QueryEngine.ts:209`](../../../claude-code-main/src/QueryEngine.ts#L209) |
+| `ask`（QueryEngine 的便捷封装） | [`src/QueryEngine.ts:1186`](../../../claude-code-main/src/QueryEngine.ts#L1186) |
+| `Tool` 类型 / `Tool.call` / `Tool.checkPermissions` | [`src/Tool.ts:362`](../../../claude-code-main/src/Tool.ts#L362) / [`src/Tool.ts:379`](../../../claude-code-main/src/Tool.ts#L379) / [`src/Tool.ts:500`](../../../claude-code-main/src/Tool.ts#L500) |
+| `buildTool` | [`src/Tool.ts:783`](../../../claude-code-main/src/Tool.ts#L783) |
+| `getTools` / `getMergedTools` / `assembleToolPool` | [`src/tools.ts:271`](../../../claude-code-main/src/tools.ts#L271) / [`src/tools.ts:383`](../../../claude-code-main/src/tools.ts#L383) / [`src/tools.ts:345`](../../../claude-code-main/src/tools.ts#L345) |
+| `getCommands` | [`src/commands.ts:476`](../../../claude-code-main/src/commands.ts#L476) |
+| `queryModelWithStreaming` / `queryModelWithoutStreaming` | [`src/services/api/claude.ts:752`](../../../claude-code-main/src/services/api/claude.ts#L752) / [`src/services/api/claude.ts:709`](../../../claude-code-main/src/services/api/claude.ts#L709) |
+| `createUserMessage` / `createAssistantMessage` | [`src/utils/messages.ts:460`](../../../claude-code-main/src/utils/messages.ts#L460) / [`src/utils/messages.ts:411`](../../../claude-code-main/src/utils/messages.ts#L411) |
+| `getTranscriptPath` / `recordTranscript` | [`src/utils/sessionStorage.ts:202`](../../../claude-code-main/src/utils/sessionStorage.ts#L202) / [`src/utils/sessionStorage.ts:1408`](../../../claude-code-main/src/utils/sessionStorage.ts#L1408) |
+| `shouldAutoCompact` / `compactConversation` | [`src/services/compact/autoCompact.ts:160`](../../../claude-code-main/src/services/compact/autoCompact.ts#L160) / [`src/services/compact/compact.ts:387`](../../../claude-code-main/src/services/compact/compact.ts#L387) |
+| `FileReadTool` / `FileEditTool` / `FileWriteTool` | [`src/tools/FileReadTool/FileReadTool.ts:337`](../../../claude-code-main/src/tools/FileReadTool/FileReadTool.ts#L337) / [`src/tools/FileEditTool/FileEditTool.ts:86`](../../../claude-code-main/src/tools/FileEditTool/FileEditTool.ts#L86) / [`src/tools/FileWriteTool/FileWriteTool.ts:94`](../../../claude-code-main/src/tools/FileWriteTool/FileWriteTool.ts#L94) |
+| `GlobTool` / `GrepTool` | [`src/tools/GlobTool/GlobTool.ts:57`](../../../claude-code-main/src/tools/GlobTool/GlobTool.ts#L57) / [`src/tools/GrepTool/GrepTool.ts:160`](../../../claude-code-main/src/tools/GrepTool/GrepTool.ts#L160) |
+| `BashTool` / `BashTool.buildTool` | [`src/tools/BashTool/BashTool.tsx:420`](../../../claude-code-main/src/tools/BashTool/BashTool.tsx#L420) |
+| `parseForSecurity` | [`src/utils/bash/ast.ts:381`](../../../claude-code-main/src/utils/bash/ast.ts#L381) |
+| `ensureParserInitialized` | [`src/utils/bash/bashParser.ts:39`](../../../claude-code-main/src/utils/bash/bashParser.ts#L39) |
+| `bashCommandIsSafeAsync_DEPRECATED` | [`src/tools/BashTool/bashSecurity.ts:2426`](../../../claude-code-main/src/tools/BashTool/bashSecurity.ts#L2426) |
+| `AgentTool` / `runAgent` | [`src/tools/AgentTool/AgentTool.tsx:196`](../../../claude-code-main/src/tools/AgentTool/AgentTool.tsx#L196) / [`src/tools/AgentTool/runAgent.ts:248`](../../../claude-code-main/src/tools/AgentTool/runAgent.ts#L248) |
+| `TeamCreateTool` | [`src/tools/TeamCreateTool/TeamCreateTool.ts:74`](../../../claude-code-main/src/tools/TeamCreateTool/TeamCreateTool.ts#L74) |
+| `runInProcessTeammate` | [`src/utils/swarm/inProcessRunner.ts:883`](../../../claude-code-main/src/utils/swarm/inProcessRunner.ts#L883) |
+| `runTools` / `runToolUse` | [`src/services/tools/toolOrchestration.ts:19`](../../../claude-code-main/src/services/tools/toolOrchestration.ts#L19) / [`src/services/tools/toolExecution.ts:337`](../../../claude-code-main/src/services/tools/toolExecution.ts#L337) |
+| `StreamingToolExecutor` | [`src/services/tools/StreamingToolExecutor.ts:40`](../../../claude-code-main/src/services/tools/StreamingToolExecutor.ts#L40) |
+| `getMatchingHooks` | [`src/utils/hooks.ts:1603`](../../../claude-code-main/src/utils/hooks.ts#L1603) |
+| `loadPluginManifest` | [`src/utils/plugins/pluginLoader.ts:1147`](../../../claude-code-main/src/utils/plugins/pluginLoader.ts#L1147) |
+| `createSkillCommand` | [`src/skills/loadSkillsDir.ts:270`](../../../claude-code-main/src/skills/loadSkillsDir.ts#L270) |
+| `initializeLspServerManager` | [`src/services/lsp/manager.ts:145`](../../../claude-code-main/src/services/lsp/manager.ts#L145) |
+| `ensureConnectedClient`（MCP） | [`src/services/mcp/client.ts:1688`](../../../claude-code-main/src/services/mcp/client.ts#L1688) |
+| `getSettingsForSource` | [`src/utils/settings/settings.ts:309`](../../../claude-code-main/src/utils/settings/settings.ts#L309) |
+| `getGlobalConfig` | [`src/utils/config.ts:1044`](../../../claude-code-main/src/utils/config.ts#L1044) |
+| `logEvent` | [`src/services/analytics/index.ts:133`](../../../claude-code-main/src/services/analytics/index.ts#L133) |
+| `REPL` 组件 | [`src/screens/REPL.tsx:572`](../../../claude-code-main/src/screens/REPL.tsx#L572) |
+| `Messages` 组件 | [`src/components/Messages.tsx:741`](../../../claude-code-main/src/components/Messages.tsx#L741) |
+| `App` 组件 | [`src/components/App.tsx:19`](../../../claude-code-main/src/components/App.tsx#L19) |
+| `getDefaultAppState` | [`src/state/AppStateStore.ts:456`](../../../claude-code-main/src/state/AppStateStore.ts#L456) |
+| `useCanUseTool`（`export default`） | [`src/hooks/useCanUseTool.tsx:203`](../../../claude-code-main/src/hooks/useCanUseTool.tsx#L203) |
+| `launchRepl` | [`src/replLauncher.tsx:12`](../../../claude-code-main/src/replLauncher.tsx#L12) |
+| `wrappedRender`（`export default`） | [`src/ink/root.ts:107`](../../../claude-code-main/src/ink/root.ts#L107) |
+| `Ink` 类（`export default`） | [`src/ink/ink.tsx:76`](../../../claude-code-main/src/ink/ink.tsx#L76) |
 
 > 表格中所有行号已用 `grep -n "<符号>" <文件>` 实测。子 Agent **仍须自己再验一遍**（`SLACK` 校验会兜底）。
 

@@ -79,8 +79,8 @@ started_at: 2026-12-07
 **B1 核对结论（总控实测复核）**
 
 1. `flow-test`（FLOW-12，98 条锚点全过）
-   - 抽查 `TestWidgetsFlutterBinding @ packages/flutter_test/lib/src/binding.dart:1157` → 实测命中。
-   - 抽查 `_selectWeightedToolTests @ dev/bots/test.dart:247` → 实测命中。
+   - 抽查 [`TestWidgetsFlutterBinding @ packages/flutter_test/lib/src/binding.dart:1157`](../../../flutter/packages/flutter_test/lib/src/binding.dart#L1157) → 实测命中。
+   - 抽查 [`_selectWeightedToolTests @ dev/bots/test.dart:247`](../../../flutter/dev/bots/test.dart#L247) → 实测命中。
    - 抽查「`dev/bots/bot.sh` 不存在」→ `ls dev/bots | grep bot.sh` 无结果，确认属实。
    - 该 Agent 给出的最有价值发现：**`bin/internal/engine.version` 与 `dart_sdk.version` 在本树均不存在**；
      monorepo 后引擎版本改为 `content_aware_hash.sh` 现算的对象哈希（本树实测 `a1b929ed02c1...`）；
@@ -88,10 +88,10 @@ started_at: 2026-12-07
      此结论与本会话规划期实测（`bin/internal` 无 `engine.version`）一致，交叉印证成立。
 2. `flow-web`（FLOW-10，166 条锚点全过）
    - 复核 `configuration.dart` → 只有 `flutterWebUseSkwasm:194`、`useSkia:201`，**确无 `Renderer` 枚举**。
-   - 复核 `enum Renderer` → 全仓库仅 `engine/src/flutter/lib/web_ui/dev/felt_config.dart:11`，确认。
+   - 复核 `enum Renderer` → 全仓库仅 [`engine/src/flutter/lib/web_ui/dev/felt_config.dart:11`](../../../flutter/engine/src/flutter/lib/web_ui/dev/felt_config.dart#L11)，确认。
    - 复核 `lib/web_ui` 目录 → 无 `bin/`，有 `dev/` 与 `lib/`，确认。
    - 三处偏差均属**规划期表述错误**而非 Agent 越界，已据此把契约升到 **v2**（见 §三）。
-   - 该 Agent 额外确认：`EngineFlutterDisplay.refreshRate` 硬编码 60（`display.dart:19`，带 TODO）。
+   - 该 Agent 额外确认：`EngineFlutterDisplay.refreshRate` 硬编码 60（[`display.dart:19`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/display.dart#L19)，带 TODO）。
 
 ### B2（2026-12-07 17:30 启动）并发 4 个
 
@@ -103,12 +103,12 @@ started_at: 2026-12-07
 | `flow-platform` | FLOW-11 | `docs/11-platform-embedding.md` | **done** | 121 | 100% | 1 处契约错误（H-INPUT-TO-PLATFORM，已修订 v3） |
 
 **flow-platform 核对（总控实测复核）**
-- 抽查 exit_anchor `FlutterViewHandlePlatformMessage @ platform_view_android_jni_impl.cc:1376` → 实测命中。
+- 抽查 exit_anchor [`FlutterViewHandlePlatformMessage @ platform_view_android_jni_impl.cc:1376`](../../../flutter/engine/src/flutter/shell/platform/android/platform_view_android_jni_impl.cc#L1376) → 实测命中。
 - 抽查「darwin 源码存在」→ `ls engine/src/flutter/shell/platform/darwin/` 有 `common/ios/macos/graphics`，
   且 `FlutterEngine.mm`/`FlutterViewController.mm`/`FlutterPlatformPlugin.mm` 均在，确认非编造。
 - **其提出的契约错误成立**：语义树上报不经 `sendPlatformMessage`。实测
-  `PlatformDispatcher.updateSemantics @ lib/ui/platform_dispatcher.dart:982` →
-  `PlatformConfigurationNativeApi::UpdateSemantics @ lib/ui/window/platform_configuration.cc:720`；
+  [`PlatformDispatcher.updateSemantics @ lib/ui/platform_dispatcher.dart:982`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L982) →
+  [`PlatformConfigurationNativeApi::UpdateSemantics @ lib/ui/window/platform_configuration.cc:720`](../../../flutter/engine/src/flutter/lib/ui/window/platform_configuration.cc#L720)；
   `sendPlatformMessage`（:678）只承载 `flutter/accessibility` 等通道消息。已修订 v3。
 
 ### B3（2026-12-07 17:58 启动）并发 4 个 —— 最后一批
@@ -125,21 +125,21 @@ started_at: 2026-12-07
 1. `flow-hotreload`（FLOW-03）
    - **其主张成立**：`grep -rn "ReloadSources" engine/src/flutter/runtime/` → 零命中；
      引擎 service protocol 白名单 `shell/common/service_protocol.cc` 的 11 个 `_flutter.*` 不含 `reloadSources`；
-     `engine/src/flutter/third_party/dart` **目录不存在**；`resident_runner.dart:1129` 确为 `main.dart.incremental.dill`。
+     `engine/src/flutter/third_party/dart` **目录不存在**；[`resident_runner.dart:1129`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1129) 确为 `main.dart.incremental.dill`。
    - 这是我提示词中的**根本性错误**（要求 Agent 去找一个不存在的引擎实现），Agent 正确顶住了并给出真相。
 2. `flow-frame`（FLOW-05）
    - **四条全部复核成立**：
      - `OnPlatformViewRender` 全树零命中 → 实际链为 `RuntimeController::Render`(:422) → `Engine::Render`(:522) → `Animator::Render`(:214)。
      - `scheduler/binding.dart` 无 `sort()`；`_transientCallbacks` 为 Map（:565），遍历 `forEach`（:1264），即注册序。
-     - `animator.h:121` 是 `waiter_`（单数），无 `vsync_waiters`。
+     - [`animator.h:121`](../../../flutter/engine/src/flutter/shell/common/animator.h#L121) 是 `waiter_`（单数），无 `vsync_waiters`。
      - 帧号走 `hooks.dart` 的独立通道，`SchedulerBinding` 看不到。
 3. `flow-input`（FLOW-07）
-   - **类名归属成立**：`arena.dart:43` 是 `class GestureArenaEntry`，`:54` 是其 `resolve`；
+   - **类名归属成立**：[`arena.dart:43`](../../../flutter/packages/flutter/lib/src/gestures/arena.dart#L43) 是 `class GestureArenaEntry`，`:54` 是其 `resolve`；
      `GestureArenaManager` 的解析入口是私有 `_resolve @ :226`。
    - **跨文档冲突成立**：FLOW-11 的 front-matter `to` 仍为旧值。总控已直接修正 FLOW-11 的
      front-matter 与 §6.3，与契约 v3 对齐，两侧现在一致。
 4. `flow-text`（FLOW-09）
-   - **两条主张成立**：`txt/src/txt/paragraph_builder.cc` 实测 **27 行**；`paragraph_skia.cc:297` 确为
+   - **两条主张成立**：`txt/src/txt/paragraph_builder.cc` 实测 **27 行**；[`paragraph_skia.cc:297`](../../../flutter/engine/src/flutter/txt/src/skia/paragraph_skia.cc#L297) 确为
      `paragraph_->layout(width);`（shaping 边界）；native 侧确无 `FontFallbackManager`（仅 web 侧有）。
 
 ### 全部 12 份产出汇总
@@ -169,7 +169,7 @@ started_at: 2026-12-07
 | S9 交付 | 12 份正文 + INDEX + _audit + verify_anchors.py；plan 下 4 份 |
 
 **收尾期额外动作**
-- INDEX.md 表格里 20 处路径原为简写（`commands/create.dart:321` 之类），导致脚本只校验到 3 条；
+- INDEX.md 表格里 20 处路径原为简写（[`commands/create.dart:321`](../../../flutter/packages/flutter_tools/lib/src/commands/create.dart#L321) 之类），导致脚本只校验到 3 条；
   已全部展开为完整相对路径，现在 INDEX 的 13 条锚点也 100% 通过。
 - 源码树 `git status --porcelain` 输出 **0 行**，全流程未改动被探索仓库。
 
@@ -180,7 +180,7 @@ started_at: 2026-12-07
 | 版本 | 时间 | 触发 | 内容 |
 | --- | --- | --- | --- |
 | v1 | 2026-12-07 | 规划期 | 首版冻结：12 条流程、14 个 handoff、文档契约 |
-| v3 | 2026-12-07 | B2 核对后 | 依 flow-platform 实测修订 `H-INPUT-TO-PLATFORM` 的 `to`：语义树走 `PlatformDispatcher.updateSemantics`(:982) → `PlatformConfigurationNativeApi::UpdateSemantics`(platform_configuration.cc:720)，不经 `sendPlatformMessage`。同时修订 FLOW-09 exit_anchor 为 `ParagraphBuilderSkia::Build`(paragraph_builder_skia.cc:82)（原指向纯虚声明）。 |
+| v3 | 2026-12-07 | B2 核对后 | 依 flow-platform 实测修订 `H-INPUT-TO-PLATFORM` 的 `to`：语义树走 `PlatformDispatcher.updateSemantics`(:982) → `PlatformConfigurationNativeApi::UpdateSemantics`([platform_configuration.cc:720](../../../flutter/engine/src/flutter/lib/ui/window/platform_configuration.cc#L720))，不经 `sendPlatformMessage`。同时修订 FLOW-09 exit_anchor 为 `ParagraphBuilderSkia::Build`([paragraph_builder_skia.cc:82](../../../flutter/engine/src/flutter/txt/src/skia/paragraph_builder_skia.cc#L82))（原指向纯虚声明）。 |
 | v2 | 2026-12-07 | B1 核对后 | 修订 FLOW-10 边界：删除「Renderer 枚举」「HTML 后端」「web_ui/bin 打包脚本」三处错误表述，改为实测事实。14 个 handoff 锚点**未变**（H-FRAME-TO-WEB 两侧行号实测有效）。 |
 
 ---

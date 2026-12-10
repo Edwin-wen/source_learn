@@ -23,6 +23,15 @@ import re
 import sys
 from pathlib import Path
 
+
+def _unwrap_md_links(text):
+    """Docs may wrap a source anchor in a markdown link for editor
+    click-through:  [`path:line`](rel/path#Lline).  Strip the wrapper so the
+    anchor text is read exactly as before the links were introduced."""
+    text = re.sub(r"\[([^\[\]\n|]*)\]\(([^()\s]*)\)", r"\1", text)
+    return text.replace("\\`", "`")
+
+
 SOURCE_ROOT = Path("/home/edwin/SourceCode/flutter_ohos")
 DOCS_DIR = Path(__file__).resolve().parent
 
@@ -87,7 +96,7 @@ def check_symbol_at(root: Path, relpath: str, line: int, symbols, names):
 
 
 def check_file_anchors(doc: Path, root: Path):
-    text = doc.read_text(encoding="utf-8", errors="replace")
+    text = _unwrap_md_links(doc.read_text(encoding="utf-8", errors="replace"))
     results = []
     in_table = False
     for raw in text.splitlines():

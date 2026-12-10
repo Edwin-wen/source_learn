@@ -26,7 +26,7 @@
   有 `namespace`（svg/mathml）与 `parentComponent`（用于 `useSsrContext`/事件修饰符解析）
 - 有 `.prop` / `^attr` 两种**显式前缀**（`patchProp.ts` 里 `key[0] === '.'` / `'^'`）
 - 有 `#11163` 这种源码内注释引用的 issue 号，可用于解释「为什么这样写」
-- 事件系统：`_vei`（`events.ts:34`）、`_vts` 时间戳、`parseName` 支持 `on:Once` / `Once` / `Passive` / `Capture`
+- 事件系统：`_vei`（[`events.ts:34`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L34)）、`_vts` 时间戳、`parseName` 支持 `on:Once` / `Once` / `Passive` / `Capture`
 - `vModelText` 有 `_assign` 与 iOS 中文输入法 composition 处理（需自己找锚点）
 - `apiCustomElement.ts` 是完整的 Web Components 支持（`defineCustomElement`，`65` 起）
 
@@ -36,22 +36,22 @@
 
 **scope_in**
 
-- `nodeOps`（`nodeOps.ts:44`）的**全部 14 个方法**（insert/remove/createElement/createText/createComment/
+- `nodeOps`（[`nodeOps.ts:44`](../../../../vue/packages/runtime-dom/src/nodeOps.ts#L44)）的**全部 14 个方法**（insert/remove/createElement/createText/createComment/
   setText/setElementText/parentNode/nextSibling/querySelector/setScopeId/cloneNode/insertStaticContent）
   —— 逐个说明 renderer 在什么时候用它
-- `patchProp`（`patchProp.ts:25`）的分发树：class / style / `isOn` / `.prop` / `^attr` / `shouldSetAsProp` / attr
+- `patchProp`（[`patchProp.ts:25`](../../../../vue/packages/runtime-dom/src/patchProp.ts#L25)）的分发树：class / style / `isOn` / `.prop` / `^attr` / `shouldSetAsProp` / attr
 - `modules/class.ts`：`patchClass`（`:5`）与 `isSVG` 差异
 - `modules/style.ts`：`patchStyle`（`:14`）的字符串↔对象 diff、`!important`、CSS 变量、`display` 特殊处理
 - `modules/attrs.ts`：`patchAttr`（`:16`）、`xlinkNS`（`:14`）、`compatCoerceAttr`（`:54`）
 - `modules/props.ts`：`patchDOMProp`（`:6`）的 `shouldSetAsProp` 判定（value/checked/muted/… 特例）
 - `modules/events.ts`：`patchEvent`（`:36`）、`addEventListener`（`:16`）、`createInvoker`（`:95`）、
   `parseName`（`:73`）、`_vei`（`:34`）、`_vts` 时间戳与 `getNow`（`:91`）
-- 指令：`vModelText`（`directives/vModel.ts:61`）、`vModelDynamic`（`:365`）、`vShow`（`directives/vShow.ts:13`）、
+- 指令：`vModelText`（[`directives/vModel.ts:61`](../../../../vue/packages/runtime-dom/src/directives/vModel.ts#L61)）、`vModelDynamic`（`:365`）、`vShow`（[`directives/vShow.ts:13`](../../../../vue/packages/runtime-dom/src/directives/vShow.ts#L13)）、
   `withModifiers`/`withKeys`（`directives/vOn.ts`）
 - `Transition` / `TransitionGroup` 的 DOM 侧（`components/Transition.ts`、`TransitionGroup.ts`）
 - `useCssModule` / `useCssVars`（`helpers/`），与 SFC scoped/cv 的对应关系（一句话，细节在 07）
-- `defineCustomElement`（`apiCustomElement.ts:65`）的要点
-- `render`/`hydrate`/`createApp`/`createSSRApp` 的懒包装（`index.ts:96/100/104/154`）—— 为什么要包一层
+- `defineCustomElement`（[`apiCustomElement.ts:65`](../../../../vue/packages/runtime-dom/src/apiCustomElement.ts#L65)）的要点
+- `render`/`hydrate`/`createApp`/`createSSRApp` 的懒包装（[`index.ts:96/100/104/154`](../../../../vue/packages/runtime-dom/src/index.ts#L96)）—— 为什么要包一层
 
 **scope_out**
 
@@ -73,10 +73,10 @@
    `!important`、`display` 的空字符串处理。逐条给锚点
 5. **事件系统的三层结构**：`patchEvent` → `createInvoker` → `addEventListener`。
    `invoker.value` 为什么可变（避免频繁 remove/add）？`_vei` 缓存的键是什么？
-6. **`_vts` 时间戳的用途**：`getNow`（`events.ts:91`）用 `Promise.resolve()` 做微任务对齐，
+6. **`_vts` 时间戳的用途**：`getNow`（[`events.ts:91`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L91)）用 `Promise.resolve()` 做微任务对齐，
    这解决什么问题（提示：事件触发顺序与 `setTimeout` 的竞态）
 7. **事件修饰符**：`withModifiers` 与 `withKeys` 的运行时实现 vs `on:Once`/`Passive`/`Capture` 的
-   编译期解析（`parseName`，`events.ts:73`）。两套机制分别什么时候用
+   编译期解析（`parseName`，[`events.ts:73`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L73)）。两套机制分别什么时候用
 8. **`vModelText` 的完整逻辑**：`beforeUpdate` 里什么时候回写 DOM、`compositionstart/end` 处理
    （中文/日文输入法）、`_assign` 从哪来、`.lazy`/`.number`/`.trim` 修饰符
 9. **`vShow` 的 `_vod` / `_vsh`**：为什么需要保存原始 `display`，
@@ -94,27 +94,27 @@
 
 | 符号 | 位置（待复验） |
 | --- | --- |
-| `export const nodeOps` | `packages/runtime-dom/src/nodeOps.ts:44` |
-| `insert:` | `packages/runtime-dom/src/nodeOps.ts:45` |
-| `export const patchProp` | `packages/runtime-dom/src/patchProp.ts:25` |
-| `export function patchClass` | `packages/runtime-dom/src/modules/class.ts:5` |
-| `export function patchStyle` | `packages/runtime-dom/src/modules/style.ts:14` |
-| `export function patchAttr` | `packages/runtime-dom/src/modules/attrs.ts:16` |
-| `export const xlinkNS` | `packages/runtime-dom/src/modules/attrs.ts:14` |
-| `export function patchDOMProp` | `packages/runtime-dom/src/modules/props.ts:6` |
-| `export function addEventListener` | `packages/runtime-dom/src/modules/events.ts:16` |
-| `export function removeEventListener` | `packages/runtime-dom/src/modules/events.ts:25` |
-| `const veiKey` | `packages/runtime-dom/src/modules/events.ts:34` |
-| `export function patchEvent` | `packages/runtime-dom/src/modules/events.ts:36` |
-| `function parseName` | `packages/runtime-dom/src/modules/events.ts:73` |
-| `const getNow` | `packages/runtime-dom/src/modules/events.ts:92` |
-| `function createInvoker` | `packages/runtime-dom/src/modules/events.ts:95` |
-| `export const vShow` | `packages/runtime-dom/src/directives/vShow.ts:13` |
-| `export const vModelText` | `packages/runtime-dom/src/directives/vModel.ts:61` |
-| `export const vModelDynamic` | `packages/runtime-dom/src/directives/vModel.ts:365` |
-| `export function defineCustomElement` | `packages/runtime-dom/src/apiCustomElement.ts:65` |
-| `export const render` | `packages/runtime-dom/src/index.ts:96` |
-| `export const hydrate` | `packages/runtime-dom/src/index.ts:100` |
+| `export const nodeOps` | [`packages/runtime-dom/src/nodeOps.ts:44`](../../../../vue/packages/runtime-dom/src/nodeOps.ts#L44) |
+| `insert:` | [`packages/runtime-dom/src/nodeOps.ts:45`](../../../../vue/packages/runtime-dom/src/nodeOps.ts#L45) |
+| `export const patchProp` | [`packages/runtime-dom/src/patchProp.ts:25`](../../../../vue/packages/runtime-dom/src/patchProp.ts#L25) |
+| `export function patchClass` | [`packages/runtime-dom/src/modules/class.ts:5`](../../../../vue/packages/runtime-dom/src/modules/class.ts#L5) |
+| `export function patchStyle` | [`packages/runtime-dom/src/modules/style.ts:14`](../../../../vue/packages/runtime-dom/src/modules/style.ts#L14) |
+| `export function patchAttr` | [`packages/runtime-dom/src/modules/attrs.ts:16`](../../../../vue/packages/runtime-dom/src/modules/attrs.ts#L16) |
+| `export const xlinkNS` | [`packages/runtime-dom/src/modules/attrs.ts:14`](../../../../vue/packages/runtime-dom/src/modules/attrs.ts#L14) |
+| `export function patchDOMProp` | [`packages/runtime-dom/src/modules/props.ts:6`](../../../../vue/packages/runtime-dom/src/modules/props.ts#L6) |
+| `export function addEventListener` | [`packages/runtime-dom/src/modules/events.ts:16`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L16) |
+| `export function removeEventListener` | [`packages/runtime-dom/src/modules/events.ts:25`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L25) |
+| `const veiKey` | [`packages/runtime-dom/src/modules/events.ts:34`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L34) |
+| `export function patchEvent` | [`packages/runtime-dom/src/modules/events.ts:36`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L36) |
+| `function parseName` | [`packages/runtime-dom/src/modules/events.ts:73`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L73) |
+| `const getNow` | [`packages/runtime-dom/src/modules/events.ts:92`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L92) |
+| `function createInvoker` | [`packages/runtime-dom/src/modules/events.ts:95`](../../../../vue/packages/runtime-dom/src/modules/events.ts#L95) |
+| `export const vShow` | [`packages/runtime-dom/src/directives/vShow.ts:13`](../../../../vue/packages/runtime-dom/src/directives/vShow.ts#L13) |
+| `export const vModelText` | [`packages/runtime-dom/src/directives/vModel.ts:61`](../../../../vue/packages/runtime-dom/src/directives/vModel.ts#L61) |
+| `export const vModelDynamic` | [`packages/runtime-dom/src/directives/vModel.ts:365`](../../../../vue/packages/runtime-dom/src/directives/vModel.ts#L365) |
+| `export function defineCustomElement` | [`packages/runtime-dom/src/apiCustomElement.ts:65`](../../../../vue/packages/runtime-dom/src/apiCustomElement.ts#L65) |
+| `export const render` | [`packages/runtime-dom/src/index.ts:96`](../../../../vue/packages/runtime-dom/src/index.ts#L96) |
+| `export const hydrate` | [`packages/runtime-dom/src/index.ts:100`](../../../../vue/packages/runtime-dom/src/index.ts#L100) |
 
 ---
 

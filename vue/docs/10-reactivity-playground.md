@@ -171,7 +171,7 @@ cd /tmp/vue-probe && node --experimental-transform-types --import ./register2.mj
 | # | 现象 | 原因 | 处置 |
 | --- | --- | --- | --- |
 | 1 | `ERR_MODULE_NOT_FOUND ... /reactivity/src/ref` | `index.ts` 用无后缀 `./ref` | 方案一的 loader 补 `.ts` |
-| 2 | `ERR_UNSUPPORTED_DIR_IMPORT .../runtime-core/src/` | `apiCreateApp.ts:26` 是 `import { version } from '.'` | loader 里把 `.`/`..` 也解到 `index.ts` |
+| 2 | `ERR_UNSUPPORTED_DIR_IMPORT .../runtime-core/src/` | [`apiCreateApp.ts:26`](../../../vue/packages/runtime-core/src/apiCreateApp.ts#L26) 是 `import { version } from '.'` | loader 里把 `.`/`..` 也解到 `index.ts` |
 | 3 | `ReferenceError: __COMPAT__ is not defined` | 只设了 `__DEV__/__TEST__/__SSR__` 三个全局 | 补全 `global.d.ts` 的 10 个常量（见 2.2） |
 | 4 | `ReferenceError: Cannot access '_ErrorTypeStrings' before initialization` | 直接 `import scheduler.ts` 时，runtime-core 的模块图未按 `index.ts` 顺序初始化 | **先** `import('@vue/runtime-test')` 让整图走通，**再** import scheduler.ts |
 
@@ -188,7 +188,7 @@ cd /tmp/vue-probe && node --experimental-transform-types --import ./register2.mj
 | E4 | computed 链 | FLOW-01 §3.5、E25 |
 | E5 | batch / startBatch / endBatch | FLOW-01 §3.4 |
 | E6 | effectScope 级联 stop | FLOW-01 §3.6 |
-| E7 | triggerRef on shallowRef | FLOW-01 §3.2、ref.ts:192 |
+| E7 | triggerRef on shallowRef | FLOW-01 §3.2、[ref.ts:192](../../../vue/packages/reactivity/src/ref.ts#L192) |
 | E8 | reactive(array).push 触发次数 | FLOW-01 §3.2 |
 | E9 | 连改 3 次 → 渲染 1 次 | FLOW-02 §1、§3.1 |
 | E10 | nextTick vs Promise 先后 | FLOW-02 §3.6 |
@@ -260,7 +260,7 @@ Node.js v24.15.0
 
 ### 3.1 E1：effect 执行次数与 stop 后是否还触发
 
-**假设**（FLOW-01 §3.6，`effect.ts:194-202` / `:512`）：`effect()` 立即跑一次；每次写依赖同步再跑；
+**假设**（FLOW-01 §3.6，[`effect.ts:194-202`](../../../vue/packages/reactivity/src/effect.ts#L194-L202) / `:512`）：`effect()` 立即跑一次；每次写依赖同步再跑；
 `stop(runner)` 后再写不触发，且 `ACTIVE` 位被清。
 
 **脚本** `/tmp/vue-probe/e1.ts`：
@@ -300,7 +300,7 @@ E1 state.n 当前 = 3
 ```
 
 **结论**：三条全对。`flags = 4` 是 `TRACKING`（`1<<2`），说明 `stop` 只清了 `ACTIVE`（`1<<0`）、
-保留 `TRACKING` 位——与 `effect.ts:202` 的 `this.flags &= ~EffectFlags.ACTIVE` 一致。
+保留 `TRACKING` 位——与 [`effect.ts:202`](../../../vue/packages/reactivity/src/effect.ts#L202) 的 `this.flags &= ~EffectFlags.ACTIVE` 一致。
 无 `scheduler` 时 effect **同步**重跑（写值当拍就进 `hits`），这是 FLOW-01 与 FLOW-02 的分界。
 
 ### 3.2 E2：嵌套依赖——读 `a.b.c` 是否同时收集 `a` 与 `a.b`
@@ -355,11 +355,11 @@ E2 替换后读 a.b.c = 9 | dep(a.b) 是否已删 = false
 **结论**：与 FLOW-01 §3.2 完全一致——三层链上**两个** dep 各 `sc = 1`，`dep(a,'c')` 不存在。
 整体替换 `a.b` 也触发了 effect（`dep(a,'b')` 被通知），说明浅层 dep 是整枝替换的必要通道。
 `dep(a.b)` 替换后仍在 `depsMap` 里（`sc` 未归零、未被删），符合 `removeSub` 只在 `!--dep.sc` 时删
-（`effect.ts:465-470`）。
+（[`effect.ts:465-470`](../../../vue/packages/reactivity/src/effect.ts#L465-L470)）。
 
 ### 3.3 E3：computed 的惰性与缓存——连读 3 次 getter 跑几次
 
-**假设**（FLOW-01 §3.5，`effect.ts:376-404`）：创建不算；连读 3 次只算 1 次（`globalVersion` 快路径）；
+**假设**（FLOW-01 §3.5，[`effect.ts:376-404`](../../../vue/packages/reactivity/src/effect.ts#L376-L404)）：创建不算；连读 3 次只算 1 次（`globalVersion` 快路径）；
 改源后未读不算；再读才算。
 
 **脚本** `/tmp/vue-probe/e3.ts`：
@@ -406,7 +406,7 @@ E3 再读一次 c.value = 20 -> runs = 2
 
 ### 3.4 E4：computed 链——改 `a` 后 `c2` 的 getter 执行几次
 
-**假设**（FLOW-01 §3.5，`isDirty` 的递归分支 `effect.ts:357-359`）：`c2` 求值时递归刷新 `c1`，
+**假设**（FLOW-01 §3.5，`isDirty` 的递归分支 [`effect.ts:357-359`](../../../vue/packages/reactivity/src/effect.ts#L357-L359)）：`c2` 求值时递归刷新 `c1`，
 故一次改源后 `c1`、`c2` 各跑 1 次；再读同一值不再跑。
 
 **脚本** `/tmp/vue-probe/e4.ts`：
@@ -462,7 +462,7 @@ E4 无关键写入后 c1runs = 3 c2runs = 3
 ```
 
 **结论**：一次改源 + 一次读，`c1`/`c2` 各跑 **1** 次（不是 2 次、不是 0 次）；
-`c2` 的求值先于 `c1` 开始、`c1` 在 `c2` 内部被递归刷新，与 `effect.ts:357-359` 的
+`c2` 的求值先于 `c1` 开始、`c1` 在 `c2` 内部被递归刷新，与 [`effect.ts:357-359`](../../../vue/packages/reactivity/src/effect.ts#L357-L359) 的
 `link.dep.computed && (refreshComputed(...) || ...)` 一致。
 改一个 `c1` 不依赖的键（`a.other`）**不**触发重算——`isDirty` 只对 `deps` 链上出现过的 dep 生效。
 
@@ -549,7 +549,7 @@ E5-C 同值写入后 hits = [0] (无变化则不应重跑)
 
 ### 3.6 E6：effectScope 的 stop 是否级联
 
-**假设**（FLOW-01 §3.6，`effectScope.ts:162-195`）：`scope.run` 内的 effect 进 `effects`；
+**假设**（FLOW-01 §3.6，[`effectScope.ts:162-195`](../../../vue/packages/reactivity/src/effectScope.ts#L162-L195)）：`scope.run` 内的 effect 进 `effects`；
 `stop()` 置 `_active=false` → 停 effects → 跑 cleanups → 递归停子 scope → 从父链摘除。
 
 **脚本** `/tmp/vue-probe/e6.ts`（节选关键段）：
@@ -621,12 +621,12 @@ E6-C 子 scope stop 后 p2.active = true | c.active = false | p2.scopes.length =
 ```
 
 **结论**：级联 **成立**（孙 scope 也变 `active=false`、`effects` 清零）。`E6-C` 证明父 role 不被子牵连。
-`cleanups` 在 `stop` 后长度归 0 但调用次数为 1，与 `effectScope.ts:171-173` 的
+`cleanups` 在 `stop` 后长度归 0 但调用次数为 1，与 [`effectScope.ts:171-173`](../../../vue/packages/reactivity/src/effectScope.ts#L171-L173) 的
 「先逐个调、再 `cleanups.length = 0`」一致。
 
 ### 3.7 E7：`triggerRef` 在 `shallowRef` 上的行为
 
-**假设**（`ref.ts:192-205`）：`shallowRef` 的嵌套对象原地变异**不**触发；`triggerRef` 强制触发；
+**假设**（[`ref.ts:192-205`](../../../vue/packages/reactivity/src/ref.ts#L192-L205)）：`shallowRef` 的嵌套对象原地变异**不**触发；`triggerRef` 强制触发；
 普通 `ref` 上 `triggerRef` 也生效；非 ref 入参静默无操作。
 
 **脚本** `/tmp/vue-probe/e7.ts`：
@@ -690,11 +690,11 @@ E7-E deep ref 原地变异后 hits = ["a","b"] (深代理，自动触发)
 ```
 
 **结论**：五条全对。`E7-C` 的 `[1,1]` 说明 `triggerRef` 是**无条件** `dep.trigger`
-（`ref.ts:194` 的 `if ((ref as RefImpl).dep)` 只判存在、不判值变），这一点 FLOW-01 §3.2 未写透但无矛盾。
+（[`ref.ts:194`](../../../vue/packages/reactivity/src/ref.ts#L194) 的 `if ((ref as RefImpl).dep)` 只判存在、不判值变），这一点 FLOW-01 §3.2 未写透但无矛盾。
 
 ### 3.8 E8：`reactive(array)` 的 `push` 触发几次
 
-**假设**（FLOW-01 §3.2，`arrayInstrumentations.ts:410-420` 的 `noTracking`）：
+**假设**（FLOW-01 §3.2，[`arrayInstrumentations.ts:410-420`](../../../vue/packages/reactivity/src/arrayInstrumentations.ts#L410-L420) 的 `noTracking`）：
 `push` 走 `pauseTracking + startBatch`，故**不**把 `length` 收进当前 effect；
 但 `ARRAY_ITERATE_KEY` 会被迭代者收集，所以 `for..of` 型 effect 会重跑 1 次；
 纯索引依赖**不**被 `push` 触发。
@@ -774,7 +774,7 @@ E8-E unshift 后 runs5 增量 = 1
 **结论**：`push` 对**迭代者**触发 **1** 次（不是 N 次、不是 0 次），对**纯索引依赖** 0 次。
 `E8-A` 的 `lenRuns` 从 1 变 2 需要说明：effect 里**只**读了 `arr.length`，而 `push` 内部
 `length` 是 `set` 而非 `track`，之所以仍重跑一次，是 `trigger(rawArray, 'length', ...)` 里
-`if (key === 'length')` 分支会给**旧长度以外的新索引**派发（`dep.ts:336-346`）——`push` 新增了
+`if (key === 'length')` 分支会给**旧长度以外的新索引**派发（[`dep.ts:336-346`](../../../vue/packages/reactivity/src/dep.ts#L336-L346)）——`push` 新增了
 索引 `3`，而 `pauseTracking` 只影响「收集」不影响「派发」。这正是 FLOW-01 §3.2 引 #2137 想避免的
 「effect 里 push 同一数组自触发死循环」的边界，实测确认它被压到 1 次而非无限。
 
@@ -1104,11 +1104,11 @@ E15-D 挂载顺序（父先于子） = []
 **结论**：A、B 两条与文档一致。**C 条注释里的预期写错了**（我脚本注释写的「应被跳过」），
 实测 `renders 增量 = 1`。这不是 FLOW-02 的错，是我注释写错：
 
-- `runIfDirty`（`effect.ts:219`）确实先查 `isDirty`；
-- 但 `dep.version` 在**每次** `trigger` 都自增（`dep.ts:168`），
+- `runIfDirty`（[`effect.ts:219`](../../../vue/packages/reactivity/src/effect.ts#L219)）确实先查 `isDirty`；
+- 但 `dep.version` 在**每次** `trigger` 都自增（[`dep.ts:168`](../../../vue/packages/reactivity/src/dep.ts#L168)），
   `link.version` 停在上一轮的值，故 `isDirty` 恒为真——**它检查的是「dep 版本变过没」，
   不是「值是否回到了原值」**；
-- 真正拦住「改回原值」的是 `MutableReactiveHandler.set` 里的 `hasChanged`（`baseHandlers.ts:188`）：
+- 真正拦住「改回原值」的是 `MutableReactiveHandler.set` 里的 `hasChanged`（[`baseHandlers.ts:188`](../../../vue/packages/reactivity/src/baseHandlers.ts#L188)）：
   `t.v = 2` 已经改了 raw 值并 `trigger` 一次，`t.v = 1` 又改回并 `trigger` 一次，
   两次都进队，但 `QUEUED` 只让 job 入队一次，出队时 `isDirty` 为真 → 渲染 1 次（结果正确、DOM 无变化）。
 
@@ -1118,7 +1118,7 @@ E15-D 挂载顺序（父先于子） = []
 
 ### 3.13 E17：post 队列的 id 排序与 `id === -1` 插队
 
-**假设**（FLOW-02 §3.3，`scheduler.ts:196-232`）：post cb 按 `id` 升序执行、缺 id 排最后；
+**假设**（FLOW-02 §3.3，[`scheduler.ts:196-232`](../../../vue/packages/runtime-core/src/scheduler.ts#L196-L232)）：post cb 按 `id` 升序执行、缺 id 排最后；
 `activePostFlushCbs` 非空时 `id === -1` 的 cb 插到当前位之后；同一 cb 入队两次只跑一次。
 
 **脚本** `/tmp/vue-probe/e17.ts`：
@@ -1181,12 +1181,12 @@ E17-D (queueJob 未从 runtime-core/index.ts 导出，主队列去重由 E9/E15 
 ```
 
 > `E17-D` 是初稿时留的占位行：那时还没发现 `queueJob` 虽然没从 `index.ts` 转出、
-> 但 `scheduler.ts:110` 本身是 `export function`，可以直接 import。后来 E31 补上了这一块，
+> 但 [`scheduler.ts:110`](../../../vue/packages/runtime-core/src/scheduler.ts#L110) 本身是 `export function`，可以直接 import。后来 E31 补上了这一块，
 > E17-D 这行保留只为输出可逐字复现。
 
 **结论**：三条全对，**包括 FLOW-02 记为 open_question 的 `id === -1` 插队**——
 实测 `["cb1","cb(-1) 插队","cb2"]` 证实它插到了当前 cb 的**紧后面**（`splice(postFlushIndex+1, 0, cb)`，
-`scheduler.ts:139`），而不是队尾。该 open_question 可据此关闭。
+[`scheduler.ts:139`](../../../vue/packages/runtime-core/src/scheduler.ts#L139)），而不是队尾。该 open_question 可据此关闭。
 
 ### 3.14 E31：直接驱动 `queueJob`（主队列去重 / id 排序 / `PRE` / `ALLOW_RECURSE`）
 
@@ -1279,7 +1279,7 @@ E31-F 无 ALLOW_RECURSE job 自排，执行次数 = 1 (第一轮就被吞，剩 
 
 ### 3.15 E20 / E36：keyed 重排的 DOM 移动次数 = `n − LIS 长度`
 
-**假设**（FLOW-04 §⑤，`renderer.ts:2056` 的 `getSequence`）：移动次数等于 `n − LIS` 长度；
+**假设**（FLOW-04 §⑤，[`renderer.ts:2056`](../../../vue/packages/runtime-core/src/renderer.ts#L2056) 的 `getSequence`）：移动次数等于 `n − LIS` 长度；
 无变化时为 0。
 
 **脚本** `/tmp/vue-probe/e36.ts`：
@@ -1343,7 +1343,7 @@ E36 删中间两项: n=3 LIS=3 理论移动=0 实测 insert=0 | DOM=<ul><li>a</l
 
 ### 3.16 E21：`mountElement` 的顺序（先 children、后 props、插入是最后一步）
 
-**假设**（FLOW-04 §④，`renderer.ts:673-764`）：`hostCreateElement` → children → props →
+**假设**（FLOW-04 §④，[`renderer.ts:673-764`](../../../vue/packages/runtime-core/src/renderer.ts#L673-L764)）：`hostCreateElement` → children → props →
 `hostInsert` 最后。
 
 **脚本** `/tmp/vue-probe/e21.ts`：
@@ -1395,7 +1395,7 @@ E21 SET_ELEMENT_TEXT / 子节点 CREATE 是否早于外层元素的 PATCH = true
 
 ### 3.17 E32：`patchFlag` 快速路径（CLASS / STYLE / PROPS / TEXT）
 
-**假设**（FLOW-04 §④ 的 flag 表，`renderer.ts:932-990`）：`CLASS` 只看 class、
+**假设**（FLOW-04 §④ 的 flag 表，[`renderer.ts:932-990`](../../../vue/packages/runtime-core/src/renderer.ts#L932-L990)）：`CLASS` 只看 class、
 `STYLE` 直传新旧 style、`PROPS` 只遍历 `dynamicProps` 白名单、`TEXT` 只在 children 变时写。
 
 **脚本** `/tmp/vue-probe/e32.ts`（节选，完整脚本见 /tmp/vue-probe/e32.ts）：
@@ -1461,7 +1461,7 @@ E32-D PROPS flag: 改 title 后 patchProp = ["title"] (data-x 不在 dynamicProp
 
 ### 3.18 E34：block 定向 diff 只碰 `dynamicChildren` 里的节点
 
-**假设**（FLOW-04 §⑥，`renderer.ts:997-1035`）：`patchBlockChildren` 按下标并行遍历
+**假设**（FLOW-04 §⑥，[`renderer.ts:997-1035`](../../../vue/packages/runtime-core/src/renderer.ts#L997-L1035)）：`patchBlockChildren` 按下标并行遍历
 `dynamicChildren`，**不碰**静态子节点。
 
 **脚本** `/tmp/vue-probe/e34.ts`：
@@ -1701,8 +1701,8 @@ E27d 消息原文（前 130 字）= Maximum recursive updates exceeded. This mea
 E27d 判定：renders - 1(挂载那次) = 101 次由队列驱动，上限 100 生效
 ```
 
-**结论**：`RECURSION_LIMIT = 100`（`scheduler.ts:64`）**真实生效**，且错误消息与
-`scheduler.ts:344-352` 的文案逐字对上。实测 `renders = 102` 比常量多 1，是 `count > RECURSION_LIMIT`
+**结论**：`RECURSION_LIMIT = 100`（[`scheduler.ts:64`](../../../vue/packages/runtime-core/src/scheduler.ts#L64)）**真实生效**，且错误消息与
+[`scheduler.ts:344-352`](../../../vue/packages/runtime-core/src/scheduler.ts#L344-L352) 的文案逐字对上。实测 `renders = 102` 比常量多 1，是 `count > RECURSION_LIMIT`
 （`:341`）的差一语义——记为 open_question #5，非缺陷。
 
 ### 3.21 E37：`shapeFlag` 编码与 `normalizeVNode` 的四种脏输入
@@ -1811,7 +1811,7 @@ E38 是否等于注册顺序 = true
 E38 dep.subsHead 链（头→尾）长度 = 3
 ```
 
-**结论**：与 FLOW-01 §3.3「从链尾向链头遍历 `subs`，逆序遍历与 `addSub` 的尾插配合，使通知顺序与订阅顺序一致」完全一致。`subsHead` 也确实存在（DEV 专用，`dep.ts:79-83`）。
+**结论**：与 FLOW-01 §3.3「从链尾向链头遍历 `subs`，逆序遍历与 `addSub` 的尾插配合，使通知顺序与订阅顺序一致」完全一致。`subsHead` 也确实存在（DEV 专用，[`dep.ts:79-83`](../../../vue/packages/reactivity/src/dep.ts#L79-L83)）。
 
 **E25（computed 二级链路）原始输出**：
 
@@ -1834,7 +1834,7 @@ E25-D 改 n=-1（值变 neg）后 effect 重跑总次数 = 1
 与 FLOW-01 §3.3 必答 4「computed 的 `notify` 返回 `true`，调用方补调 `dep.notify()` 把通知继续往下游传」
 一致。`E25-C` 证实「未被订阅的 computed 改源后完全不跑」（`TRACKING` 位已被清）。
 `E25-D` 是**新发现**：computed 值未变（`'pos'` → `'pos'`）时下游 effect **不重跑**，
-这来自 `refreshComputed` 里「只有值变了才 `dep.version++`」（`effect.ts:415-420`）——
+这来自 `refreshComputed` 里「只有值变了才 `dep.version++`」（[`effect.ts:415-420`](../../../vue/packages/reactivity/src/effect.ts#L415-L420)）——
 FLOW-01 §3.5 提到了这一句，但没写「所以下游 effect 不会被拉起来」。算文档覆盖不足，不算矛盾。
 
 **E24（缓存 / 短路 / unwrap / 退订）原始输出**：
@@ -1876,7 +1876,7 @@ E18 再读 c.value = 200 | runs = 2 (读时按需重算)
 
 **结论**：**FLOW-01 的 open_question #3 得到确证。** `Dep.sc` 在 soft 退订时**确实不递减**
 （每轮 +1 后再退订不回落），5 轮后 `sc = 5` 而实际有效订阅者是 0。
-这是 `removeSub(link, soft = true)` 里 `if (!soft && !--dep.sc)`（`effect.ts:463`）的直接结果。
+这是 `removeSub(link, soft = true)` 里 `if (!soft && !--dep.sc)`（[`effect.ts:463`](../../../vue/packages/reactivity/src/effect.ts#L463)）的直接结果。
 实测确认这**不导致功能错误**：`TRACKING` 已清（改源不重算）、值仍正确（`c.value = 200`）、
 `dep(v)` 留在 `depsMap` 里只是因为 `computed.deps` 还引用着它。
 **所以 `sc` 是「历史累计订阅次数」而非「当前订阅者数」，精确的当前计数要看 `dep.subs` 链长。**
@@ -1900,7 +1900,7 @@ E18 再读 c.value = 200 | runs = 2 (读时按需重算)
 
 | ID | 文档 | 文档结论 | 实测结果 | 判定 |
 | --- | --- | --- | --- | --- |
-| D-1 | FLOW-01 §4 `Dep.sc` | 字段注释为「订阅者计数」（`dep.ts:94`） | soft 退订不递减，5 轮后 `sc=5` 而有效订阅者为 0 | **文档取值不当**（非错误，需改述） |
+| D-1 | FLOW-01 §4 `Dep.sc` | 字段注释为「订阅者计数」（[`dep.ts:94`](../../../vue/packages/reactivity/src/dep.ts#L94)） | soft 退订不递减，5 轮后 `sc=5` 而有效订阅者为 0 | **文档取值不当**（非错误，需改述） |
 | D-2 | FLOW-02 §3.6 表第 2 行 | 「有 pending flush 时 `await Promise.resolve()` 只等一个空微任务，DOM 还是旧的」 | E14-A/E26：改状态后 `await Promise.resolve()` **一次**就已看到新 DOM | **文档写错** |
 | D-3 | FLOW-04 §③ | 「key 为 `null` 与 `undefined` 的 `!==` 结果相同，但 `null == undefined`，比较用严格不等，所以 `null` 与 `undefined` 也视为不同」 | E23：`normalizeKey` 把两者都归一化为 `null`，`isSameVNodeType` 返回 `true`，节点不重建 | **文档写错** |
 | D-4 | 本文件 §3.12 E15-C | 我脚本注释写的「改回原值就不渲染」 | 实测渲染 1 次（`isDirty` 判的是 `dep.version` 变过没，不是值有没有变回去） | **本文件自我更正** |
@@ -1914,7 +1914,7 @@ E18 再读 c.value = 200 | runs = 2 (读时按需重算)
 ```
 
 **实测**（E18）：5 轮「订阅 → 退订」后 `dep(v).sc = 5`，但此时有效订阅者为 0（`TRACKING` 已清、
-改源不触发任何重算）。源码 `effect.ts:465-470`：
+改源不触发任何重算）。源码 [`effect.ts:465-470`](../../../vue/packages/reactivity/src/effect.ts#L465-L470)：
 
 ```ts
 if (!soft && !--dep.sc && dep.map) {
@@ -1925,7 +1925,7 @@ if (!soft && !--dep.sc && dep.map) {
 }
 ```
 
-`soft = true` 时整个 `--dep.sc` 被短路，而 computed 的 soft 退订传的正是 `true`（`effect.ts:451-460`）。
+`soft = true` 时整个 `--dep.sc` 被短路，而 computed 的 soft 退订传的正是 `true`（[`effect.ts:451-460`](../../../vue/packages/reactivity/src/effect.ts#L451-L460)）。
 
 **判定**：不是代码缺陷（功能全对），是**字段语义描述不准**。`sc` 准确的说法是
 「**非 soft 订阅的累计计数**」或「上次 gc 检查后累计的硬订阅数」。
@@ -1950,7 +1950,7 @@ E26-表2行2  【无 pending flush】await Promise.resolve() ×1   : <div>0</div
 E26 改状态后需要 await Promise.resolve() 几跳才看到新 DOM = 1
 ```
 
-**为什么文档会错**：`queueFlush` 排的是 `resolvedPromise.then(flushJobs)`（`scheduler.ts:132`），
+**为什么文档会错**：`queueFlush` 排的是 `resolvedPromise.then(flushJobs)`（[`scheduler.ts:132`](../../../vue/packages/runtime-core/src/scheduler.ts#L132)），
 它用的是**已 resolve 的 promise**，所以 `flushJobs` 是微任务队列里的**第一个**任务；
 而用户的 `await Promise.resolve()` 的续体排在它**之后**。因此只要用户的 `Promise.resolve()` 调用
 发生在 `queueFlush` **之后**（即改完状态之后），它的续体就必然在 `flushJobs` 之后执行，DOM 已更新。
@@ -2001,7 +2001,7 @@ E23-B ops: create=0 remove=0 insert=0
 E23-C key 1->2 节点 id 前 = 6 后 = 8 | 是否重建 = true
 ```
 
-**根因**：`createBaseVNode` 在落盘 `key` 时先过 `normalizeKey`（`packages/runtime-core/src/vnode.ts:424-425`）：
+**根因**：`createBaseVNode` 在落盘 `key` 时先过 `normalizeKey`（[`packages/runtime-core/src/vnode.ts:424-425`](../../../vue/packages/runtime-core/src/vnode.ts#L424-L425)）：
 
 ```ts
 const normalizeKey = ({ key }: VNodeProps): VNode['key'] =>
@@ -2009,13 +2009,13 @@ const normalizeKey = ({ key }: VNodeProps): VNode['key'] =>
 ```
 
 `key != null` 同时排除 `null` 与 `undefined`，所以三种写法（`null`、`undefined`、压根不传）
-**全部归一化成 `null`**。`isSameVNodeType`（`vnode.ts:392`）比较的是归一化**之后**的值，
+**全部归一化成 `null`**。`isSameVNodeType`（[`vnode.ts:392`](../../../vue/packages/runtime-core/src/vnode.ts#L392)）比较的是归一化**之后**的值，
 所以三者互比恒为 `true`。
 
 **判定**：**FLOW-04 §③ 的这段分析错误。** 「比较用严格不等」这句话本身对（`:392` 确实是 `!==`），
 但它比较的对象已被 `normalizeKey` 抹平，前提不成立。
 **建议 FLOW-04 回修**：删掉「所以 `null` 与 `undefined` 也视为不同」，改为
-「`normalizeKey`（`vnode.ts:424-425`）把 `null`/`undefined`/缺失**统一归一化为 `null`**，
+「`normalizeKey`（[`vnode.ts:424-425`](../../../vue/packages/runtime-core/src/vnode.ts#L424-L425)）把 `null`/`undefined`/缺失**统一归一化为 `null`**，
 因此三者互比视为**相同**；只有非空且不相等的 key（如 `1` vs `2`、`'a'` vs `'b'`）才会触发重建」。
 原句末尾「实际写法建议统一用 `null`」可以保留（仍是好建议），但理由要换成「与源码归一化结果一致，少一次转换」。
 
@@ -2024,10 +2024,10 @@ const normalizeKey = ({ key }: VNodeProps): VNode['key'] =>
 我在 E15-C 的脚本注释里写了预期「改回原值就不渲染」，实测渲染 **1** 次。
 这是**我的注释错**，不是文档错。正确的理解：
 
-- `runIfDirty` → `isDirty` 比的是 `link.dep.version !== link.version`（`effect.ts:353-366`），
-  而 `dep.version` 在**每次** `trigger` 都 `++`（`dep.ts:168`）——只要触发过，就一定「脏」；
+- `runIfDirty` → `isDirty` 比的是 `link.dep.version !== link.version`（[`effect.ts:353-366`](../../../vue/packages/reactivity/src/effect.ts#L353-L366)），
+  而 `dep.version` 在**每次** `trigger` 都 `++`（[`dep.ts:168`](../../../vue/packages/reactivity/src/dep.ts#L168)）——只要触发过，就一定「脏」；
 - 「改回原值不触发」发生在**更上游**：`MutableReactiveHandler.set` 的 `hasChanged` 守卫
-  （`baseHandlers.ts:188`）会在「新旧值相等」时**根本不调 `trigger`**。
+  （[`baseHandlers.ts:188`](../../../vue/packages/reactivity/src/baseHandlers.ts#L188)）会在「新旧值相等」时**根本不调 `trigger`**。
   E15-C 里 `t.v = 2`（变）和 `t.v = 1`（变回去）两次都通过了 `hasChanged`，两次都 trigger；
 - `isDirty` 真正防的是 FLOW-02 §1 说的两件事：**同一 dep 在本轮没再变**（多轮排队后已不脏）、
   以及**同一 effect 被多个 dep 各通知一次**时只跑一次。
@@ -2056,7 +2056,7 @@ FLOW-02 §1 / §5.2 的原文措辞是对的，我保留原判定为「一致」
 
 | # | 文档结论（位置） | 实测 | 实验 |
 | --- | --- | --- | --- |
-| 10 | `triggerRef` 强制触发 `shallowRef` 的 dep，嵌套原地变异不触发（§3.2、ref.ts:192） | 原地变异无新增，`triggerRef` 后 `+1` | E7 |
+| 10 | `triggerRef` 强制触发 `shallowRef` 的 dep，嵌套原地变异不触发（§3.2、[ref.ts:192](../../../vue/packages/reactivity/src/ref.ts#L192)） | 原地变异无新增，`triggerRef` 后 `+1` | E7 |
 | 11 | 数组 `push` 走 `noTracking`，迭代者触发 1 次、纯索引依赖 0 次（§3.2） | 迭代 `1→2`，索引 `1→1` | E8 |
 | 12 | `total ref` 塞进 reactive 自动 unwrap，数组整数下标**不** unwrap（§3.2） | `isRef(holder.cnt)=false`、`isRef(arr[0])=true` | E24 |
 | 13 | `reactive(readonly(x)) === readonly(x)`；四个 WeakMap 独立（§3.1） | 前者 true、`readonly(reactive(raw)) !== raw readonly` | E24 |
@@ -2161,9 +2161,9 @@ node --experimental-transform-types --import ./register2.mjs e37.ts
 ### 5.3 复现时的三个必知事项
 
 1. **一定要 `--experimental-transform-types`**，不能用 `--experimental-strip-types`：
-   本树 `ref.ts:381`、`dep.ts:102`、`effect.ts:116`、`effectScope.ts:47` 用了 TS 参数属性。
+   本树 [`ref.ts:381`](../../../vue/packages/reactivity/src/ref.ts#L381)、[`dep.ts:102`](../../../vue/packages/reactivity/src/dep.ts#L102)、[`effect.ts:116`](../../../vue/packages/reactivity/src/effect.ts#L116)、[`effectScope.ts:47`](../../../vue/packages/reactivity/src/effectScope.ts#L47) 用了 TS 参数属性。
 2. **E17/E31 必须先 import `@vue/runtime-test`**，否则直接 import `scheduler.ts` 会踩
-   `runtime-core/src/index.ts:164` 的 `_ErrorTypeStrings` 循环初始化错误（§2.3 坑 4）。
+   [`runtime-core/src/index.ts:164`](../../../vue/packages/runtime-core/src/index.ts#L164) 的 `_ErrorTypeStrings` 循环初始化错误（§2.3 坑 4）。
 3. **不要 `pnpm install`**；不要建 `node_modules` 软链——`hooks2.mjs` 已经在解析层解决，
    比软链更干净（软链会往工作区写目录）。
 
@@ -2219,7 +2219,7 @@ OK   e11b (6 行输出)
 ### 6.1 `H-REACT-TO-SCHED`（in，来自 FLOW-01 与 FLOW-02）
 
 FLOW-01 声明的出口是 `Dep.trigger → Dep.notify → Subscriber.notify → ReactiveEffect.trigger → effect.scheduler`；
-FLOW-02 声明入口是 `effect.scheduler = () => queueJob(job)`（`renderer.ts:1654`）。
+FLOW-02 声明入口是 `effect.scheduler = () => queueJob(job)`（[`renderer.ts:1654`](../../../vue/packages/runtime-core/src/renderer.ts#L1654)）。
 
 **我验证了什么**：
 
@@ -2227,16 +2227,16 @@ FLOW-02 声明入口是 `effect.scheduler = () => queueJob(job)`（`renderer.ts:
   E38 证明 `Dep.notify` 尾→头遍历使通知顺序 = 订阅顺序。这两条是「通知段」的正确性。
 - **中段对**：E1 证明带 `scheduler` 时 effect **不**自己跑（走 scheduler）；
   E31 直接驱动 `queueJob`，把「入队段」的去重/排序/递归许可六条逐一坐实。
-- **接口契约对**：`scheduler` 是零参数调用（`effect.ts:210` 无实参），
+- **接口契约对**：`scheduler` 是零参数调用（[`effect.ts:210`](../../../vue/packages/reactivity/src/effect.ts#L210) 无实参），
   所以组件侧必须闭包捕获 `job`——E9 用的是完整组件路径，间接证实这个闭包链是通的。
 
-**没验证的**：`renderer.ts:1651` 的 `job = effect.runIfDirty.bind(effect)` 这一行本身无法从外部区分
+**没验证的**：[`renderer.ts:1651`](../../../vue/packages/runtime-core/src/renderer.ts#L1651) 的 `job = effect.runIfDirty.bind(effect)` 这一行本身无法从外部区分
 （`runIfDirty` 与 `run` 在「已脏」时行为相同），只能由 E31-F 的「无 `ALLOW_RECURSE` 自排被吞」
 与 E15-B 的「3 次标脏只渲染 1 次」间接佐证「出队时还有一道判脏」。
 
 ### 6.2 `H-SCHED-TO-RENDER`（in，来自 FLOW-02，去往 FLOW-04）
 
-FLOW-02 的出口是 `flushJobs` 里 `callWithErrorHandling(job)`（`scheduler.ts:307`），
+FLOW-02 的出口是 `flushJobs` 里 `callWithErrorHandling(job)`（[`scheduler.ts:307`](../../../vue/packages/runtime-core/src/scheduler.ts#L307)），
 FLOW-04 的入口是 `patch(prevTree, nextTree)`。
 
 **我验证了什么**：
@@ -2314,94 +2314,94 @@ FLOW-03 的结论需另建实验环境（预置 `entities`）才能验。
 
 | 符号 | 文件:行号 | 在哪个实验里被引用/验证 |
 | --- | --- | --- |
-| `export let activeSub` | packages/reactivity/src/effect.ts:39 | E1/E5：全局订阅者，`stop` 后为 undefined 但 effect 不跑 |
-| `export enum EffectFlags` | packages/reactivity/src/effect.ts:41 | E1：`flags=4` 即 `TRACKING`，证明 `stop` 只清 `ACTIVE` |
-| `ACTIVE = 1 << 0` | packages/reactivity/src/effect.ts:45 | E1：`stop` 后 `flags & ACTIVE === 0` |
-| `TRACKING = 1 << 2` | packages/reactivity/src/effect.ts:47 | E18/E25：computed soft 退订后此位被清，故改源不重算 |
-| `notify(): void` | packages/reactivity/src/effect.ts:150 | E5：`batch(this)` 的唯一入口 |
-| `run(): T` | packages/reactivity/src/effect.ts:162 | E1：非 `ACTIVE` 时直接 `fn()` 不收集 |
-| `stop(): void` | packages/reactivity/src/effect.ts:194 | E1：`flags &= ~ACTIVE` 的确切位置 |
-| `trigger(): void` | packages/reactivity/src/effect.ts:206 | E1：有 `scheduler` 走 scheduler、否则 `runIfDirty` |
-| `runIfDirty(): void` | packages/reactivity/src/effect.ts:219 | E15：第二道防线的入口 |
-| `export function batch` | packages/reactivity/src/effect.ts:251 | E5：打 `NOTIFIED` 并入队 |
-| `export function startBatch` | packages/reactivity/src/effect.ts:265 | E5：`batchDepth++` |
-| `export function endBatch` | packages/reactivity/src/effect.ts:273 | E5：深度归零才统一 `trigger` |
-| `function prepareDeps` | packages/reactivity/src/effect.ts:312 | E2/E24：把旧 Link 的 version 置 -1 |
-| `function cleanupDeps` | packages/reactivity/src/effect.ts:324 | E24：条件分支切换后退订，`dep(a)` 被删 |
-| `function isDirty` | packages/reactivity/src/effect.ts:353 | E15：判的是 dep.version 变过没，不是值 |
-| `export function refreshComputed` | packages/reactivity/src/effect.ts:376 | E3/E4：惰性 + `globalVersion` 快路径 |
-| `computed.fn(computed._value)` | packages/reactivity/src/effect.ts:415 | E3/E25：getter 调用的确切一行 |
-| `hasChanged(value, computed._value)` | packages/reactivity/src/effect.ts:417 | E25-D：值没变就不 `dep.version++`，下游不重跑 |
-| `function removeSub` | packages/reactivity/src/effect.ts:432 | E18：`if (!soft && !--dep.sc)` 的所在函数 |
-| `if (!soft && !--dep.sc && dep.map)` | packages/reactivity/src/effect.ts:463 | E18：soft 退订不递减 `sc` 的确切一行 |
-| `export function effect` | packages/reactivity/src/effect.ts:484 | E1：创建即 `e.run()` |
-| `export function stop` | packages/reactivity/src/effect.ts:512 | E1：对外入口 |
-| `export class Link` | packages/reactivity/src/dep.ts:32 | E2/E38：`(dep, sub)` 成对的节点 |
-| `export class Dep` | packages/reactivity/src/dep.ts:67 | E18/E24：`sc`/`version`/`subs` 的容器 |
-| `sc: number = 0` | packages/reactivity/src/dep.ts:94 | D-1：所谓「订阅者计数」，实测会虚高 |
-| `track(debugInfo?)` | packages/reactivity/src/dep.ts:108 | E2/E24：复用 Link 时只同步 version |
-| `trigger(debugInfo?)` | packages/reactivity/src/dep.ts:167 | E15：`version++` 后 `globalVersion++` |
-| `notify(debugInfo?)` | packages/reactivity/src/dep.ts:173 | E38：尾→头遍历 `subs` |
-| `for (let link = this.subs; link; link = link.prevSub)` | packages/reactivity/src/dep.ts:193 | E38：逆序遍历的确切一行 |
-| `function addSub` | packages/reactivity/src/dep.ts:207 | E38：尾插使通知顺序 = 订阅顺序 |
-| `export function track` | packages/reactivity/src/dep.ts:262 | E2：懒建 Dep 并回填 `map`/`key` |
-| `export function trigger` | packages/reactivity/src/dep.ts:294 | E8：`length` 特判与 `ARRAY_ITERATE_KEY` |
-| `export function getDepFromReactive` | packages/reactivity/src/dep.ts:391 | E2/E18/E24/E38：从外部拿 dep 的唯一手段 |
-| `const normalizeKey` | packages/runtime-core/src/vnode.ts:424 | D-3：`key != null ? key : null` 归一化 |
-| `key: props && normalizeKey(props)` | packages/runtime-core/src/vnode.ts:459 | D-3：vnode 落盘 `key` 时归一化 |
-| `export function isSameVNodeType` | packages/runtime-core/src/vnode.ts:380 | E23：`n1.key === n2.key` 比较归一化后的值 |
-| `return n1.type === n2.type && n1.key === n2.key` | packages/runtime-core/src/vnode.ts:392 | E23/D-3：严格不等，但两侧都已归一化 |
-| `export function createElementBlock` | packages/runtime-core/src/vnode.ts:329 | E11/E32/E34：手写 block 的入口 |
-| `export function createBlock` | packages/runtime-core/src/vnode.ts:357 | E11：`Symbol(v-fgt)` 的 keyed fragment |
-| `export function normalizeVNode` | packages/runtime-core/src/vnode.ts:811 | E37：四种脏输入的归一化 |
-| `export function queueJob` | packages/runtime-core/src/scheduler.ts:110 | E31：主队列入队 + 去重 |
-| `if (!(job.flags! & SchedulerJobFlags.QUEUED))` | packages/runtime-core/src/scheduler.ts:111 | E31-A：幂等闸门 |
-| `SchedulerJobFlags.QUEUED` 置位 | packages/runtime-core/src/scheduler.ts:124 | E31-A：置位后第二次入队被吞 |
-| `function queueFlush` | packages/runtime-core/src/scheduler.ts:130 | E10/E19b：微任务排程 |
-| `currentFlushPromise = resolvedPromise.then(flushJobs)` | packages/runtime-core/src/scheduler.ts:132 | D-2：flush 是微任务队列里的第一个 |
-| `export function queuePostFlushCb` | packages/runtime-core/src/scheduler.ts:136 | E17：post 入队 |
-| `activePostFlushCbs && cb.id === -1` | packages/runtime-core/src/scheduler.ts:138 | E17-B：插队判据 |
-| `activePostFlushCbs.splice(postFlushIndex + 1, 0, cb)` | packages/runtime-core/src/scheduler.ts:139 | E17-B：插到当前 cb 紧后面 |
-| `export function flushPreFlushCbs` | packages/runtime-core/src/scheduler.ts:158 | E16：pre watcher 先于 render |
-| `export function flushPostFlushCbs` | packages/runtime-core/src/scheduler.ts:196 | E17：快照→去重→排序→换手 |
-| `const deduped = [...new Set(cbs)].sort(...)` | packages/runtime-core/src/scheduler.ts:218 | E17-A：按 id 排序、缺 id 排最后 |
-| `if (activePostFlushCbs)` | packages/runtime-core/src/scheduler.ts:222 | E17-B：嵌套 post flush 只追加不重排 |
-| `export function flushOnAppMount` | packages/runtime-core/src/scheduler.ts:264 | E9/E11：`render()` 的包裹层 |
-| `const getId = (job: SchedulerJob)` | packages/runtime-core/src/scheduler.ts:280 | E31-D：`-1` / `Infinity` / `id` 三路 |
-| `function flushJobs(seen?: CountMap)` | packages/runtime-core/src/scheduler.ts:283 | E9/E15：一轮刷新的主体 |
-| `const RECURSION_LIMIT = 100` | packages/runtime-core/src/scheduler.ts:64 | E27：实测触发上限 |
-| `count > RECURSION_LIMIT` | packages/runtime-core/src/scheduler.ts:341 | E27：差一语义，故 renders=102 |
-| `currentFlushPromise = null` | packages/runtime-core/src/scheduler.ts:331 | E28b：尾递归轮次新排微任务的根因 |
-| `if (queue.length \|\| pendingPostFlushCbs.length)` | packages/runtime-core/src/scheduler.ts:333 | E16/E28：同步尾递归判据 |
-| `(job: SchedulerJob) => checkRecursiveUpdates(seen!, job)` | packages/runtime-core/src/scheduler.ts:294 | E27：dev 下把 check 提到 try 外以利摇树 |
-| `export function nextTick` | packages/runtime-core/src/scheduler.ts:67 | E10/E12/E16：票根复用 |
-| `const p = currentFlushPromise \|\| resolvedPromise` | packages/runtime-core/src/scheduler.ts:76 | E12：同步回合内两次调用同票根 |
-| `render(vnode, container)` | packages/runtime-core/src/renderer.ts:2483 | E9/E11/E21：所有挂载的入口 |
-| `const patch: PatchFn = (` | packages/runtime-core/src/renderer.ts:385 | E11/E34：vnode diff 主入口 |
-| `if (dynamicChildren)` → `patchBlockChildren` | packages/runtime-core/src/renderer.ts:903 | E34：定向 diff 的分叉点 |
-| `if (patchFlag & PatchFlags.FULL_PROPS)` | packages/runtime-core/src/renderer.ts:937 | E32：快速路径的第一分支 |
-| `if (patchFlag & PatchFlags.CLASS)` | packages/runtime-core/src/renderer.ts:943 | E32-A：只比较 class 后单次 patchProp |
-| `if (patchFlag & PatchFlags.STYLE)` | packages/runtime-core/src/renderer.ts:951 | E32-C：新旧 style 都给它 diff |
-| `if (patchFlag & PatchFlags.PROPS)` | packages/runtime-core/src/renderer.ts:961 | E32-D：只遍历 `dynamicProps` |
-| `if (patchFlag & PatchFlags.TEXT)` | packages/runtime-core/src/renderer.ts:978 | E32-B：`n1.children !== n2.children` 才写 |
-| `function patchBlockChildren` | packages/runtime-core/src/renderer.ts:997 | E34：按下标并行遍历 `dynamicChildren` |
-| `function mountElement` | packages/runtime-core/src/renderer.ts:673 | E21：create → children → props → insert |
-| `hostInsert(el, container, anchor)` | packages/runtime-core/src/renderer.ts:757 | E21：插入是整个流程的最后一步 |
-| `export function getSequence` | packages/runtime-core/src/renderer.ts:2633 | E36：`n − LIS` 移动次数的来源 |
-| `export function patchKeyedChildren` | packages/runtime-core/src/renderer.ts:1853 | E20/E36：五步算法 |
-| `export function patchUnkeyedChildren` | packages/runtime-core/src/renderer.ts:1793 | E35：纯下标对齐（无 key 时不一定走到） |
-| `n2.patchFlag === PatchFlags.BAIL` | packages/runtime-core/src/renderer.ts:407 | E33：元数据不可信时的逃生舱 |
-| `export class EffectScope` | packages/reactivity/src/effectScope.ts:6 | E6：scope 的容器 |
-| `stop(fromParent?: boolean)` | packages/reactivity/src/effectScope.ts:162 | E6：级联停的确切位置 |
-| `export function triggerRef` | packages/reactivity/src/ref.ts:192 | E7：强制触发 `shallowRef` |
-| `export function noTracking` | packages/reactivity/src/arrayInstrumentations.ts:410 | E8：`pauseTracking` + `startBatch` |
-| `export function searchProxy` | packages/reactivity/src/arrayInstrumentations.ts:389 | E24：`includes` 的 raw 回退 |
-| `export function shallowReadArray` | packages/reactivity/src/arrayInstrumentations.ts:40 | E8：track `ARRAY_ITERATE_KEY` 后再读数组 |
-| `export enum ShapeFlags` | packages/shared/src/shapeFlags.ts:1 | E37：`ELEMENT=1`、`COMPONENT=6` 真值 |
-| `export enum PatchFlags` | packages/shared/src/patchFlags.ts:19 | E11/E32/E37：`TEXT=1`、`KEYED_FRAGMENT=128`、`BAIL=-2` |
-| `else if (hasChanged(value, oldValue))` | packages/reactivity/src/baseHandlers.ts:187 | D-4：同值写入不 trigger，改回原值仍会 trigger |
+| `export let activeSub` | [packages/reactivity/src/effect.ts:39](../../../vue/packages/reactivity/src/effect.ts#L39) | E1/E5：全局订阅者，`stop` 后为 undefined 但 effect 不跑 |
+| `export enum EffectFlags` | [packages/reactivity/src/effect.ts:41](../../../vue/packages/reactivity/src/effect.ts#L41) | E1：`flags=4` 即 `TRACKING`，证明 `stop` 只清 `ACTIVE` |
+| `ACTIVE = 1 << 0` | [packages/reactivity/src/effect.ts:45](../../../vue/packages/reactivity/src/effect.ts#L45) | E1：`stop` 后 `flags & ACTIVE === 0` |
+| `TRACKING = 1 << 2` | [packages/reactivity/src/effect.ts:47](../../../vue/packages/reactivity/src/effect.ts#L47) | E18/E25：computed soft 退订后此位被清，故改源不重算 |
+| `notify(): void` | [packages/reactivity/src/effect.ts:150](../../../vue/packages/reactivity/src/effect.ts#L150) | E5：`batch(this)` 的唯一入口 |
+| `run(): T` | [packages/reactivity/src/effect.ts:162](../../../vue/packages/reactivity/src/effect.ts#L162) | E1：非 `ACTIVE` 时直接 `fn()` 不收集 |
+| `stop(): void` | [packages/reactivity/src/effect.ts:194](../../../vue/packages/reactivity/src/effect.ts#L194) | E1：`flags &= ~ACTIVE` 的确切位置 |
+| `trigger(): void` | [packages/reactivity/src/effect.ts:206](../../../vue/packages/reactivity/src/effect.ts#L206) | E1：有 `scheduler` 走 scheduler、否则 `runIfDirty` |
+| `runIfDirty(): void` | [packages/reactivity/src/effect.ts:219](../../../vue/packages/reactivity/src/effect.ts#L219) | E15：第二道防线的入口 |
+| `export function batch` | [packages/reactivity/src/effect.ts:251](../../../vue/packages/reactivity/src/effect.ts#L251) | E5：打 `NOTIFIED` 并入队 |
+| `export function startBatch` | [packages/reactivity/src/effect.ts:265](../../../vue/packages/reactivity/src/effect.ts#L265) | E5：`batchDepth++` |
+| `export function endBatch` | [packages/reactivity/src/effect.ts:273](../../../vue/packages/reactivity/src/effect.ts#L273) | E5：深度归零才统一 `trigger` |
+| `function prepareDeps` | [packages/reactivity/src/effect.ts:312](../../../vue/packages/reactivity/src/effect.ts#L312) | E2/E24：把旧 Link 的 version 置 -1 |
+| `function cleanupDeps` | [packages/reactivity/src/effect.ts:324](../../../vue/packages/reactivity/src/effect.ts#L324) | E24：条件分支切换后退订，`dep(a)` 被删 |
+| `function isDirty` | [packages/reactivity/src/effect.ts:353](../../../vue/packages/reactivity/src/effect.ts#L353) | E15：判的是 dep.version 变过没，不是值 |
+| `export function refreshComputed` | [packages/reactivity/src/effect.ts:376](../../../vue/packages/reactivity/src/effect.ts#L376) | E3/E4：惰性 + `globalVersion` 快路径 |
+| `computed.fn(computed._value)` | [packages/reactivity/src/effect.ts:415](../../../vue/packages/reactivity/src/effect.ts#L415) | E3/E25：getter 调用的确切一行 |
+| `hasChanged(value, computed._value)` | [packages/reactivity/src/effect.ts:417](../../../vue/packages/reactivity/src/effect.ts#L417) | E25-D：值没变就不 `dep.version++`，下游不重跑 |
+| `function removeSub` | [packages/reactivity/src/effect.ts:432](../../../vue/packages/reactivity/src/effect.ts#L432) | E18：`if (!soft && !--dep.sc)` 的所在函数 |
+| `if (!soft && !--dep.sc && dep.map)` | [packages/reactivity/src/effect.ts:463](../../../vue/packages/reactivity/src/effect.ts#L463) | E18：soft 退订不递减 `sc` 的确切一行 |
+| `export function effect` | [packages/reactivity/src/effect.ts:484](../../../vue/packages/reactivity/src/effect.ts#L484) | E1：创建即 `e.run()` |
+| `export function stop` | [packages/reactivity/src/effect.ts:512](../../../vue/packages/reactivity/src/effect.ts#L512) | E1：对外入口 |
+| `export class Link` | [packages/reactivity/src/dep.ts:32](../../../vue/packages/reactivity/src/dep.ts#L32) | E2/E38：`(dep, sub)` 成对的节点 |
+| `export class Dep` | [packages/reactivity/src/dep.ts:67](../../../vue/packages/reactivity/src/dep.ts#L67) | E18/E24：`sc`/`version`/`subs` 的容器 |
+| `sc: number = 0` | [packages/reactivity/src/dep.ts:94](../../../vue/packages/reactivity/src/dep.ts#L94) | D-1：所谓「订阅者计数」，实测会虚高 |
+| `track(debugInfo?)` | [packages/reactivity/src/dep.ts:108](../../../vue/packages/reactivity/src/dep.ts#L108) | E2/E24：复用 Link 时只同步 version |
+| `trigger(debugInfo?)` | [packages/reactivity/src/dep.ts:167](../../../vue/packages/reactivity/src/dep.ts#L167) | E15：`version++` 后 `globalVersion++` |
+| `notify(debugInfo?)` | [packages/reactivity/src/dep.ts:173](../../../vue/packages/reactivity/src/dep.ts#L173) | E38：尾→头遍历 `subs` |
+| `for (let link = this.subs; link; link = link.prevSub)` | [packages/reactivity/src/dep.ts:193](../../../vue/packages/reactivity/src/dep.ts#L193) | E38：逆序遍历的确切一行 |
+| `function addSub` | [packages/reactivity/src/dep.ts:207](../../../vue/packages/reactivity/src/dep.ts#L207) | E38：尾插使通知顺序 = 订阅顺序 |
+| `export function track` | [packages/reactivity/src/dep.ts:262](../../../vue/packages/reactivity/src/dep.ts#L262) | E2：懒建 Dep 并回填 `map`/`key` |
+| `export function trigger` | [packages/reactivity/src/dep.ts:294](../../../vue/packages/reactivity/src/dep.ts#L294) | E8：`length` 特判与 `ARRAY_ITERATE_KEY` |
+| `export function getDepFromReactive` | [packages/reactivity/src/dep.ts:391](../../../vue/packages/reactivity/src/dep.ts#L391) | E2/E18/E24/E38：从外部拿 dep 的唯一手段 |
+| `const normalizeKey` | [packages/runtime-core/src/vnode.ts:424](../../../vue/packages/runtime-core/src/vnode.ts#L424) | D-3：`key != null ? key : null` 归一化 |
+| `key: props && normalizeKey(props)` | [packages/runtime-core/src/vnode.ts:459](../../../vue/packages/runtime-core/src/vnode.ts#L459) | D-3：vnode 落盘 `key` 时归一化 |
+| `export function isSameVNodeType` | [packages/runtime-core/src/vnode.ts:380](../../../vue/packages/runtime-core/src/vnode.ts#L380) | E23：`n1.key === n2.key` 比较归一化后的值 |
+| `return n1.type === n2.type && n1.key === n2.key` | [packages/runtime-core/src/vnode.ts:392](../../../vue/packages/runtime-core/src/vnode.ts#L392) | E23/D-3：严格不等，但两侧都已归一化 |
+| `export function createElementBlock` | [packages/runtime-core/src/vnode.ts:329](../../../vue/packages/runtime-core/src/vnode.ts#L329) | E11/E32/E34：手写 block 的入口 |
+| `export function createBlock` | [packages/runtime-core/src/vnode.ts:357](../../../vue/packages/runtime-core/src/vnode.ts#L357) | E11：`Symbol(v-fgt)` 的 keyed fragment |
+| `export function normalizeVNode` | [packages/runtime-core/src/vnode.ts:811](../../../vue/packages/runtime-core/src/vnode.ts#L811) | E37：四种脏输入的归一化 |
+| `export function queueJob` | [packages/runtime-core/src/scheduler.ts:110](../../../vue/packages/runtime-core/src/scheduler.ts#L110) | E31：主队列入队 + 去重 |
+| `if (!(job.flags! & SchedulerJobFlags.QUEUED))` | [packages/runtime-core/src/scheduler.ts:111](../../../vue/packages/runtime-core/src/scheduler.ts#L111) | E31-A：幂等闸门 |
+| `SchedulerJobFlags.QUEUED` 置位 | [packages/runtime-core/src/scheduler.ts:124](../../../vue/packages/runtime-core/src/scheduler.ts#L124) | E31-A：置位后第二次入队被吞 |
+| `function queueFlush` | [packages/runtime-core/src/scheduler.ts:130](../../../vue/packages/runtime-core/src/scheduler.ts#L130) | E10/E19b：微任务排程 |
+| `currentFlushPromise = resolvedPromise.then(flushJobs)` | [packages/runtime-core/src/scheduler.ts:132](../../../vue/packages/runtime-core/src/scheduler.ts#L132) | D-2：flush 是微任务队列里的第一个 |
+| `export function queuePostFlushCb` | [packages/runtime-core/src/scheduler.ts:136](../../../vue/packages/runtime-core/src/scheduler.ts#L136) | E17：post 入队 |
+| `activePostFlushCbs && cb.id === -1` | [packages/runtime-core/src/scheduler.ts:138](../../../vue/packages/runtime-core/src/scheduler.ts#L138) | E17-B：插队判据 |
+| `activePostFlushCbs.splice(postFlushIndex + 1, 0, cb)` | [packages/runtime-core/src/scheduler.ts:139](../../../vue/packages/runtime-core/src/scheduler.ts#L139) | E17-B：插到当前 cb 紧后面 |
+| `export function flushPreFlushCbs` | [packages/runtime-core/src/scheduler.ts:158](../../../vue/packages/runtime-core/src/scheduler.ts#L158) | E16：pre watcher 先于 render |
+| `export function flushPostFlushCbs` | [packages/runtime-core/src/scheduler.ts:196](../../../vue/packages/runtime-core/src/scheduler.ts#L196) | E17：快照→去重→排序→换手 |
+| `const deduped = [...new Set(cbs)].sort(...)` | [packages/runtime-core/src/scheduler.ts:218](../../../vue/packages/runtime-core/src/scheduler.ts#L218) | E17-A：按 id 排序、缺 id 排最后 |
+| `if (activePostFlushCbs)` | [packages/runtime-core/src/scheduler.ts:222](../../../vue/packages/runtime-core/src/scheduler.ts#L222) | E17-B：嵌套 post flush 只追加不重排 |
+| `export function flushOnAppMount` | [packages/runtime-core/src/scheduler.ts:264](../../../vue/packages/runtime-core/src/scheduler.ts#L264) | E9/E11：`render()` 的包裹层 |
+| `const getId = (job: SchedulerJob)` | [packages/runtime-core/src/scheduler.ts:280](../../../vue/packages/runtime-core/src/scheduler.ts#L280) | E31-D：`-1` / `Infinity` / `id` 三路 |
+| `function flushJobs(seen?: CountMap)` | [packages/runtime-core/src/scheduler.ts:283](../../../vue/packages/runtime-core/src/scheduler.ts#L283) | E9/E15：一轮刷新的主体 |
+| `const RECURSION_LIMIT = 100` | [packages/runtime-core/src/scheduler.ts:64](../../../vue/packages/runtime-core/src/scheduler.ts#L64) | E27：实测触发上限 |
+| `count > RECURSION_LIMIT` | [packages/runtime-core/src/scheduler.ts:341](../../../vue/packages/runtime-core/src/scheduler.ts#L341) | E27：差一语义，故 renders=102 |
+| `currentFlushPromise = null` | [packages/runtime-core/src/scheduler.ts:331](../../../vue/packages/runtime-core/src/scheduler.ts#L331) | E28b：尾递归轮次新排微任务的根因 |
+| `if (queue.length \|\| pendingPostFlushCbs.length)` | [packages/runtime-core/src/scheduler.ts:333](../../../vue/packages/runtime-core/src/scheduler.ts#L333) | E16/E28：同步尾递归判据 |
+| `(job: SchedulerJob) => checkRecursiveUpdates(seen!, job)` | [packages/runtime-core/src/scheduler.ts:294](../../../vue/packages/runtime-core/src/scheduler.ts#L294) | E27：dev 下把 check 提到 try 外以利摇树 |
+| `export function nextTick` | [packages/runtime-core/src/scheduler.ts:67](../../../vue/packages/runtime-core/src/scheduler.ts#L67) | E10/E12/E16：票根复用 |
+| `const p = currentFlushPromise \|\| resolvedPromise` | [packages/runtime-core/src/scheduler.ts:76](../../../vue/packages/runtime-core/src/scheduler.ts#L76) | E12：同步回合内两次调用同票根 |
+| `render(vnode, container)` | [packages/runtime-core/src/renderer.ts:2483](../../../vue/packages/runtime-core/src/renderer.ts#L2483) | E9/E11/E21：所有挂载的入口 |
+| `const patch: PatchFn = (` | [packages/runtime-core/src/renderer.ts:385](../../../vue/packages/runtime-core/src/renderer.ts#L385) | E11/E34：vnode diff 主入口 |
+| `if (dynamicChildren)` → `patchBlockChildren` | [packages/runtime-core/src/renderer.ts:903](../../../vue/packages/runtime-core/src/renderer.ts#L903) | E34：定向 diff 的分叉点 |
+| `if (patchFlag & PatchFlags.FULL_PROPS)` | [packages/runtime-core/src/renderer.ts:937](../../../vue/packages/runtime-core/src/renderer.ts#L937) | E32：快速路径的第一分支 |
+| `if (patchFlag & PatchFlags.CLASS)` | [packages/runtime-core/src/renderer.ts:943](../../../vue/packages/runtime-core/src/renderer.ts#L943) | E32-A：只比较 class 后单次 patchProp |
+| `if (patchFlag & PatchFlags.STYLE)` | [packages/runtime-core/src/renderer.ts:951](../../../vue/packages/runtime-core/src/renderer.ts#L951) | E32-C：新旧 style 都给它 diff |
+| `if (patchFlag & PatchFlags.PROPS)` | [packages/runtime-core/src/renderer.ts:961](../../../vue/packages/runtime-core/src/renderer.ts#L961) | E32-D：只遍历 `dynamicProps` |
+| `if (patchFlag & PatchFlags.TEXT)` | [packages/runtime-core/src/renderer.ts:978](../../../vue/packages/runtime-core/src/renderer.ts#L978) | E32-B：`n1.children !== n2.children` 才写 |
+| `function patchBlockChildren` | [packages/runtime-core/src/renderer.ts:997](../../../vue/packages/runtime-core/src/renderer.ts#L997) | E34：按下标并行遍历 `dynamicChildren` |
+| `function mountElement` | [packages/runtime-core/src/renderer.ts:673](../../../vue/packages/runtime-core/src/renderer.ts#L673) | E21：create → children → props → insert |
+| `hostInsert(el, container, anchor)` | [packages/runtime-core/src/renderer.ts:757](../../../vue/packages/runtime-core/src/renderer.ts#L757) | E21：插入是整个流程的最后一步 |
+| `export function getSequence` | [packages/runtime-core/src/renderer.ts:2633](../../../vue/packages/runtime-core/src/renderer.ts#L2633) | E36：`n − LIS` 移动次数的来源 |
+| `export function patchKeyedChildren` | [packages/runtime-core/src/renderer.ts:1853](../../../vue/packages/runtime-core/src/renderer.ts#L1853) | E20/E36：五步算法 |
+| `export function patchUnkeyedChildren` | [packages/runtime-core/src/renderer.ts:1793](../../../vue/packages/runtime-core/src/renderer.ts#L1793) | E35：纯下标对齐（无 key 时不一定走到） |
+| `n2.patchFlag === PatchFlags.BAIL` | [packages/runtime-core/src/renderer.ts:407](../../../vue/packages/runtime-core/src/renderer.ts#L407) | E33：元数据不可信时的逃生舱 |
+| `export class EffectScope` | [packages/reactivity/src/effectScope.ts:6](../../../vue/packages/reactivity/src/effectScope.ts#L6) | E6：scope 的容器 |
+| `stop(fromParent?: boolean)` | [packages/reactivity/src/effectScope.ts:162](../../../vue/packages/reactivity/src/effectScope.ts#L162) | E6：级联停的确切位置 |
+| `export function triggerRef` | [packages/reactivity/src/ref.ts:192](../../../vue/packages/reactivity/src/ref.ts#L192) | E7：强制触发 `shallowRef` |
+| `export function noTracking` | [packages/reactivity/src/arrayInstrumentations.ts:410](../../../vue/packages/reactivity/src/arrayInstrumentations.ts#L410) | E8：`pauseTracking` + `startBatch` |
+| `export function searchProxy` | [packages/reactivity/src/arrayInstrumentations.ts:389](../../../vue/packages/reactivity/src/arrayInstrumentations.ts#L389) | E24：`includes` 的 raw 回退 |
+| `export function shallowReadArray` | [packages/reactivity/src/arrayInstrumentations.ts:40](../../../vue/packages/reactivity/src/arrayInstrumentations.ts#L40) | E8：track `ARRAY_ITERATE_KEY` 后再读数组 |
+| `export enum ShapeFlags` | [packages/shared/src/shapeFlags.ts:1](../../../vue/packages/shared/src/shapeFlags.ts#L1) | E37：`ELEMENT=1`、`COMPONENT=6` 真值 |
+| `export enum PatchFlags` | [packages/shared/src/patchFlags.ts:19](../../../vue/packages/shared/src/patchFlags.ts#L19) | E11/E32/E37：`TEXT=1`、`KEYED_FRAGMENT=128`、`BAIL=-2` |
+| `else if (hasChanged(value, oldValue))` | [packages/reactivity/src/baseHandlers.ts:187](../../../vue/packages/reactivity/src/baseHandlers.ts#L187) | D-4：同值写入不 trigger，改回原值仍会 trigger |
 | `hasChanged(value, oldValue)` | packages/reactivity/src/computed.ts | E25-D 的旁证（同语义） |
-| `} from 'entities/decode'` | packages/compiler-core/src/tokenizer.ts:39 | §6.5：compiler 无法加载的根因 |
-| `import { version } from '.'` | packages/runtime-core/src/apiCreateApp.ts:26 | §2.3 坑 2：目录导入，loader 需解到 `index.ts` |
-| `_ErrorTypeStrings` 循环初始化 | packages/runtime-core/src/index.ts:164 | §2.3 坑 4 / E31：必须先加载 runtime-test |
-| `if (__COMPAT__)` | packages/runtime-core/src/components/BaseTransition.ts:287 | §2.3 坑 3：全局常量必须补全 |
+| `} from 'entities/decode'` | [packages/compiler-core/src/tokenizer.ts:39](../../../vue/packages/compiler-core/src/tokenizer.ts#L39) | §6.5：compiler 无法加载的根因 |
+| `import { version } from '.'` | [packages/runtime-core/src/apiCreateApp.ts:26](../../../vue/packages/runtime-core/src/apiCreateApp.ts#L26) | §2.3 坑 2：目录导入，loader 需解到 `index.ts` |
+| `_ErrorTypeStrings` 循环初始化 | [packages/runtime-core/src/index.ts:164](../../../vue/packages/runtime-core/src/index.ts#L164) | §2.3 坑 4 / E31：必须先加载 runtime-test |
+| `if (__COMPAT__)` | [packages/runtime-core/src/components/BaseTransition.ts:287](../../../vue/packages/runtime-core/src/components/BaseTransition.ts#L287) | §2.3 坑 3：全局常量必须补全 |

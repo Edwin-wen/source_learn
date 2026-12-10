@@ -127,13 +127,13 @@ sequenceDiagram
 - 选型三分支：`hotMode && !webMode` → `HotRunner`；否则 `webMode` → `_webRunnerFactory!.createWebRunner`；其余 → `ColdRunner`。
 
 **关键锚点**：
-- `shouldUseHotMode @ packages/flutter_tools/lib/src/commands/run.dart:592`
-- `kHotReloadDefault @ packages/flutter_tools/lib/src/run_hot.dart:57`
-- `hotMode @ packages/flutter_tools/lib/src/commands/run.dart:782`
-- `createRunner @ packages/flutter_tools/lib/src/commands/run.dart:675`
-- `HotRunner @ packages/flutter_tools/lib/src/commands/run.dart:690`（构造点，即 H-CMD-TO-HOTRELOAD）
-- `ColdRunner @ packages/flutter_tools/lib/src/commands/run.dart:727`
-- `canHotReload @ packages/flutter_tools/lib/src/resident_runner.dart:636`（`HotRunner` 返回 `hotMode`，`ColdRunner` 硬编码 `false`）
+- [`shouldUseHotMode @ packages/flutter_tools/lib/src/commands/run.dart:592`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L592)
+- [`kHotReloadDefault @ packages/flutter_tools/lib/src/run_hot.dart:57`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L57)
+- [`hotMode @ packages/flutter_tools/lib/src/commands/run.dart:782`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L782)
+- [`createRunner @ packages/flutter_tools/lib/src/commands/run.dart:675`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L675)
+- [`HotRunner @ packages/flutter_tools/lib/src/commands/run.dart:690`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L690)（构造点，即 H-CMD-TO-HOTRELOAD）
+- [`ColdRunner @ packages/flutter_tools/lib/src/commands/run.dart:727`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L727)
+- [`canHotReload @ packages/flutter_tools/lib/src/resident_runner.dart:636`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L636)（`HotRunner` 返回 `hotMode`，`ColdRunner` 硬编码 `false`）
 
 **为什么这么设计**：热重载的物理前提是「设备上跑的是 **JIT kernel**，且 VM Service 可达」。AOT（release/profile）里代码已编译成机器码，没有可替换的 kernel，isolate 也没有 reload 能力，所以模式判据放在最前面是最省的短路。`--trace-startup` 互斥同理：trace 要求启动路径可复现，而热重载会插入一次 reassemble。
 
@@ -153,12 +153,12 @@ sequenceDiagram
 - `asyncScanning` 只是把串行 stat 换成 `Pool(8)` 并发（注释说明 8 是经验值，避免打满 fd），**判据完全不变**。
 
 **关键锚点**：
-- `findInvalidated @ packages/flutter_tools/lib/src/run_hot.dart:1455`
-- `isInvalidated @ packages/flutter_tools/lib/src/run_hot.dart:1486`
-- `lastCompiled @ packages/flutter_tools/lib/src/devfs.dart:672-673`
-- `sources @ packages/flutter_tools/lib/src/devfs.dart:675`
-- `resetLastCompiled @ packages/flutter_tools/lib/src/devfs.dart:569`
-- `_previousCompiled @ packages/flutter_tools/lib/src/devfs.dart:672`
+- [`findInvalidated @ packages/flutter_tools/lib/src/run_hot.dart:1455`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1455)
+- [`isInvalidated @ packages/flutter_tools/lib/src/run_hot.dart:1486`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1486)
+- [`lastCompiled @ packages/flutter_tools/lib/src/devfs.dart:672-673`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L672-L673)
+- [`sources @ packages/flutter_tools/lib/src/devfs.dart:675`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L675)
+- [`resetLastCompiled @ packages/flutter_tools/lib/src/devfs.dart:569`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L569)
+- [`_previousCompiled @ packages/flutter_tools/lib/src/devfs.dart:672`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L672)
 
 **为什么这么设计**：热重载的延迟预算通常在亚秒级，而一个中等工程 `sources` 有几千个文件。**全量哈希几千个文件是几十毫秒到几百毫秒的开销**，stat 只要几毫秒 —— 这是纯性能取舍，代价是「内容变了但 mtime 没变」时漏判（Git checkout 保留 mtime、`touch -d` 回拨时间等场景）。
 
@@ -177,15 +177,15 @@ sequenceDiagram
 - **热重启的 reset**：`resetCompiler` 为 true 时先 `generator.reset()`（写 `reset` 行），让 frontend_server 丢掉增量状态、重新全量编译。
 
 **关键锚点**：
-- `ResidentCompiler @ packages/flutter_tools/lib/src/compile.dart:664`
-- `DefaultResidentCompiler @ packages/flutter_tools/lib/src/compile.dart:761`
-- `recompile @ packages/flutter_tools/lib/src/compile.dart:857`
-- `_recompile @ packages/flutter_tools/lib/src/compile.dart:897`
-- `_compile @ packages/flutter_tools/lib/src/compile.dart:980`
-- `--incremental @ packages/flutter_tools/lib/src/compile.dart:1001`
-- `--initialize-from-dill @ packages/flutter_tools/lib/src/compile.dart:1022`
-- `accept @ packages/flutter_tools/lib/src/compile.dart:1236`
-- `reset @ packages/flutter_tools/lib/src/compile.dart:1267`
+- [`ResidentCompiler @ packages/flutter_tools/lib/src/compile.dart:664`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L664)
+- [`DefaultResidentCompiler @ packages/flutter_tools/lib/src/compile.dart:761`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L761)
+- [`recompile @ packages/flutter_tools/lib/src/compile.dart:857`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L857)
+- [`_recompile @ packages/flutter_tools/lib/src/compile.dart:897`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L897)
+- [`_compile @ packages/flutter_tools/lib/src/compile.dart:980`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L980)
+- [`--incremental @ packages/flutter_tools/lib/src/compile.dart:1001`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L1001)
+- [`--initialize-from-dill @ packages/flutter_tools/lib/src/compile.dart:1022`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L1022)
+- [`accept @ packages/flutter_tools/lib/src/compile.dart:1236`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L1236)
+- [`reset @ packages/flutter_tools/lib/src/compile.dart:1267`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L1267)
 
 **为什么这么设计**：把 frontend_server 做成**长驻进程**是热重载能进亚秒的根本原因 —— 编译一个文件时，SDK 的 core 库、所有依赖库的 kernel 表示都已在进程内存里，不需要重新 parse/resolve。行协议（而非每次新起进程 + 传参）也是同一个动机：进程存活，状态就在。
 
@@ -205,14 +205,14 @@ sequenceDiagram
 - **判断"资源要不要重做"是另一套**：`AssetBundle.needsBuild` 比的是 **pubspec 的 mtime** 与上次构建时间，以及 wildcard 目录是否存在。
 
 **关键锚点**：
-- `DevFS @ packages/flutter_tools/lib/src/devfs.dart:427`
-- `update @ packages/flutter_tools/lib/src/devfs.dart:580`
-- `updateBundle @ packages/flutter_tools/lib/src/devfs.dart:721`
-- `DevFSWriter.write @ packages/flutter_tools/lib/src/devfs.dart:266`
-- `_DevFSHttpWriter @ packages/flutter_tools/lib/src/devfs.dart:269`
-- `_startWrite @ packages/flutter_tools/lib/src/devfs.dart:327`
-- `evictDirtyAssets @ packages/flutter_tools/lib/src/resident_runner.dart:1598`
-- `needsBuild @ packages/flutter_tools/lib/src/asset.dart:280`
+- [`DevFS @ packages/flutter_tools/lib/src/devfs.dart:427`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L427)
+- [`update @ packages/flutter_tools/lib/src/devfs.dart:580`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L580)
+- [`updateBundle @ packages/flutter_tools/lib/src/devfs.dart:721`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L721)
+- [`DevFSWriter.write @ packages/flutter_tools/lib/src/devfs.dart:266`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L266)
+- [`_DevFSHttpWriter @ packages/flutter_tools/lib/src/devfs.dart:269`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L269)
+- [`_startWrite @ packages/flutter_tools/lib/src/devfs.dart:327`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L327)
+- [`evictDirtyAssets @ packages/flutter_tools/lib/src/resident_runner.dart:1598`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1598)
+- [`needsBuild @ packages/flutter_tools/lib/src/asset.dart:280`](../../../flutter/packages/flutter_tools/lib/src/asset.dart#L280)
 
 **为什么这么设计**：走 VM Service 的 HTTP 而不是平台通道，是为了**一套实现覆盖 Android/iOS/desktop**（只要有 VM Service 就有 HTTP），并且能复用同一条已认证的连接。只传增量、且先 stat 后 PUT 的顺序也被刻意安排：注释说「先让 bundle 处理与文件 stat 在等待 frontend_server 响应期间并发进行」，把编译延迟藏在 IO 下面。
 
@@ -232,16 +232,16 @@ sequenceDiagram
 - **暂停的 isolate 不 reload**：`_defaultReassembleHelper` 先查 pause event，跳过后再重组，避免和 debugger 抢。
 
 **关键锚点**：
-- `_reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:958`
-- `defaultReloadSourcesHelper @ packages/flutter_tools/lib/src/run_hot.dart:1172`
-- `_reloadDeviceSources @ packages/flutter_tools/lib/src/run_hot.dart:1252`
-- `reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:1261`
-- `rootLibUri @ packages/flutter_tools/lib/src/run_hot.dart:1264`
-- `validateReloadReport @ packages/flutter_tools/lib/src/run_hot.dart:748`
-- `kIsolateReloadBarred @ packages/flutter_tools/lib/src/vmservice.dart:42`
-- `ReasonForCancelling @ packages/flutter_tools/lib/src/run_hot.dart:1582`
-- `setUpVmService @ packages/flutter_tools/lib/src/vmservice.dart:176`
-- `connectToVmService @ packages/flutter_tools/lib/src/vmservice.dart:342`
+- [`_reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:958`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L958)
+- [`defaultReloadSourcesHelper @ packages/flutter_tools/lib/src/run_hot.dart:1172`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1172)
+- [`_reloadDeviceSources @ packages/flutter_tools/lib/src/run_hot.dart:1252`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1252)
+- [`reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:1261`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1261)
+- [`rootLibUri @ packages/flutter_tools/lib/src/run_hot.dart:1264`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1264)
+- [`validateReloadReport @ packages/flutter_tools/lib/src/run_hot.dart:748`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L748)
+- [`kIsolateReloadBarred @ packages/flutter_tools/lib/src/vmservice.dart:42`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L42)
+- [`ReasonForCancelling @ packages/flutter_tools/lib/src/run_hot.dart:1582`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1582)
+- [`setUpVmService @ packages/flutter_tools/lib/src/vmservice.dart:176`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L176)
+- [`connectToVmService @ packages/flutter_tools/lib/src/vmservice.dart:342`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L342)
 
 **为什么这么设计**：把「reload」与「reassemble」拆成**两个独立 RPC**，是因为它们分属两个执行主体：reload 是 VM 的活儿（换代码），reassemble 是框架的活儿（让 widget 树接纳新代码）。拆开之后，IDE 可以在不 reload 的情况下单独触发 reassemble（比如只改调试开关），工具也能判断「reload 成功但 reassemble 超时」这类部分失败。
 
@@ -264,22 +264,22 @@ sequenceDiagram
 8. 最后 `scheduleWarmUpFrame()`，并 `await endOfFrame` —— 让 tool 的 RPC 在**新帧出来之后**才返回，这样「reload 完成」的语义包含了一次可见刷新。
 
 **关键锚点**：
-- `flutterReassemble @ packages/flutter_tools/lib/src/vmservice.dart:693`
-- `_defaultReassembleHelper @ packages/flutter_tools/lib/src/run_hot.dart:1290`
-- `flutterReassemble @ packages/flutter_tools/lib/src/run_hot.dart:1326`（tool 侧调用点）
-- `reassembleApplication @ packages/flutter/lib/src/foundation/binding.dart:855`
-- `lockEvents @ packages/flutter/lib/src/foundation/binding.dart:797`
-- `performReassemble @ packages/flutter/lib/src/foundation/binding.dart:871`
-- `initServiceExtensions @ packages/flutter/lib/src/foundation/binding.dart:596`
-- `FoundationServiceExtensions.reassemble @ packages/flutter/lib/src/foundation/binding.dart:601`
-- `performReassemble @ packages/flutter/lib/src/widgets/binding.dart:1747`
-- `BuildOwner.reassemble @ packages/flutter/lib/src/widgets/framework.dart:3488`
-- `Element.reassemble @ packages/flutter/lib/src/widgets/framework.dart:3789`
-- `StatefulElement.reassemble @ packages/flutter/lib/src/widgets/framework.dart:5977`
-- `State.reassemble @ packages/flutter/lib/src/widgets/framework.dart:1055`
-- `performReassemble @ packages/flutter/lib/src/rendering/binding.dart:715`
-- `RenderObject.reassemble @ packages/flutter/lib/src/rendering/object.dart:2013`
-- `scheduleWarmUpFrame @ packages/flutter/lib/src/scheduler/binding.dart:1040`
+- [`flutterReassemble @ packages/flutter_tools/lib/src/vmservice.dart:693`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L693)
+- [`_defaultReassembleHelper @ packages/flutter_tools/lib/src/run_hot.dart:1290`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1290)
+- [`flutterReassemble @ packages/flutter_tools/lib/src/run_hot.dart:1326`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1326)（tool 侧调用点）
+- [`reassembleApplication @ packages/flutter/lib/src/foundation/binding.dart:855`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L855)
+- [`lockEvents @ packages/flutter/lib/src/foundation/binding.dart:797`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L797)
+- [`performReassemble @ packages/flutter/lib/src/foundation/binding.dart:871`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L871)
+- [`initServiceExtensions @ packages/flutter/lib/src/foundation/binding.dart:596`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L596)
+- [`FoundationServiceExtensions.reassemble @ packages/flutter/lib/src/foundation/binding.dart:601`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L601)
+- [`performReassemble @ packages/flutter/lib/src/widgets/binding.dart:1747`](../../../flutter/packages/flutter/lib/src/widgets/binding.dart#L1747)
+- [`BuildOwner.reassemble @ packages/flutter/lib/src/widgets/framework.dart:3488`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L3488)
+- [`Element.reassemble @ packages/flutter/lib/src/widgets/framework.dart:3789`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L3789)
+- [`StatefulElement.reassemble @ packages/flutter/lib/src/widgets/framework.dart:5977`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L5977)
+- [`State.reassemble @ packages/flutter/lib/src/widgets/framework.dart:1055`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L1055)
+- [`performReassemble @ packages/flutter/lib/src/rendering/binding.dart:715`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L715)
+- [`RenderObject.reassemble @ packages/flutter/lib/src/rendering/object.dart:2013`](../../../flutter/packages/flutter/lib/src/rendering/object.dart#L2013)
+- [`scheduleWarmUpFrame @ packages/flutter/lib/src/scheduler/binding.dart:1040`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L1040)
 
 **为什么这么设计**：`markNeedsBuild` 而不是直接 `build()`，是因为 build 必须回到**帧调度**里按 dirty 顺序统一 flush（一次帧内合并，避免 N 次重建触发 N 次 layout）。`markNeedsLayout/Paint` 也是同一思路：只标脏，让 pipeline owner 在帧里统一 flush。**"重建"不是 reassemble 完成的，是下一帧 flush 时完成的。**
 
@@ -302,13 +302,13 @@ rootPipelineOwner.flushPaint();
 → rootPipelineOwner.flushSemantics();
 ```
 
-**重载后的首帧回到 `RendererBinding.drawFrame @ packages/flutter/lib/src/rendering/binding.dart:701`**，这一条只作普通引用（不在冻结 anchor 表内）。因为 reassemble 已把整棵 RenderObject 树标了 needsLayout/needsPaint，这次 flush 必然是**全量重算**，而不是增量 —— 这也是热重载后第一帧明显偏「贵」的原因。
+**重载后的首帧回到 [`RendererBinding.drawFrame @ packages/flutter/lib/src/rendering/binding.dart:701`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L701)**，这一条只作普通引用（不在冻结 anchor 表内）。因为 reassemble 已把整棵 RenderObject 树标了 needsLayout/needsPaint，这次 flush 必然是**全量重算**，而不是增量 —— 这也是热重载后第一帧明显偏「贵」的原因。
 
 **关键锚点**：
-- `drawFrame @ packages/flutter/lib/src/rendering/binding.dart:701`
-- `scheduleWarmUpFrame @ packages/flutter/lib/src/scheduler/binding.dart:1040`
-- `scheduleWarmUpFrame @ engine/src/flutter/lib/ui/platform_dispatcher.dart:926`
-- `EndWarmUpFrame @ engine/src/flutter/lib/ui/window/platform_configuration.cc:715`
+- [`drawFrame @ packages/flutter/lib/src/rendering/binding.dart:701`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L701)
+- [`scheduleWarmUpFrame @ packages/flutter/lib/src/scheduler/binding.dart:1040`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L1040)
+- [`scheduleWarmUpFrame @ engine/src/flutter/lib/ui/platform_dispatcher.dart:926`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L926)
+- [`EndWarmUpFrame @ engine/src/flutter/lib/ui/window/platform_configuration.cc:715`](../../../flutter/engine/src/flutter/lib/ui/window/platform_configuration.cc#L715)
 
 ### 3.8 「状态保住」的边界在哪
 
@@ -334,11 +334,11 @@ rootPipelineOwner.flushPaint();
 **边界的一句话总结**：热重载保住的是**「对象图」**，丢掉的是**「构造/初始化过程的副作用」**。凡是「只在启动时执行一次」的逻辑，热重载后都不会重跑。
 
 **关键锚点**：
-- `State.reassemble @ packages/flutter/lib/src/widgets/framework.dart:1055`
-- `Element.reassemble @ packages/flutter/lib/src/widgets/framework.dart:3789`
-- `canUpdate @ packages/flutter/lib/src/widgets/framework.dart:384`
-- `updateChild @ packages/flutter/lib/src/widgets/framework.dart:4017`
-- `_ImageState.reassemble @ packages/flutter/lib/src/widgets/image.dart:1257`（其内 `_resolveImage()` 在 :1258）
+- [`State.reassemble @ packages/flutter/lib/src/widgets/framework.dart:1055`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L1055)
+- [`Element.reassemble @ packages/flutter/lib/src/widgets/framework.dart:3789`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L3789)
+- [`canUpdate @ packages/flutter/lib/src/widgets/framework.dart:384`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L384)
+- [`updateChild @ packages/flutter/lib/src/widgets/framework.dart:4017`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L4017)
+- [`_ImageState.reassemble @ packages/flutter/lib/src/widgets/image.dart:1257`](../../../flutter/packages/flutter/lib/src/widgets/image.dart#L1257)（其内 `_resolveImage()` 在 :1258）
 
 ### 3.9 为什么热重载不支持改 `main` 入口 / 改 `pubspec`
 
@@ -353,12 +353,12 @@ rootPipelineOwner.flushPaint();
 **（4）`--fast-start` 已彻底移除**。任务书里提到要看它，但本树已经没有：commit `33edd494217`（2025-09-02，"Remove support for experimental `--fast-start` feature"）删掉了 `run.dart` 的 flag、`DebuggingOptions.fastStart`、`Device.supportsFastStart` 与 `run_hot.dart` 里的相关分支。现在 daemon 协议里 `'fastStart': false` 仍作为**兼容占位**保留。
 
 **关键锚点**：
-- `checkDartPluginRegistry @ packages/flutter_tools/lib/src/devfs.dart:624`
-- `entrypointFile @ packages/flutter_tools/lib/src/run_hot.dart:516`
-- `packageFile @ packages/flutter_tools/lib/src/run_hot.dart:1527`
-- `defaultManifestPath @ packages/flutter_tools/lib/src/asset.dart:104`
-- `needsBuild @ packages/flutter_tools/lib/src/asset.dart:280`
-- `shouldRunPub @ packages/flutter_tools/lib/src/commands/run.dart:583`
+- [`checkDartPluginRegistry @ packages/flutter_tools/lib/src/devfs.dart:624`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L624)
+- [`entrypointFile @ packages/flutter_tools/lib/src/run_hot.dart:516`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L516)
+- [`packageFile @ packages/flutter_tools/lib/src/run_hot.dart:1527`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1527)
+- [`defaultManifestPath @ packages/flutter_tools/lib/src/asset.dart:104`](../../../flutter/packages/flutter_tools/lib/src/asset.dart#L104)
+- [`needsBuild @ packages/flutter_tools/lib/src/asset.dart:280`](../../../flutter/packages/flutter_tools/lib/src/asset.dart#L280)
+- [`shouldRunPub @ packages/flutter_tools/lib/src/commands/run.dart:583`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L583)
 
 **常见误解**：
 - ❌「改 `pubspec` 只要按 R 就行」。热重启也是复用同一进程的 frontend_server 状态，`pub get` 依旧不会跑；要靠 `flutter pub get` 或重新 `flutter run`。
@@ -376,18 +376,18 @@ rootPipelineOwner.flushPaint();
 - 会话退出语义：`attach` 里 `stopAppDuringCleanup = false`（run 路径不动它），所以 detach 时**不会杀掉应用**。
 
 **关键锚点**：
-- `AttachCommand @ packages/flutter_tools/lib/src/commands/attach.dart:68`
-- `_attach @ packages/flutter_tools/lib/src/commands/attach.dart:279`
-- `runner.attach @ packages/flutter_tools/lib/src/commands/attach.dart:306`
-- `_discoverVmServiceAndCreateResidentRunner @ packages/flutter_tools/lib/src/commands/attach.dart:367`
-- `HotRunnerFactory.build @ packages/flutter_tools/lib/src/commands/attach.dart:400`
-- `_discoverVmService @ packages/flutter_tools/lib/src/commands/attach.dart:433`
-- `HotRunnerFactory @ packages/flutter_tools/lib/src/commands/attach.dart:504`
-- `HotRunner.attach @ packages/flutter_tools/lib/src/run_hot.dart:246`
-- `HotRunner._attach @ packages/flutter_tools/lib/src/run_hot.dart:259`
-- `ResidentRunner.attach @ packages/flutter_tools/lib/src/resident_runner.dart:1205`
-- `accept @ packages/flutter_tools/lib/src/run_hot.dart:322`
-- `stopAppDuringCleanup @ packages/flutter_tools/lib/src/run_hot.dart:251`
+- [`AttachCommand @ packages/flutter_tools/lib/src/commands/attach.dart:68`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L68)
+- [`_attach @ packages/flutter_tools/lib/src/commands/attach.dart:279`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L279)
+- [`runner.attach @ packages/flutter_tools/lib/src/commands/attach.dart:306`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L306)
+- [`_discoverVmServiceAndCreateResidentRunner @ packages/flutter_tools/lib/src/commands/attach.dart:367`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L367)
+- [`HotRunnerFactory.build @ packages/flutter_tools/lib/src/commands/attach.dart:400`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L400)
+- [`_discoverVmService @ packages/flutter_tools/lib/src/commands/attach.dart:433`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L433)
+- [`HotRunnerFactory @ packages/flutter_tools/lib/src/commands/attach.dart:504`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L504)
+- [`HotRunner.attach @ packages/flutter_tools/lib/src/run_hot.dart:246`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L246)
+- [`HotRunner._attach @ packages/flutter_tools/lib/src/run_hot.dart:259`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L259)
+- [`ResidentRunner.attach @ packages/flutter_tools/lib/src/resident_runner.dart:1205`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1205)
+- [`accept @ packages/flutter_tools/lib/src/run_hot.dart:322`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L322)
+- [`stopAppDuringCleanup @ packages/flutter_tools/lib/src/run_hot.dart:251`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L251)
 
 **为什么这么设计**：`run` 与 `attach` 共享**全部**热重载逻辑（`_reloadSources` 是同一个方法），只在「谁来启动进程、首次 dill 是全量还是增量」上有差别。所以 `needsFullRestart` 这个参数是整条差异的核心开关：run 首次构建已产出 dill，故传 `false`；attach 什么都不知道，故默认 `true`。
 
@@ -400,74 +400,74 @@ rootPipelineOwner.flushPaint();
 
 | # | 符号 | 位置 | 说明 |
 | --- | --- | --- | --- |
-| 1 | `shouldUseHotMode` | `packages/flutter_tools/lib/src/commands/run.dart:592` | debug + --hot + 非 trace-startup 才热重载 |
-| 2 | `createRunner` | `packages/flutter_tools/lib/src/commands/run.dart:675` | HotRunner/WebRunner/ColdRunner 三分支 |
-| 3 | `HotRunner` | `packages/flutter_tools/lib/src/commands/run.dart:690` | run 侧构造点（H-CMD-TO-HOTRELOAD） |
-| 4 | `ColdRunner` | `packages/flutter_tools/lib/src/commands/run.dart:727` | 非热路径 runner |
-| 5 | `HotRunner` | `packages/flutter_tools/lib/src/run_hot.dart:66` | class 声明，热重载会话主体 |
-| 6 | `HotRunner.attach` | `packages/flutter_tools/lib/src/run_hot.dart:246` | 接管已有进程的入口 |
-| 7 | `HotRunner._attach` | `packages/flutter_tools/lib/src/run_hot.dart:259` | 连接 + DevFS 初始化 + 首次同步 |
-| 8 | `HotRunner.run` | `packages/flutter_tools/lib/src/run_hot.dart:372` | 启动 + 首次编译（run 专用） |
-| 9 | `_initDevFS` | `packages/flutter_tools/lib/src/run_hot.dart:472` | 每个 device 建 DevFS |
-| 10 | `_updateDevFS` | `packages/flutter_tools/lib/src/run_hot.dart:480` | 判脏 + asset + update 的编排 |
-| 11 | `_reloadSources` | `packages/flutter_tools/lib/src/run_hot.dart:958` | 全流程主函数（entry anchor / H-BUILD-TO-HOTRELOAD） |
-| 12 | `_reloadSourcesService` | `packages/flutter_tools/lib/src/run_hot.dart:179` | tool 侧同名服务的回调 |
-| 13 | `defaultReloadSourcesHelper` | `packages/flutter_tools/lib/src/run_hot.dart:1172` | 逐 device 发 reload 并校验报告 |
-| 14 | `_reloadDeviceSources` | `packages/flutter_tools/lib/src/run_hot.dart:1252` | 取 isolates 并构造 reload 调用 |
-| 15 | `_defaultReassembleHelper` | `packages/flutter_tools/lib/src/run_hot.dart:1290` | 跳过暂停 isolate，发 reassemble |
-| 16 | `validateReloadReport` | `packages/flutter_tools/lib/src/run_hot.dart:748` | success + notices 判定 |
-| 17 | `ReasonForCancelling` | `packages/flutter_tools/lib/src/run_hot.dart:1582` | 追加「Try performing a hot restart instead.」 |
-| 18 | `ProjectFileInvalidator` | `packages/flutter_tools/lib/src/run_hot.dart:1433` | 判脏器 |
-| 19 | `findInvalidated` | `packages/flutter_tools/lib/src/run_hot.dart:1455` | stat 扫描 + package_config 补检 |
-| 20 | `connectToVmService` | `packages/flutter_tools/lib/src/vmservice.dart:342` | 建 WS 连接并注册 tool 服务 |
-| 21 | `setUpVmService` | `packages/flutter_tools/lib/src/vmservice.dart:176` | 注册 reloadSources/hotRestart 等回调 |
-| 22 | `kReloadSourcesServiceName` | `packages/flutter_tools/lib/src/vmservice.dart:35` | 服务名字面量 'reloadSources' |
-| 23 | `flutterReassemble` | `packages/flutter_tools/lib/src/vmservice.dart:693` | 发 ext.flutter.reassemble |
-| 24 | `kIsolateReloadBarred` | `packages/flutter_tools/lib/src/vmservice.dart:42` | 错误码 1005，需 hot restart |
-| 25 | `ResidentRunner` | `packages/flutter_tools/lib/src/resident_runner.dart:986` | 抽象基类，热/冷共享 |
-| 26 | `ResidentRunner.attach` | `packages/flutter_tools/lib/src/resident_runner.dart:1205` | needsFullRestart 语义声明处 |
-| 27 | `getReloadPath` | `packages/flutter_tools/lib/src/resident_runner.dart:1127` | 产出 main.dart.incremental.dill |
-| 28 | `evictDirtyAssets` | `packages/flutter_tools/lib/src/resident_runner.dart:1598` | reload 后逐出脏 asset/shader |
-| 29 | `TerminalHandler` | `packages/flutter_tools/lib/src/resident_runner.dart:1733` | r/R 按键路由 |
-| 30 | `runHot` | `packages/flutter_tools/lib/src/resident_runner.dart:411` | device 侧启动 + 建 DevFSWriter |
-| 31 | `DevFS` | `packages/flutter_tools/lib/src/devfs.dart:427` | 设备侧虚拟文件系统 |
-| 32 | `DevFS.update` | `packages/flutter_tools/lib/src/devfs.dart:580` | 编译 + 打包 dirtyEntries + 上传 |
-| 33 | `DevFS.updateBundle` | `packages/flutter_tools/lib/src/devfs.dart:721` | 资源脏项收集与逐出登记 |
-| 34 | `_DevFSHttpWriter` | `packages/flutter_tools/lib/src/devfs.dart:269` | HTTP PUT 实现 |
-| 35 | `_startWrite` | `packages/flutter_tools/lib/src/devfs.dart:327` | 带重试与超时的单文件写 |
-| 36 | `DevFSFileContent` | `packages/flutter_tools/lib/src/devfs.dart:56` | 文件内容包装 + isModified |
-| 37 | `resetLastCompiled` | `packages/flutter_tools/lib/src/devfs.dart:569` | reload 被拒后回退编译时间 |
-| 38 | `ResidentCompiler` | `packages/flutter_tools/lib/src/compile.dart:664` | 增量编译接口 |
-| 39 | `DefaultResidentCompiler` | `packages/flutter_tools/lib/src/compile.dart:761` | frontend_server 常驻进程实现 |
-| 40 | `recompile` | `packages/flutter_tools/lib/src/compile.dart:857` | 入队一次增量编译请求 |
-| 41 | `_recompile` | `packages/flutter_tools/lib/src/compile.dart:897` | 写 recompile 行协议 |
-| 42 | `_compile` | `packages/flutter_tools/lib/src/compile.dart:980` | 首编译，拉进程 + 组装参数 |
-| 43 | `accept` | `packages/flutter_tools/lib/src/compile.dart:1236` | 确认增量基线推进 |
-| 44 | `AssetBundle.needsBuild` | `packages/flutter_tools/lib/src/asset.dart:280` | 比 pubspec mtime 决定是否重做资源 |
-| 45 | `_discoverVmServiceAndCreateResidentRunner` | `packages/flutter_tools/lib/src/commands/attach.dart:367` | attach 侧选 runner |
-| 46 | `HotRunnerFactory` | `packages/flutter_tools/lib/src/commands/attach.dart:504` | attach 用的 HotRunner 工厂 |
-| 47 | `reassembleApplication` | `packages/flutter/lib/src/foundation/binding.dart:855` | lockEvents(performReassemble) |
-| 48 | `performReassemble` | `packages/flutter/lib/src/foundation/binding.dart:871` | 基类实现，resetErrorCount |
-| 49 | `initServiceExtensions` | `packages/flutter/lib/src/foundation/binding.dart:596` | 注册 ext.flutter.reassemble |
-| 50 | `BuildOwner.reassemble` | `packages/flutter/lib/src/widgets/framework.dart:3488` | 断言后 root.reassemble() |
-| 51 | `Element.reassemble` | `packages/flutter/lib/src/widgets/framework.dart:3789` | markNeedsBuild + 递归 |
-| 52 | `StatefulElement.reassemble` | `packages/flutter/lib/src/widgets/framework.dart:5977` | 先 state.reassemble 再 super |
-| 53 | `WidgetsBinding.performReassemble` | `packages/flutter/lib/src/widgets/binding.dart:1747` | 调 buildOwner.reassemble |
-| 54 | `RendererBinding.performReassemble` | `packages/flutter/lib/src/rendering/binding.dart:715` | renderView.reassemble + warmUp |
-| 55 | `RendererBinding.drawFrame` | `packages/flutter/lib/src/rendering/binding.dart:701` | 重载后首帧（exit anchor） |
-| 56 | `RenderObject.reassemble` | `packages/flutter/lib/src/rendering/object.dart:2013` | markNeedsLayout/Paint/Semantics |
-| 57 | `SchedulerBinding.scheduleWarmUpFrame` | `packages/flutter/lib/src/scheduler/binding.dart:1040` | 预热帧 |
-| 58 | `PlatformDispatcher.scheduleWarmUpFrame` | `engine/src/flutter/lib/ui/platform_dispatcher.dart:926` | dart:ui 侧 timer 双段执行 |
-| 59 | `EndWarmUpFrame` | `engine/src/flutter/lib/ui/window/platform_configuration.cc:715` | native 收尾 |
-| 60 | `ServiceProtocol` | `engine/src/flutter/runtime/service_protocol.cc:49` | 引擎自有端点集合（不含 reloadSources） |
-| 61 | `ToggleHooks` | `engine/src/flutter/runtime/service_protocol.cc:92` | Dart_RegisterIsolateServiceRequestCallback |
-| 62 | `ServiceProtocol::HandleMessage` | `engine/src/flutter/runtime/service_protocol.cc:187` | 分发到 Handler |
-| 63 | `Shell::HandleServiceProtocolMessage` | `engine/src/flutter/shell/common/shell.cc:1999` | shell 侧查表分发 |
-| 64 | `Shell::OnRootIsolateCreated` | `engine/src/flutter/shell/common/shell.cc:1757` | 把 Shell 注册为 Handler |
-| 65 | `OnServiceProtocolReloadAssetFonts` | `engine/src/flutter/shell/common/shell.cc:2392` | 字体重载（引擎侧真实存在的 hot-reload 端点） |
-| 66 | `DartIsolate::LoadKernel` | `engine/src/flutter/runtime/dart_isolate.cc:731` | Dart_LoadLibraryFromKernel + FinalizeLoading |
-| 67 | `DartIsolate::LoadLibraryFromKernel` | `engine/src/flutter/runtime/dart_isolate.cc:1538` | 延迟加载库的 kernel 入口 |
-| 68 | `UpdateAssetManager` | `engine/src/flutter/shell/common/engine.h:543` | 换 asset manager，注释明说为 hot-reload 新增资源服务 |
+| 1 | `shouldUseHotMode` | [`packages/flutter_tools/lib/src/commands/run.dart:592`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L592) | debug + --hot + 非 trace-startup 才热重载 |
+| 2 | `createRunner` | [`packages/flutter_tools/lib/src/commands/run.dart:675`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L675) | HotRunner/WebRunner/ColdRunner 三分支 |
+| 3 | `HotRunner` | [`packages/flutter_tools/lib/src/commands/run.dart:690`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L690) | run 侧构造点（H-CMD-TO-HOTRELOAD） |
+| 4 | `ColdRunner` | [`packages/flutter_tools/lib/src/commands/run.dart:727`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L727) | 非热路径 runner |
+| 5 | `HotRunner` | [`packages/flutter_tools/lib/src/run_hot.dart:66`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L66) | class 声明，热重载会话主体 |
+| 6 | `HotRunner.attach` | [`packages/flutter_tools/lib/src/run_hot.dart:246`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L246) | 接管已有进程的入口 |
+| 7 | `HotRunner._attach` | [`packages/flutter_tools/lib/src/run_hot.dart:259`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L259) | 连接 + DevFS 初始化 + 首次同步 |
+| 8 | `HotRunner.run` | [`packages/flutter_tools/lib/src/run_hot.dart:372`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L372) | 启动 + 首次编译（run 专用） |
+| 9 | `_initDevFS` | [`packages/flutter_tools/lib/src/run_hot.dart:472`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L472) | 每个 device 建 DevFS |
+| 10 | `_updateDevFS` | [`packages/flutter_tools/lib/src/run_hot.dart:480`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L480) | 判脏 + asset + update 的编排 |
+| 11 | `_reloadSources` | [`packages/flutter_tools/lib/src/run_hot.dart:958`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L958) | 全流程主函数（entry anchor / H-BUILD-TO-HOTRELOAD） |
+| 12 | `_reloadSourcesService` | [`packages/flutter_tools/lib/src/run_hot.dart:179`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L179) | tool 侧同名服务的回调 |
+| 13 | `defaultReloadSourcesHelper` | [`packages/flutter_tools/lib/src/run_hot.dart:1172`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1172) | 逐 device 发 reload 并校验报告 |
+| 14 | `_reloadDeviceSources` | [`packages/flutter_tools/lib/src/run_hot.dart:1252`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1252) | 取 isolates 并构造 reload 调用 |
+| 15 | `_defaultReassembleHelper` | [`packages/flutter_tools/lib/src/run_hot.dart:1290`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1290) | 跳过暂停 isolate，发 reassemble |
+| 16 | `validateReloadReport` | [`packages/flutter_tools/lib/src/run_hot.dart:748`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L748) | success + notices 判定 |
+| 17 | `ReasonForCancelling` | [`packages/flutter_tools/lib/src/run_hot.dart:1582`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1582) | 追加「Try performing a hot restart instead.」 |
+| 18 | `ProjectFileInvalidator` | [`packages/flutter_tools/lib/src/run_hot.dart:1433`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1433) | 判脏器 |
+| 19 | `findInvalidated` | [`packages/flutter_tools/lib/src/run_hot.dart:1455`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1455) | stat 扫描 + package_config 补检 |
+| 20 | `connectToVmService` | [`packages/flutter_tools/lib/src/vmservice.dart:342`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L342) | 建 WS 连接并注册 tool 服务 |
+| 21 | `setUpVmService` | [`packages/flutter_tools/lib/src/vmservice.dart:176`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L176) | 注册 reloadSources/hotRestart 等回调 |
+| 22 | `kReloadSourcesServiceName` | [`packages/flutter_tools/lib/src/vmservice.dart:35`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L35) | 服务名字面量 'reloadSources' |
+| 23 | `flutterReassemble` | [`packages/flutter_tools/lib/src/vmservice.dart:693`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L693) | 发 ext.flutter.reassemble |
+| 24 | `kIsolateReloadBarred` | [`packages/flutter_tools/lib/src/vmservice.dart:42`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L42) | 错误码 1005，需 hot restart |
+| 25 | `ResidentRunner` | [`packages/flutter_tools/lib/src/resident_runner.dart:986`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L986) | 抽象基类，热/冷共享 |
+| 26 | `ResidentRunner.attach` | [`packages/flutter_tools/lib/src/resident_runner.dart:1205`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1205) | needsFullRestart 语义声明处 |
+| 27 | `getReloadPath` | [`packages/flutter_tools/lib/src/resident_runner.dart:1127`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1127) | 产出 main.dart.incremental.dill |
+| 28 | `evictDirtyAssets` | [`packages/flutter_tools/lib/src/resident_runner.dart:1598`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1598) | reload 后逐出脏 asset/shader |
+| 29 | `TerminalHandler` | [`packages/flutter_tools/lib/src/resident_runner.dart:1733`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1733) | r/R 按键路由 |
+| 30 | `runHot` | [`packages/flutter_tools/lib/src/resident_runner.dart:411`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L411) | device 侧启动 + 建 DevFSWriter |
+| 31 | `DevFS` | [`packages/flutter_tools/lib/src/devfs.dart:427`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L427) | 设备侧虚拟文件系统 |
+| 32 | `DevFS.update` | [`packages/flutter_tools/lib/src/devfs.dart:580`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L580) | 编译 + 打包 dirtyEntries + 上传 |
+| 33 | `DevFS.updateBundle` | [`packages/flutter_tools/lib/src/devfs.dart:721`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L721) | 资源脏项收集与逐出登记 |
+| 34 | `_DevFSHttpWriter` | [`packages/flutter_tools/lib/src/devfs.dart:269`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L269) | HTTP PUT 实现 |
+| 35 | `_startWrite` | [`packages/flutter_tools/lib/src/devfs.dart:327`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L327) | 带重试与超时的单文件写 |
+| 36 | `DevFSFileContent` | [`packages/flutter_tools/lib/src/devfs.dart:56`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L56) | 文件内容包装 + isModified |
+| 37 | `resetLastCompiled` | [`packages/flutter_tools/lib/src/devfs.dart:569`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L569) | reload 被拒后回退编译时间 |
+| 38 | `ResidentCompiler` | [`packages/flutter_tools/lib/src/compile.dart:664`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L664) | 增量编译接口 |
+| 39 | `DefaultResidentCompiler` | [`packages/flutter_tools/lib/src/compile.dart:761`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L761) | frontend_server 常驻进程实现 |
+| 40 | `recompile` | [`packages/flutter_tools/lib/src/compile.dart:857`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L857) | 入队一次增量编译请求 |
+| 41 | `_recompile` | [`packages/flutter_tools/lib/src/compile.dart:897`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L897) | 写 recompile 行协议 |
+| 42 | `_compile` | [`packages/flutter_tools/lib/src/compile.dart:980`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L980) | 首编译，拉进程 + 组装参数 |
+| 43 | `accept` | [`packages/flutter_tools/lib/src/compile.dart:1236`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L1236) | 确认增量基线推进 |
+| 44 | `AssetBundle.needsBuild` | [`packages/flutter_tools/lib/src/asset.dart:280`](../../../flutter/packages/flutter_tools/lib/src/asset.dart#L280) | 比 pubspec mtime 决定是否重做资源 |
+| 45 | `_discoverVmServiceAndCreateResidentRunner` | [`packages/flutter_tools/lib/src/commands/attach.dart:367`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L367) | attach 侧选 runner |
+| 46 | `HotRunnerFactory` | [`packages/flutter_tools/lib/src/commands/attach.dart:504`](../../../flutter/packages/flutter_tools/lib/src/commands/attach.dart#L504) | attach 用的 HotRunner 工厂 |
+| 47 | `reassembleApplication` | [`packages/flutter/lib/src/foundation/binding.dart:855`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L855) | lockEvents(performReassemble) |
+| 48 | `performReassemble` | [`packages/flutter/lib/src/foundation/binding.dart:871`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L871) | 基类实现，resetErrorCount |
+| 49 | `initServiceExtensions` | [`packages/flutter/lib/src/foundation/binding.dart:596`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L596) | 注册 ext.flutter.reassemble |
+| 50 | `BuildOwner.reassemble` | [`packages/flutter/lib/src/widgets/framework.dart:3488`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L3488) | 断言后 root.reassemble() |
+| 51 | `Element.reassemble` | [`packages/flutter/lib/src/widgets/framework.dart:3789`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L3789) | markNeedsBuild + 递归 |
+| 52 | `StatefulElement.reassemble` | [`packages/flutter/lib/src/widgets/framework.dart:5977`](../../../flutter/packages/flutter/lib/src/widgets/framework.dart#L5977) | 先 state.reassemble 再 super |
+| 53 | `WidgetsBinding.performReassemble` | [`packages/flutter/lib/src/widgets/binding.dart:1747`](../../../flutter/packages/flutter/lib/src/widgets/binding.dart#L1747) | 调 buildOwner.reassemble |
+| 54 | `RendererBinding.performReassemble` | [`packages/flutter/lib/src/rendering/binding.dart:715`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L715) | renderView.reassemble + warmUp |
+| 55 | `RendererBinding.drawFrame` | [`packages/flutter/lib/src/rendering/binding.dart:701`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L701) | 重载后首帧（exit anchor） |
+| 56 | `RenderObject.reassemble` | [`packages/flutter/lib/src/rendering/object.dart:2013`](../../../flutter/packages/flutter/lib/src/rendering/object.dart#L2013) | markNeedsLayout/Paint/Semantics |
+| 57 | `SchedulerBinding.scheduleWarmUpFrame` | [`packages/flutter/lib/src/scheduler/binding.dart:1040`](../../../flutter/packages/flutter/lib/src/scheduler/binding.dart#L1040) | 预热帧 |
+| 58 | `PlatformDispatcher.scheduleWarmUpFrame` | [`engine/src/flutter/lib/ui/platform_dispatcher.dart:926`](../../../flutter/engine/src/flutter/lib/ui/platform_dispatcher.dart#L926) | dart:ui 侧 timer 双段执行 |
+| 59 | `EndWarmUpFrame` | [`engine/src/flutter/lib/ui/window/platform_configuration.cc:715`](../../../flutter/engine/src/flutter/lib/ui/window/platform_configuration.cc#L715) | native 收尾 |
+| 60 | `ServiceProtocol` | [`engine/src/flutter/runtime/service_protocol.cc:49`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L49) | 引擎自有端点集合（不含 reloadSources） |
+| 61 | `ToggleHooks` | [`engine/src/flutter/runtime/service_protocol.cc:92`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L92) | Dart_RegisterIsolateServiceRequestCallback |
+| 62 | `ServiceProtocol::HandleMessage` | [`engine/src/flutter/runtime/service_protocol.cc:187`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L187) | 分发到 Handler |
+| 63 | `Shell::HandleServiceProtocolMessage` | [`engine/src/flutter/shell/common/shell.cc:1999`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L1999) | shell 侧查表分发 |
+| 64 | `Shell::OnRootIsolateCreated` | [`engine/src/flutter/shell/common/shell.cc:1757`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L1757) | 把 Shell 注册为 Handler |
+| 65 | `OnServiceProtocolReloadAssetFonts` | [`engine/src/flutter/shell/common/shell.cc:2392`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L2392) | 字体重载（引擎侧真实存在的 hot-reload 端点） |
+| 66 | `DartIsolate::LoadKernel` | [`engine/src/flutter/runtime/dart_isolate.cc:731`](../../../flutter/engine/src/flutter/runtime/dart_isolate.cc#L731) | Dart_LoadLibraryFromKernel + FinalizeLoading |
+| 67 | `DartIsolate::LoadLibraryFromKernel` | [`engine/src/flutter/runtime/dart_isolate.cc:1538`](../../../flutter/engine/src/flutter/runtime/dart_isolate.cc#L1538) | 延迟加载库的 kernel 入口 |
+| 68 | `UpdateAssetManager` | [`engine/src/flutter/shell/common/engine.h:543`](../../../flutter/engine/src/flutter/shell/common/engine.h#L543) | 换 asset manager，注释明说为 hot-reload 新增资源服务 |
 
 > 表中共 68 条锚点，覆盖 flutter_tools(Dart) / 框架(Dart) / 引擎(C++) 三层；全部行号由 `verify_anchors.py` 机械校验通过。
 
@@ -478,8 +478,8 @@ rootPipelineOwner.flushPaint();
 **（A）引擎 C++ 侧没有 `reloadSources` 这个端点，也没有 `ReloadSources`/`ReloadKernel` 这两个符号。**
 
 证据（全部可复现）：
-- `grep -rn "ReloadSources\|ReloadKernel" engine/` 全树只命中一个**单元测试名** `SpawningAnIsolateDoesNotReloadKernel`（`engine/src/flutter/runtime/dart_isolate_unittests.cc:607`），不是实现。
-- 引擎自有的 service protocol 端点集合是**硬编码枚举**的（`service_protocol.cc:49` 的 `endpoints_`）：`_flutter.listViews`、`_flutter.screenshot`、`_flutter.screenshotSkp`、`_flutter.runInView`、`_flutter.flushUIThreadTasks`、`_flutter.setAssetBundlePath`、`_flutter.getDisplayRefreshRate`、`_flutter.getSkSLs`、`_flutter.estimateRasterCacheMemory`、`_flutter.reloadAssetFonts`、`_flutter.getPipelineUsage`。**`reloadSources` 不在其中**，也不带 `ext.`/`_flutter.` 前缀。
+- `grep -rn "ReloadSources\|ReloadKernel" engine/` 全树只命中一个**单元测试名** `SpawningAnIsolateDoesNotReloadKernel`（[`engine/src/flutter/runtime/dart_isolate_unittests.cc:607`](../../../flutter/engine/src/flutter/runtime/dart_isolate_unittests.cc#L607)），不是实现。
+- 引擎自有的 service protocol 端点集合是**硬编码枚举**的（[`service_protocol.cc:49`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L49) 的 `endpoints_`）：`_flutter.listViews`、`_flutter.screenshot`、`_flutter.screenshotSkp`、`_flutter.runInView`、`_flutter.flushUIThreadTasks`、`_flutter.setAssetBundlePath`、`_flutter.getDisplayRefreshRate`、`_flutter.getSkSLs`、`_flutter.estimateRasterCacheMemory`、`_flutter.reloadAssetFonts`、`_flutter.getPipelineUsage`。**`reloadSources` 不在其中**，也不带 `ext.`/`_flutter.` 前缀。
 - `git log -S "reloadSources" -- engine/src/flutter/` 与 `git log -S "Dart_ReloadSources" -- .` 均**无输出**（本仓库非浅克隆，93,080 个 commit 全在），说明这不是「最近被删掉」，而是从来没有过引擎侧实现。
 
 **（B）那 `reloadSources` 究竟在哪一层？——在 Dart VM 自己的 service 实现里，本树看不到。**
@@ -487,7 +487,7 @@ rootPipelineOwner.flushPaint();
 - `reloadSources` 是 **Dart VM Service Protocol** 的标准 RPC（面向 VM，不是 Flutter 引擎的 `_flutter.*` 扩展）。它的实现属于 Dart SDK 的 `runtime/vm/service`，而 Dart SDK 在本树**根本不存在**：
   - `DEPS:318` 把 `engine/src/flutter/third_party/dart` 声明为 `Var('dart_git') + '/sdk.git' + '@' + Var('dart_revision')`，`DEPS:58` 固定 `dart_revision = b79f78a71ef8dd6adabeb30e1d820ea6d339ed06`。
   - `git ls-files engine/src/flutter/third_party/dart | wc -l` = **0**；该目录在磁盘上也不存在。
-  - 因此 `Dart_ReloadSources` / `Dart_ReloadKernel` 这两个 `dart_tools_api.h` 里声明的 API，其**实现方（Dart SDK）与调用方（VM service 的 RPC 处理）都在树外**。`dart_tools_api.h` 本身也不在树内（`runtime/service_protocol.cc:19` 只是 `#include` 它）。
+  - 因此 `Dart_ReloadSources` / `Dart_ReloadKernel` 这两个 `dart_tools_api.h` 里声明的 API，其**实现方（Dart SDK）与调用方（VM service 的 RPC 处理）都在树外**。`dart_tools_api.h` 本身也不在树内（[`runtime/service_protocol.cc:19`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L19) 只是 `#include` 它）。
 
 **（C）引擎在这条链路上真正负责的、成对的锚点。**
 
@@ -495,56 +495,56 @@ rootPipelineOwner.flushPaint();
 
 | 侧 | 符号 | 位置 | 职责 |
 | --- | --- | --- | --- |
-| 引擎 | `ServiceProtocol` | `engine/src/flutter/runtime/service_protocol.cc:49` | 端点白名单（不含 reloadSources） |
-| 引擎 | `ToggleHooks` | `engine/src/flutter/runtime/service_protocol.cc:92` | 用 `Dart_RegisterIsolateServiceRequestCallback` 把每个端点挂到 isolate |
-| 引擎 | `Shell::HandleServiceProtocolMessage` | `engine/src/flutter/shell/common/shell.cc:1999` | 收到消息后查 `service_protocol_handlers_` 并分发 |
-| 引擎 | `Shell::OnRootIsolateCreated` | `engine/src/flutter/shell/common/shell.cc:1757` | 把 Shell 自己注册成 Handler |
-| 引擎 | `OnServiceProtocolReloadAssetFonts` | `engine/src/flutter/shell/common/shell.cc:2392` | **唯一**与热重载直接相关的引擎端点 |
-| 引擎 | `Engine::UpdateAssetManager` | `engine/src/flutter/shell/common/engine.h:543` | 换 asset manager（注释明说为 hot-reload 新增资源服务） |
-| 引擎 | `DartIsolate::LoadKernel` | `engine/src/flutter/runtime/dart_isolate.cc:731` | `Dart_LoadLibraryFromKernel` + `Dart_FinalizeLoading`，**只用于启动/重启，不用于 reload** |
-| 引擎 | `Engine::Restart` | `engine/src/flutter/shell/common/engine.cc:203` | 热重启走的路径（重跑 kernel），与 reload 互斥 |
+| 引擎 | `ServiceProtocol` | [`engine/src/flutter/runtime/service_protocol.cc:49`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L49) | 端点白名单（不含 reloadSources） |
+| 引擎 | `ToggleHooks` | [`engine/src/flutter/runtime/service_protocol.cc:92`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L92) | 用 `Dart_RegisterIsolateServiceRequestCallback` 把每个端点挂到 isolate |
+| 引擎 | `Shell::HandleServiceProtocolMessage` | [`engine/src/flutter/shell/common/shell.cc:1999`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L1999) | 收到消息后查 `service_protocol_handlers_` 并分发 |
+| 引擎 | `Shell::OnRootIsolateCreated` | [`engine/src/flutter/shell/common/shell.cc:1757`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L1757) | 把 Shell 自己注册成 Handler |
+| 引擎 | `OnServiceProtocolReloadAssetFonts` | [`engine/src/flutter/shell/common/shell.cc:2392`](../../../flutter/engine/src/flutter/shell/common/shell.cc#L2392) | **唯一**与热重载直接相关的引擎端点 |
+| 引擎 | `Engine::UpdateAssetManager` | [`engine/src/flutter/shell/common/engine.h:543`](../../../flutter/engine/src/flutter/shell/common/engine.h#L543) | 换 asset manager（注释明说为 hot-reload 新增资源服务） |
+| 引擎 | `DartIsolate::LoadKernel` | [`engine/src/flutter/runtime/dart_isolate.cc:731`](../../../flutter/engine/src/flutter/runtime/dart_isolate.cc#L731) | `Dart_LoadLibraryFromKernel` + `Dart_FinalizeLoading`，**只用于启动/重启，不用于 reload** |
+| 引擎 | `Engine::Restart` | [`engine/src/flutter/shell/common/engine.cc:203`](../../../flutter/engine/src/flutter/shell/common/engine.cc#L203) | 热重启走的路径（重跑 kernel），与 reload 互斥 |
 
 **（D）对照 Dart 侧**：tool 侧注册同名服务与真正调用 VM 的 RPC，成对出现：
 
 | 方向 | 锚点 |
 | --- | --- |
-| tool 注册 `reloadSources` 供 IDE 调用 | `setUpVmService @ packages/flutter_tools/lib/src/vmservice.dart:176`（`registerServiceCallback`），`kReloadSourcesServiceName @ packages/flutter_tools/lib/src/vmservice.dart:35` |
-| tool 向 VM 发起 `reloadSources` | `_reloadDeviceSources @ packages/flutter_tools/lib/src/run_hot.dart:1252` → `reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:1261`（带 `rootLibUri`） |
-| tool 发 reassemble 扩展 | `flutterReassemble @ packages/flutter_tools/lib/src/vmservice.dart:693` |
-| 框架注册 reassemble 扩展 | `initServiceExtensions @ packages/flutter/lib/src/foundation/binding.dart:596` |
-| 框架执行 reassemble | `reassembleApplication @ packages/flutter/lib/src/foundation/binding.dart:855` |
+| tool 注册 `reloadSources` 供 IDE 调用 | [`setUpVmService @ packages/flutter_tools/lib/src/vmservice.dart:176`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L176)（`registerServiceCallback`），[`kReloadSourcesServiceName @ packages/flutter_tools/lib/src/vmservice.dart:35`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L35) |
+| tool 向 VM 发起 `reloadSources` | [`_reloadDeviceSources @ packages/flutter_tools/lib/src/run_hot.dart:1252`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1252) → [`reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:1261`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1261)（带 `rootLibUri`） |
+| tool 发 reassemble 扩展 | [`flutterReassemble @ packages/flutter_tools/lib/src/vmservice.dart:693`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L693) |
+| 框架注册 reassemble 扩展 | [`initServiceExtensions @ packages/flutter/lib/src/foundation/binding.dart:596`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L596) |
+| 框架执行 reassemble | [`reassembleApplication @ packages/flutter/lib/src/foundation/binding.dart:855`](../../../flutter/packages/flutter/lib/src/foundation/binding.dart#L855) |
 
 **结论一句话**：热重载的服务协议**落在 Dart VM Service 层，不落在 Flutter 引擎 C++ 层**。引擎只提供「端点注册机制 + 资源/字体重载」；代码热替换是 VM 自己的能力。把它说成「引擎的 `ReloadSources` 函数」是错的。
 
-> 旁证：web 引擎因为**没有** Dart VM 的 reload 能力，只能自己实现 `ext.flutter.disassemble` 并在 hot restart 时清理资源（`engine/src/flutter/lib/web_ui/lib/src/engine/initialization.dart:149`）—— 这恰好反证 native 侧的 reload 不在引擎里。另可参考 `engine/src/flutter/lib/ui/natives.dart:90`：引擎确实会用 `developer.registerExtension` 注册自己的 `ext.*` 扩展（`ext.ui.window.scheduleFrame`），但那个列表里没有 `ext.flutter.reassemble` —— 后者由**框架**注册。
+> 旁证：web 引擎因为**没有** Dart VM 的 reload 能力，只能自己实现 `ext.flutter.disassemble` 并在 hot restart 时清理资源（[`engine/src/flutter/lib/web_ui/lib/src/engine/initialization.dart:149`](../../../flutter/engine/src/flutter/lib/web_ui/lib/src/engine/initialization.dart#L149)）—— 这恰好反证 native 侧的 reload 不在引擎里。另可参考 [`engine/src/flutter/lib/ui/natives.dart:90`](../../../flutter/engine/src/flutter/lib/ui/natives.dart#L90)：引擎确实会用 `developer.registerExtension` 注册自己的 `ext.*` 扩展（`ext.ui.window.scheduleFrame`），但那个列表里没有 `ext.flutter.reassemble` —— 后者由**框架**注册。
 
 ## 6. 与其他流程的衔接
 
 ### 6.1 `H-CMD-TO-HOTRELOAD`（← FLOW-01，direction: in）
 
 - **from（FLOW-01 交出什么）**：`RunCommand.runCommand` 完成全局选项消费、`getBuildInfo()`、设备选择与 `pub get` 之后，把「目标设备 + 调试选项 + 构建模式」交给 `createRunner`。
-- **to（本文接入点）**：`HotRunner @ packages/flutter_tools/lib/src/run_hot.dart:66`（实测该行即 `class HotRunner extends ResidentRunner {`）。
-- **实测行号**：`runCommand @ packages/flutter_tools/lib/src/commands/run.dart:769`；`createRunner @ packages/flutter_tools/lib/src/commands/run.dart:675`；构造 `HotRunner` 在 `packages/flutter_tools/lib/src/commands/run.dart:690`；随后 `runner.run` 在 `packages/flutter_tools/lib/src/commands/run.dart:860`。
+- **to（本文接入点）**：[`HotRunner @ packages/flutter_tools/lib/src/run_hot.dart:66`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L66)（实测该行即 `class HotRunner extends ResidentRunner {`）。
+- **实测行号**：[`runCommand @ packages/flutter_tools/lib/src/commands/run.dart:769`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L769)；[`createRunner @ packages/flutter_tools/lib/src/commands/run.dart:675`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L675)；构造 `HotRunner` 在 [`packages/flutter_tools/lib/src/commands/run.dart:690`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L690)；随后 `runner.run` 在 [`packages/flutter_tools/lib/src/commands/run.dart:860`](../../../flutter/packages/flutter_tools/lib/src/commands/run.dart#L860)。
 - **给 FLOW-01 的边界信息**：热模式的判定在 `shouldUseHotMode`（:592），**不看设备能力**，只看 `buildInfo.isDebug`、`--hot`（默认 true）、`--trace-startup`。所以「命令生命周期决定了后面能不能热重载」这句话是成立的，但判据全在 run 命令内部。
 
 ### 6.2 `H-BUILD-TO-HOTRELOAD`（← FLOW-02，direction: in）
 
 - **from（FLOW-02 交出什么）**：首次构建产出 kernel（`app.dill`）+ 整套 `flutter_assets/`，并被部署到设备；进程存活，进入驻留阶段。
-- **to（本文接入点）**：`HotRunner._reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:958`（实测该行即 `Future<OperationResult> _reloadSources({`）。
-- **实测行号**：`_reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:958`；其内部 `_updateDevFS` 调用在 `packages/flutter_tools/lib/src/run_hot.dart:985`；`DevFS.update @ packages/flutter_tools/lib/src/devfs.dart:580`。
-- **给 FLOW-02 的回执（三条边界）**：① 本文的判脏是 **mtime**（`findInvalidated`，:1455），与 FLOW-02 `build_system` 的 **FileStoreStrategy.hash** 是两套独立机制，不要混写；② 热重载复用 dill 走 `--incremental` + 可选 `--initialize-from-dill`（`compile.dart:1001`/`:1022`），与 `KernelSnapshot` 的 AOT 路径互斥；③ 推给设备的增量产物名是 `main.dart.incremental.dill`（`getReloadPath`，`resident_runner.dart:1127`），**不是** `app.dill.incremental.dill`，且它不由 build_system 的 Target 图管理。
+- **to（本文接入点）**：[`HotRunner._reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:958`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L958)（实测该行即 `Future<OperationResult> _reloadSources({`）。
+- **实测行号**：[`_reloadSources @ packages/flutter_tools/lib/src/run_hot.dart:958`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L958)；其内部 `_updateDevFS` 调用在 [`packages/flutter_tools/lib/src/run_hot.dart:985`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L985)；[`DevFS.update @ packages/flutter_tools/lib/src/devfs.dart:580`](../../../flutter/packages/flutter_tools/lib/src/devfs.dart#L580)。
+- **给 FLOW-02 的回执（三条边界）**：① 本文的判脏是 **mtime**（`findInvalidated`，:1455），与 FLOW-02 `build_system` 的 **FileStoreStrategy.hash** 是两套独立机制，不要混写；② 热重载复用 dill 走 `--incremental` + 可选 `--initialize-from-dill`（[`compile.dart:1001`](../../../flutter/packages/flutter_tools/lib/src/compile.dart#L1001)/`:1022`），与 `KernelSnapshot` 的 AOT 路径互斥；③ 推给设备的增量产物名是 `main.dart.incremental.dill`（`getReloadPath`，[`resident_runner.dart:1127`](../../../flutter/packages/flutter_tools/lib/src/resident_runner.dart#L1127)），**不是** `app.dill.incremental.dill`，且它不由 build_system 的 Target 图管理。
 
 ### 6.3 向后衔接（普通引用，不新增 anchor_id）
 
-- **重载后的首帧**：reassemble 把整棵 RenderObject 树标脏并 `scheduleWarmUpFrame()`，帧最终回到 `RendererBinding.drawFrame @ packages/flutter/lib/src/rendering/binding.dart:701`（`flushLayout`/`flushCompositingBits`/`flushPaint` → `compositeFrame` → `flushSemantics`）。此处只作普通引用，**不在冻结 anchor 表内**。
+- **重载后的首帧**：reassemble 把整棵 RenderObject 树标脏并 `scheduleWarmUpFrame()`，帧最终回到 [`RendererBinding.drawFrame @ packages/flutter/lib/src/rendering/binding.dart:701`](../../../flutter/packages/flutter/lib/src/rendering/binding.dart#L701)（`flushLayout`/`flushCompositingBits`/`flushPaint` → `compositeFrame` → `flushSemantics`）。此处只作普通引用，**不在冻结 anchor 表内**。
 - **与 FLOW-05/FLOW-06 的分界**：本文交付到 `drawFrame` 入口与「全量重算」这一事实；`flushLayout`/`flushPaint` 内部、Layer/DisplayList 生成、Impeller 光栅化均属 FLOW-05/FLOW-06。
 - **与 FLOW-08 的分界**：`Element.reassemble` 的递归传播属本文；`canUpdate`/`updateChild` 的复用判定细节属 FLOW-08。
 
 ## 7. open_questions
 
-1. **`reloadSources` 到底谁应答**：tool 注册了同名服务（`vmservice.dart:176`），引擎端点集合不含它（`service_protocol.cc:49`），VM Service 协议里它又是 VM 标准 RPC。当 IDE 直接对 app 发 `reloadSources` 时，是 VM 应答还是被 tool 的注册覆盖？本树无法运行验证，需要在真机上 `--verbose` 抓 VM service 流量确认。**这是本文 confidence 的唯一软肋。**
+1. **`reloadSources` 到底谁应答**：tool 注册了同名服务（[`vmservice.dart:176`](../../../flutter/packages/flutter_tools/lib/src/vmservice.dart#L176)），引擎端点集合不含它（[`service_protocol.cc:49`](../../../flutter/engine/src/flutter/runtime/service_protocol.cc#L49)），VM Service 协议里它又是 VM 标准 RPC。当 IDE 直接对 app 发 `reloadSources` 时，是 VM 应答还是被 tool 的注册覆盖？本树无法运行验证，需要在真机上 `--verbose` 抓 VM service 流量确认。**这是本文 confidence 的唯一软肋。**
 2. **`Dart_ReloadSources` 的真实签名与语义**：声明在 `dart_tools_api.h`（树外），实现随 Dart SDK（`DEPS:58`）。它是否等价于 `Dart_ReloadKernel`、是否支持 partial reload，均无法在本树确认。
 3. **reassemble 与并发 build 的竞态窗口**：`Element.reassemble` 的文档明确承认「a Timer or a debugging session could trigger a build with reloaded code *before* reassemble is called」，并要求用户代码「resilient」。实际窗口大小与触发概率无法在本树度量。
-4. **mtime 判脏的失效场景**：Windows 秒级截断有专门处理（`run_hot.dart:1483` 附近），但 NFS / 容器 overlay / 系统时钟回拨下是否会漏判，需要实测。git checkout 保留 mtime 导致的漏判是已知理论风险。
+4. **mtime 判脏的失效场景**：Windows 秒级截断有专门处理（[`run_hot.dart:1483`](../../../flutter/packages/flutter_tools/lib/src/run_hot.dart#L1483) 附近），但 NFS / 容器 overlay / 系统时钟回拨下是否会漏判，需要实测。git checkout 保留 mtime 导致的漏判是已知理论风险。
 5. **热重载后 State 保留的精确边界**：本文给出的是「对象图保住、初始化副作用丢失」这一定性结论；若要给出「哪些字段一定不变」的精确清单，需要结合 Dart VM 的 hot reload 语义（树外）才能定论。
-6. **`--fast-start` 移除后是否有替代路径**：commit `33edd494217` 删除了实现，daemon 协议仍留 `'fastStart': false` 占位（`daemon.dart:1731`）。是否有新机制替代它的「最小化启动」意图，未在本树找到。
+6. **`--fast-start` 移除后是否有替代路径**：commit `33edd494217` 删除了实现，daemon 协议仍留 `'fastStart': false` 占位（[`daemon.dart:1731`](../../../flutter/packages/flutter_tools/lib/src/commands/daemon.dart#L1731)）。是否有新机制替代它的「最小化启动」意图，未在本树找到。

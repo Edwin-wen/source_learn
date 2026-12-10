@@ -79,7 +79,7 @@ open_questions:
 
 ## 1. 一句话总览
 
-入口是 `TieringManager::OnInterruptTick`（`src/execution/tiering-manager.cc:602`）——它由 Ignition 或 Sparkplug 的
+入口是 `TieringManager::OnInterruptTick`（[`src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602)）——它由 Ignition 或 Sparkplug 的
 `FeedbackCell::interrupt_budget_` 被减到负数后经 `Runtime_BytecodeBudgetInterrupt_*` 回调进来；
 它在同一个函数里完成三件不同的事：给还没有反馈向量的函数**发反馈向量并升 Sparkplug**、
 对已热但还没升到顶层的函数**算出该去 Maglev 还是 TurboFan**、
@@ -93,9 +93,9 @@ open_questions:
 **顶层优化层（TurboFan 的 Sea-of-Nodes 前端 + Turboshaft 的中后端，两段拼起来产出 `CodeKind::TURBOFAN_JS`）** →
 **失败回退层（deopt，重建未优化帧后回到 Ignition，必要时立刻被 interpreter entry trampoline 再送回 Sparkplug）**。
 
-出口在 `PipelineImpl::OptimizeTurbofanGraph`（`src/compiler/pipeline.cc:1884`）结束后——此后
+出口在 `PipelineImpl::OptimizeTurbofanGraph`（[`src/compiler/pipeline.cc:1884`](../../../v8/src/compiler/pipeline.cc#L1884)）结束后——此后
 TurboFan 的图被翻译成 Turboshaft 图，后端全部由 Turboshaft 承担，交给
-`CodeGenerator::AssembleCode`（`src/compiler/backend/code-generator.cc:232`）落到机器码。
+`CodeGenerator::AssembleCode`（[`src/compiler/backend/code-generator.cc:232`](../../../v8/src/compiler/backend/code-generator.cc#L232)）落到机器码。
 
 **本树最关键的一条现状（与旧博客印象相反）**：`--turboshaft` 在 16.1.0 已是默认 `true`，
 且 `DEFINE_NEG_NEG_IMPLICATION(turboshaft, turbofan)` 把「没有 Turboshaft 就没有 TurboFan」写成了硬约束；
@@ -164,18 +164,18 @@ sequenceDiagram
 **做什么**
 
 `interrupt budget` 是一个挂在**闭包级** `FeedbackCell` 上的 32 位整数
-（`src/objects/feedback-cell.h:70` 的 `int32_t interrupt_budget_`），不是一个「调用计数」。
+（[`src/objects/feedback-cell.h:70`](../../../v8/src/objects/feedback-cell.h#L70) 的 `int32_t interrupt_budget_`），不是一个「调用计数」。
 它的语义是「还能再执行多少**字节的字节码**」，所以额度 = 调用次数 × 字节码长度，
 这样短函数和长函数在同一个阈值上消耗的「执行量」是可比的。
 
 三个前端各自减它，减到负数再回调：
 
-- **Ignition**：`InterpreterAssembler::DecreaseInterruptBudget`（`src/interpreter/interpreter-assembler.cc:1191`）
+- **Ignition**：`InterpreterAssembler::DecreaseInterruptBudget`（[`src/interpreter/interpreter-assembler.cc:1191`](../../../v8/src/interpreter/interpreter-assembler.cc#L1191)）
   先 `UpdateInterruptBudget`（`:1175`）把 weight 加上当前字节码长度写回，`new_budget < 0` 才进
   `Runtime::kBytecodeBudgetInterrupt_Ignition`（或带栈检查的 WithStackCheck 变体）。
   **循环回边**处由 `JumpBackward`（`:1248`）减预算；
   **函数入口**处不经过 `InterpreterAssembler`，而是在 x64 的
-  `Generate_InterpreterEntryTrampoline`（`src/builtins/x64/builtins-x64.cc:1208`）里直接
+  `Generate_InterpreterEntryTrampoline`（[`src/builtins/x64/builtins-x64.cc:1208`](../../../v8/src/builtins/x64/builtins-x64.cc#L1208)）里直接
   `subl FieldOperand(feedback_cell, offsetof(FeedbackCell, interrupt_budget_)), r11`
   再 `j(less, &budget_interrupt)`（`:1348-1351`），失败分支调
   `Runtime::kBytecodeBudgetInterrupt_Ignition`（`:1424`）。
@@ -184,38 +184,38 @@ sequenceDiagram
   `80ff72fab9c Reland "[interpreter] Move interrupt budget reduction to function entry"`
   （2026-04-16）的提交信息明写「Move interrupt budget reduction from Return to function entry
   in InterpreterEntryTrampoline」，与代码现状一致。
-- **Sparkplug**：`BaselineCompiler::UpdateInterruptBudgetAndJumpToLabel`（`src/baseline/baseline-compiler.cc:1056`）
+- **Sparkplug**：`BaselineCompiler::UpdateInterruptBudgetAndJumpToLabel`（[`src/baseline/baseline-compiler.cc:1056`](../../../v8/src/baseline/baseline-compiler.cc#L1056)）
   调 `BaselineAssembler::AddToInterruptBudgetAndJumpIfNotExceeded`
-  （`src/baseline/x64/baseline-assembler-x64-inl.h:667`），在 x64 上是 `addl` + `j(greater_equal)` 两条指令，
+  （[`src/baseline/x64/baseline-assembler-x64-inl.h:667`](../../../v8/src/baseline/x64/baseline-assembler-x64-inl.h#L667)），在 x64 上是 `addl` + `j(greater_equal)` 两条指令，
   失败才 `Runtime::kBytecodeBudgetInterrupt_Sparkplug`。
 - **Maglev**：不走 bytecode，走自己的 IR 节点 `ReduceInterruptBudgetForLoop` /
-  `ReduceInterruptBudgetForEntry`（`src/maglev/x64/maglev-ir-x64.cc:1212` / `:1226`），
-  由 `HandleInterruptsAndTiering`（`src/maglev/x64/maglev-ir-x64.cc:1160`）分别调
+  `ReduceInterruptBudgetForEntry`（[`src/maglev/x64/maglev-ir-x64.cc:1212`](../../../v8/src/maglev/x64/maglev-ir-x64.cc#L1212) / `:1226`），
+  由 `HandleInterruptsAndTiering`（[`src/maglev/x64/maglev-ir-x64.cc:1160`](../../../v8/src/maglev/x64/maglev-ir-x64.cc#L1160)）分别调
   `Runtime::kBytecodeBudgetLoopInterrupt_Maglev`（`:1177`）和 `Runtime::kBytecodeBudgetInterrupt_Maglev`（`:1186`）。
 
 **关键锚点**
 
-- `TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`
-- `InterpreterAssembler::DecreaseInterruptBudget @ src/interpreter/interpreter-assembler.cc:1191`
-- `InterpreterAssembler::UpdateInterruptBudget @ src/interpreter/interpreter-assembler.cc:1175`
-- `InterpreterAssembler::JumpBackward @ src/interpreter/interpreter-assembler.cc:1248`
-- `Generate_InterpreterEntryTrampoline @ src/builtins/x64/builtins-x64.cc:1208`
-- `JumpLoop @ src/interpreter/interpreter-generator.cc:2473`
-- `Runtime_BytecodeBudgetInterrupt_Ignition @ src/runtime/runtime-internal.cc:482`
-- `Runtime_BytecodeBudgetInterrupt_Sparkplug @ src/runtime/runtime-internal.cc:491`
-- `Runtime_BytecodeBudgetInterrupt_Maglev @ src/runtime/runtime-internal.cc:495`
-- `BytecodeBudgetInterrupt @ src/runtime/runtime-internal.cc:461`
-- `BaselineAssembler::AddToInterruptBudgetAndJumpIfNotExceeded @ src/baseline/x64/baseline-assembler-x64-inl.h:667`
-- `kMaxInterruptBudget @ src/execution/tiering-manager.cc:198`
-- `InterruptBudgetFor @ src/execution/tiering-manager.cc:210`
-- `TieringManager::InterruptBudgetFor @ src/execution/tiering-manager.cc:281`
+- [`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602)
+- [`InterpreterAssembler::DecreaseInterruptBudget @ src/interpreter/interpreter-assembler.cc:1191`](../../../v8/src/interpreter/interpreter-assembler.cc#L1191)
+- [`InterpreterAssembler::UpdateInterruptBudget @ src/interpreter/interpreter-assembler.cc:1175`](../../../v8/src/interpreter/interpreter-assembler.cc#L1175)
+- [`InterpreterAssembler::JumpBackward @ src/interpreter/interpreter-assembler.cc:1248`](../../../v8/src/interpreter/interpreter-assembler.cc#L1248)
+- [`Generate_InterpreterEntryTrampoline @ src/builtins/x64/builtins-x64.cc:1208`](../../../v8/src/builtins/x64/builtins-x64.cc#L1208)
+- [`JumpLoop @ src/interpreter/interpreter-generator.cc:2473`](../../../v8/src/interpreter/interpreter-generator.cc#L2473)
+- [`Runtime_BytecodeBudgetInterrupt_Ignition @ src/runtime/runtime-internal.cc:482`](../../../v8/src/runtime/runtime-internal.cc#L482)
+- [`Runtime_BytecodeBudgetInterrupt_Sparkplug @ src/runtime/runtime-internal.cc:491`](../../../v8/src/runtime/runtime-internal.cc#L491)
+- [`Runtime_BytecodeBudgetInterrupt_Maglev @ src/runtime/runtime-internal.cc:495`](../../../v8/src/runtime/runtime-internal.cc#L495)
+- [`BytecodeBudgetInterrupt @ src/runtime/runtime-internal.cc:461`](../../../v8/src/runtime/runtime-internal.cc#L461)
+- [`BaselineAssembler::AddToInterruptBudgetAndJumpIfNotExceeded @ src/baseline/x64/baseline-assembler-x64-inl.h:667`](../../../v8/src/baseline/x64/baseline-assembler-x64-inl.h#L667)
+- [`kMaxInterruptBudget @ src/execution/tiering-manager.cc:198`](../../../v8/src/execution/tiering-manager.cc#L198)
+- [`InterruptBudgetFor @ src/execution/tiering-manager.cc:210`](../../../v8/src/execution/tiering-manager.cc#L210)
+- [`TieringManager::InterruptBudgetFor @ src/execution/tiering-manager.cc:281`](../../../v8/src/execution/tiering-manager.cc#L281)
 
 **决策表在代码里长什么样**
 
 `OnInterruptTick` 不是一张 `switch`，而是**顺序判据 + 一个 return**，顺序本身就是优先级：
 
 1. 先把「这一帧是不是第一次升 Sparkplug」算出来：`FirstTimeTierUpToSparkplug`
-   （`src/execution/tiering-manager.cc:173`）。它的判据是「没有反馈向量」**或**
+   （[`src/execution/tiering-manager.cc:173`](../../../v8/src/execution/tiering-manager.cc#L173)）。它的判据是「没有反馈向量」**或**
    「仍在 Ignition 且能编 baseline 且 `cached_tiering_decision == kPending`」。
 2. 没有反馈向量就现场建（`JSDispatchTable` 无关，这里是 `JSFunction::CreateAndAttachFeedbackVector`），
    并把 `cached_tiering_decision` 预置成 `kEarlySparkplug`（`:631`），
@@ -229,7 +229,7 @@ sequenceDiagram
 6. `!isolate_->use_optimizer()` 就抬预算后返回（`:687`）；`use_optimizer()` 的实现是
    `(v8_flags.turbofan || v8_flags.maglev) && !serializer_enabled_ && CpuFeatures::SupportsOptimizer() && !is_precise_count_code_coverage()`。
 7. 之后才是 `MaybeOptimizeFrame`（`:352`），最后由 `ShouldOptimize`（`:447`）产出
-   `OptimizationDecision`（`src/execution/tiering-manager.cc:63`）：
+   `OptimizationDecision`（[`src/execution/tiering-manager.cc:63`](../../../v8/src/execution/tiering-manager.cc#L63)）：
    `OptimizationDecision::Maglev`（`:65`）/ `OptimizationDecision::TurbofanHotAndStable`（`:70`）/ `DoNotOptimize`（`:74`）。
 
 `ShouldOptimize` 的判据顺序（同样顺序即优先级）：
@@ -244,7 +244,7 @@ sequenceDiagram
 - 字节码长度 > `--max-optimized-bytecode-size`（默认 60KB）→ `DoNotOptimize`。
 - 否则 `TurbofanHotAndStable`。
 
-额度本身由 `InterruptBudgetFor`（自由函数，`src/execution/tiering-manager.cc:210`）按「当前 tier + 是否已请求 OSR」算，
+额度本身由 `InterruptBudgetFor`（自由函数，[`src/execution/tiering-manager.cc:210`](../../../v8/src/execution/tiering-manager.cc#L210)）按「当前 tier + 是否已请求 OSR」算，
 外层 `TieringManager::InterruptBudgetFor`（`:281`）先处理「首次升 Sparkplug」与「函数太大」两个特例，
 再 `ScaleInterruptBudget(invocations, bytecode_length)` 并 clamp 到 `kMaxInterruptBudget = INT_MAX/2`
 （注释解释了为什么不是 `INT_MAX`：前向跳转做加法会溢出）。
@@ -257,7 +257,7 @@ sequenceDiagram
 - **决策与编译分离（`SetTieringRequest` 而不是直接编）**：
   如果 `OnInterruptTick` 里直接起编译，编译耗时就落在**这一次**热调用的临界路径上，
   而且此时函数正处在一个可能被 deopt 的帧里。用 `JSDispatchTable` 改 entrypoint、
-  到**下一次调用**才进 `TieringBuiltinImpl`（`src/builtins/js-trampoline-assembler.cc:112`），
+  到**下一次调用**才进 `TieringBuiltinImpl`（[`src/builtins/js-trampoline-assembler.cc:112`](../../../v8/src/builtins/js-trampoline-assembler.cc#L112)），
   既把编译挪出了当前帧，又保证「新代码没装好前，函数仍在跑旧代码」。
 - **反馈向量必须比首轮优化更早到**：Sparkplug 之后才允许升 Maglev 的那一次 `return`，
   对应注释 `TODO(jgruber): ... a linear tiering system ...`（`:646`）——
@@ -284,7 +284,7 @@ Sparkplug 的输入是**已经存在的 `BytecodeArray`**，输出是一个 `Cod
 accumulator 落在同一个硬件寄存器。所以「Sparkplug 帧」和「Ignition 帧」布局兼容，
 这也是它不需要 deopt 就能和 Ignition 互换的原因。
 
-`BaselineCompiler::GenerateCode`（`src/baseline/baseline-compiler.cc:333`）实际是**两遍线性扫描**：
+`BaselineCompiler::GenerateCode`（[`src/baseline/baseline-compiler.cc:333`](../../../v8/src/baseline/baseline-compiler.cc#L333)）实际是**两遍线性扫描**：
 
 - 第一遍 `RCS_BASELINE_SCOPE(PreVisit)`：先用 `HandlerTable` 把异常处理入口标成合法间接跳转目标
   （注释明写：开了 CFI 才允许间接跳进 baseline code），再 `PreVisitSingleBytecode()` 逐条预扫描；
@@ -294,7 +294,7 @@ accumulator 落在同一个硬件寄存器。所以「Sparkplug 帧」和「Igni
 `Build()`（`:373`）把 `CodeDesc` 装成 `Factory::CodeBuilder`（`:382` 显式传 `CodeKind::BASELINE`），
 并把 `BytecodeOffsetTable`（VLQ 编码的 pc↔bytecode offset 映射）挂上去。
 
-进入 Sparkplug 的判据是 `CanCompileWithBaseline`（`src/baseline/baseline.cc:22`）：
+进入 Sparkplug 的判据是 `CanCompileWithBaseline`（[`src/baseline/baseline.cc:22`](../../../v8/src/baseline/baseline.cc#L22)）：
 `--sparkplug` 开启、`--sparkplug-needs-short-builtins` 时要求 short builtin calls 可用、
 SFI 有 `BytecodeArray`、调试器不要求每次调用检查、
 有 `DebugInfo` 时不能有 `HasBreakInfo()` / `HasInstrumentedBytecodeArray()`
@@ -303,21 +303,21 @@ SFI 有 `BytecodeArray`、调试器不要求每次调用检查、
 
 **关键锚点**
 
-- `BaselineCompiler::GenerateCode @ src/baseline/baseline-compiler.cc:333`
-- `BaselineCompiler::Build @ src/baseline/baseline-compiler.cc:373`
-- `CodeKind::BASELINE @ src/baseline/baseline-compiler.cc:382`
-- `CanCompileWithBaseline @ src/baseline/baseline.cc:22`
-- `GenerateBaselineCode @ src/baseline/baseline.cc:56`
-- `BaselineCompiler::VisitJumpLoop @ src/baseline/baseline-compiler.cc:3046`
-- `BaselineCompiler::UpdateInterruptBudgetAndJumpToLabel @ src/baseline/baseline-compiler.cc:1056`
-- `FirstTimeTierUpToSparkplug @ src/execution/tiering-manager.cc:173`
-- `BaselineBatchCompiler @ src/baseline/baseline-batch-compiler.h:21`
-- `BaselineBatchCompiler::EnqueueFunction @ src/baseline/baseline-batch-compiler.cc:299`
-- `Compiler::CompileBaseline @ src/codegen/compiler.cc:3444`
-- `Compiler::CompileSharedWithBaseline @ src/codegen/compiler.cc:3393`
-- `Generate_InterpreterEntryTrampoline @ src/builtins/x64/builtins-x64.cc:1208`
-- `InstallBaselineCode @ src/builtins/x64/builtins-x64.cc:1466`
-- `Runtime_InstallBaselineCode @ src/runtime/runtime-compiler.cc:255`
+- [`BaselineCompiler::GenerateCode @ src/baseline/baseline-compiler.cc:333`](../../../v8/src/baseline/baseline-compiler.cc#L333)
+- [`BaselineCompiler::Build @ src/baseline/baseline-compiler.cc:373`](../../../v8/src/baseline/baseline-compiler.cc#L373)
+- [`CodeKind::BASELINE @ src/baseline/baseline-compiler.cc:382`](../../../v8/src/baseline/baseline-compiler.cc#L382)
+- [`CanCompileWithBaseline @ src/baseline/baseline.cc:22`](../../../v8/src/baseline/baseline.cc#L22)
+- [`GenerateBaselineCode @ src/baseline/baseline.cc:56`](../../../v8/src/baseline/baseline.cc#L56)
+- [`BaselineCompiler::VisitJumpLoop @ src/baseline/baseline-compiler.cc:3046`](../../../v8/src/baseline/baseline-compiler.cc#L3046)
+- [`BaselineCompiler::UpdateInterruptBudgetAndJumpToLabel @ src/baseline/baseline-compiler.cc:1056`](../../../v8/src/baseline/baseline-compiler.cc#L1056)
+- [`FirstTimeTierUpToSparkplug @ src/execution/tiering-manager.cc:173`](../../../v8/src/execution/tiering-manager.cc#L173)
+- [`BaselineBatchCompiler @ src/baseline/baseline-batch-compiler.h:21`](../../../v8/src/baseline/baseline-batch-compiler.h#L21)
+- [`BaselineBatchCompiler::EnqueueFunction @ src/baseline/baseline-batch-compiler.cc:299`](../../../v8/src/baseline/baseline-batch-compiler.cc#L299)
+- [`Compiler::CompileBaseline @ src/codegen/compiler.cc:3444`](../../../v8/src/codegen/compiler.cc#L3444)
+- [`Compiler::CompileSharedWithBaseline @ src/codegen/compiler.cc:3393`](../../../v8/src/codegen/compiler.cc#L3393)
+- [`Generate_InterpreterEntryTrampoline @ src/builtins/x64/builtins-x64.cc:1208`](../../../v8/src/builtins/x64/builtins-x64.cc#L1208)
+- [`InstallBaselineCode @ src/builtins/x64/builtins-x64.cc:1466`](../../../v8/src/builtins/x64/builtins-x64.cc#L1466)
+- [`Runtime_InstallBaselineCode @ src/runtime/runtime-compiler.cc:255`](../../../v8/src/runtime/runtime-compiler.cc#L255)
 
 **为什么这么设计**
 
@@ -333,7 +333,7 @@ Sparkplug 在编译期就把这些解完了，运行时只留原生指令和到�
 armed 则走 `Builtin::kBaselineOnStackReplacement`。因为帧布局和 Ignition 一致，
 OSR 到 baseline 只需要把「解释器帧」改标签。
 
-第三条是**不做 deopt**：`CodeKindCanDeoptimize`（`src/objects/code-kind.h:88`）的实现是
+第三条是**不做 deopt**：`CodeKindCanDeoptimize`（[`src/objects/code-kind.h:88`](../../../v8/src/objects/code-kind.h#L88)）的实现是
 `CodeKindIsOptimizedJSFunction(kind) || wasm`，`BASELINE` 不在其中。
 Sparkplug 里没有投机假设，所以没有「假设崩了要退回去」这件事——
 它的所有慢路径都是共享 builtin，走的是和 Ignition 一样的 IC。
@@ -353,13 +353,13 @@ Sparkplug 里没有投机假设，所以没有「假设崩了要退回去」这�
 
 **做什么**
 
-`MaglevCompiler::Compile`（`src/maglev/maglev-compiler.cc:90`）的骨架是一串
+`MaglevCompiler::Compile`（[`src/maglev/maglev-compiler.cc:90`](../../../v8/src/maglev/maglev-compiler.cc#L90)）的骨架是一串
 「TRACE_EVENT + SYNCHRONIZATION_POINT + GraphProcessor」的阶段序列，全部在
 `MaglevCompilationInfo` 和 `Graph` 上跑：
 
 1. `Graph::New(compilation_info)`；
 2. `MaglevGraphBuilder graph_builder(...); graph_builder.Build()`（`:167`，`Build` 定义在
-   `src/maglev/maglev-graph-builder.cc:16815`）；
+   [`src/maglev/maglev-graph-builder.cc:16815`](../../../v8/src/maglev/maglev-graph-builder.cc#L16815)）；
 3. `--maglev-non-eager-inlining` 时跑 `MaglevInliner::Run()`；
 4. `--maglev-truncation` 且 `graph->may_have_truncation()`：先
    `GraphBackwardProcessor<PropagateTruncationProcessor>` 再 `GraphProcessor<TruncationProcessor>`；
@@ -369,10 +369,10 @@ Sparkplug 里没有投机假设，所以没有「假设崩了要退回去」这�
 7. 预分配：`DeadNodeSweepingProcessor` / `ValueLocationConstraintProcessor` / `MaxCallDepthProcessor` /
    `LiveRangeAndNextUseProcessor` / `DecompressedUseMarkingProcessor`；
 8. `StraightForwardRegisterAllocator allocator(compilation_info, graph, &regalloc_info)`
-   （`src/maglev/maglev-regalloc.cc:372` 的 `AllocateRegisters`）；
+   （[`src/maglev/maglev-regalloc.cc:372`](../../../v8/src/maglev/maglev-regalloc.cc#L372) 的 `AllocateRegisters`）；
 9. 栈槽上限检查：`tagged_stack_slots() + untagged_stack_slots() > kMaxStackSlots` 就 `return false`
    （注释解释了原因：prologue 一次减 sp，帧大于一页就可能跨过 guard page）；
-10. `MaglevCodeGenerator` 的 `Assemble()`（`src/maglev/maglev-code-generator.cc:1804`）。
+10. `MaglevCodeGenerator` 的 `Assemble()`（[`src/maglev/maglev-code-generator.cc:1804`](../../../v8/src/maglev/maglev-code-generator.cc#L1804)）。
 
 `MaglevCodeGenerator::Generate`（`:1829`）在 `--maglev-build-code-on-background` 为真时
 只是把已经 assemble 好的 `code_` 取出来，否则在 `main_thread_local_isolate` 上 `BuildCodeObject`（`:2047`），
@@ -380,40 +380,40 @@ Sparkplug 里没有投机假设，所以没有「假设崩了要退回去」这�
 
 **关键锚点**
 
-- `MaglevCompiler::Compile @ src/maglev/maglev-compiler.cc:90`
-- `MaglevCompiler::GenerateCode @ src/maglev/maglev-compiler.cc:316`
-- `MaglevGraphBuilder @ src/maglev/maglev-graph-builder.h:102`
-- `MaglevGraphBuilder::Build @ src/maglev/maglev-graph-builder.cc:16815`
-- `StraightForwardRegisterAllocator @ src/maglev/maglev-regalloc.h:154`
-- `StraightForwardRegisterAllocator::AllocateRegisters @ src/maglev/maglev-regalloc.cc:372`
-- `MaglevCodeGenerator::Assemble @ src/maglev/maglev-code-generator.cc:1804`
-- `MaglevCodeGenerator::Generate @ src/maglev/maglev-code-generator.cc:1829`
-- `MaglevCodeGenerator::BuildCodeObject @ src/maglev/maglev-code-generator.cc:2047`
-- `CodeKind::MAGLEV @ src/maglev/maglev-code-generator.cc:2066`
-- `Graph @ src/maglev/maglev-graph.h:57`
-- `NodeBase @ src/maglev/maglev-ir.h:2080`
-- `GapMove @ src/maglev/maglev-ir.h:10489`
-- `MaglevAssembler @ src/maglev/maglev-assembler.h:99`
-- `MaglevCompilationJob @ src/maglev/maglev-concurrent-dispatcher.h:26`
-- `MaglevCompilationJob::PrepareJobImpl @ src/maglev/maglev-concurrent-dispatcher.cc:125`
-- `MaglevCompilationJob::ExecuteJobImpl @ src/maglev/maglev-concurrent-dispatcher.cc:147`
-- `MaglevCompilationJob::FinalizeJobImpl @ src/maglev/maglev-concurrent-dispatcher.cc:171`
+- [`MaglevCompiler::Compile @ src/maglev/maglev-compiler.cc:90`](../../../v8/src/maglev/maglev-compiler.cc#L90)
+- [`MaglevCompiler::GenerateCode @ src/maglev/maglev-compiler.cc:316`](../../../v8/src/maglev/maglev-compiler.cc#L316)
+- [`MaglevGraphBuilder @ src/maglev/maglev-graph-builder.h:102`](../../../v8/src/maglev/maglev-graph-builder.h#L102)
+- [`MaglevGraphBuilder::Build @ src/maglev/maglev-graph-builder.cc:16815`](../../../v8/src/maglev/maglev-graph-builder.cc#L16815)
+- [`StraightForwardRegisterAllocator @ src/maglev/maglev-regalloc.h:154`](../../../v8/src/maglev/maglev-regalloc.h#L154)
+- [`StraightForwardRegisterAllocator::AllocateRegisters @ src/maglev/maglev-regalloc.cc:372`](../../../v8/src/maglev/maglev-regalloc.cc#L372)
+- [`MaglevCodeGenerator::Assemble @ src/maglev/maglev-code-generator.cc:1804`](../../../v8/src/maglev/maglev-code-generator.cc#L1804)
+- [`MaglevCodeGenerator::Generate @ src/maglev/maglev-code-generator.cc:1829`](../../../v8/src/maglev/maglev-code-generator.cc#L1829)
+- [`MaglevCodeGenerator::BuildCodeObject @ src/maglev/maglev-code-generator.cc:2047`](../../../v8/src/maglev/maglev-code-generator.cc#L2047)
+- [`CodeKind::MAGLEV @ src/maglev/maglev-code-generator.cc:2066`](../../../v8/src/maglev/maglev-code-generator.cc#L2066)
+- [`Graph @ src/maglev/maglev-graph.h:57`](../../../v8/src/maglev/maglev-graph.h#L57)
+- [`NodeBase @ src/maglev/maglev-ir.h:2080`](../../../v8/src/maglev/maglev-ir.h#L2080)
+- [`GapMove @ src/maglev/maglev-ir.h:10489`](../../../v8/src/maglev/maglev-ir.h#L10489)
+- [`MaglevAssembler @ src/maglev/maglev-assembler.h:99`](../../../v8/src/maglev/maglev-assembler.h#L99)
+- [`MaglevCompilationJob @ src/maglev/maglev-concurrent-dispatcher.h:26`](../../../v8/src/maglev/maglev-concurrent-dispatcher.h#L26)
+- [`MaglevCompilationJob::PrepareJobImpl @ src/maglev/maglev-concurrent-dispatcher.cc:125`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L125)
+- [`MaglevCompilationJob::ExecuteJobImpl @ src/maglev/maglev-concurrent-dispatcher.cc:147`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L147)
+- [`MaglevCompilationJob::FinalizeJobImpl @ src/maglev/maglev-concurrent-dispatcher.cc:171`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L171)
 
 **为什么这么设计（以及「复用了什么」的准确答案）**
 
 Maglev 的图与 TurboFan 的图**不是同一种东西，也不共享代码**：
 
 - TurboFan 是 Sea-of-Nodes（节点 + effect/control 链，靠 scheduler 变成基本块序）；
-- Maglev 是显式 SSA CFG（`Graph` 持有 `BasicBlock`，`NodeBase`（`src/maglev/maglev-ir.h:2080`）
+- Maglev 是显式 SSA CFG（`Graph` 持有 `BasicBlock`，`NodeBase`（[`src/maglev/maglev-ir.h:2080`](../../../v8/src/maglev/maglev-ir.h#L2080)）
   用位域存 opcode/输入数/属性），走一遍前向抽象解释（`KnownNodeAspects`）而不是 effect 链。
 
 它**复用的后端部分是**（这是本条必答问题里最容易答错的地方）：
 
-1. **操作数表示**：`src/maglev/maglev-regalloc-data.h:76` 的
-   `compiler::InstructionOperand* operands()` 与 `src/maglev/maglev-ir.h:10489` 的
+1. **操作数表示**：[`src/maglev/maglev-regalloc-data.h:76`](../../../v8/src/maglev/maglev-regalloc-data.h#L76) 的
+   `compiler::InstructionOperand* operands()` 与 [`src/maglev/maglev-ir.h:10489`](../../../v8/src/maglev/maglev-ir.h#L10489) 的
    `GapMove(uint64_t, compiler::AllocatedOperand, compiler::AllocatedOperand)`
    直接复用了 backend 的 `InstructionOperand` / `AllocatedOperand` 类型；
-2. **`MacroAssembler` 这一层**：`MaglevAssembler`（`src/maglev/maglev-assembler.h:99`）
+2. **`MacroAssembler` 这一层**：`MaglevAssembler`（[`src/maglev/maglev-assembler.h:99`](../../../v8/src/maglev/maglev-assembler.h#L99)）
    `: public MacroAssembler`，和 TurboFan 后端最终用的是同一个汇编器基类；
 3. **safepoint 表的表示**：`src/codegen/maglev-safepoint-table.h`（独立一套 Maglev 版本，
    与 TurboFan 的 `src/codegen/safepoint-table.h` 并列）。
@@ -445,7 +445,7 @@ Maglev 与 TurboFan 毫无关系：Maglev 自己出 `CodeKind::MAGLEV` 的机器
 
 两个函数是 `PipelineImpl` 的两个相邻步骤，分界很清楚：
 
-- `PipelineImpl::CreateGraph`（`src/compiler/pipeline.cc:1850`）——**图构造**：
+- `PipelineImpl::CreateGraph`（[`src/compiler/pipeline.cc:1850`](../../../v8/src/compiler/pipeline.cc#L1850)）——**图构造**：
   `RUN_MAYBE_ABORT(GraphBuilderPhase, linkage)`（`GraphBuilderPhase` 定义在 `:908`，
   内部调 `BuildGraphFromBytecode` 把字节码变成 Sea-of-Nodes 图），
   然后 `RUN_MAYBE_ABORT(InliningPhase)`；
@@ -468,25 +468,25 @@ Maglev 与 TurboFan 毫无关系：Maglev 自己出 `CodeKind::MAGLEV` 的机器
 
 **关键锚点**
 
-- `PipelineImpl::CreateGraph @ src/compiler/pipeline.cc:1850`
-- `PipelineImpl::OptimizeTurbofanGraph @ src/compiler/pipeline.cc:1884`
-- `PipelineImpl @ src/compiler/pipeline.cc:162`
-- `Pipeline @ src/compiler/pipeline.h:70`
-- `PipelineCompilationJob::PrepareJobImpl @ src/compiler/pipeline.cc:702`
-- `PipelineCompilationJob::ExecuteJobImpl @ src/compiler/pipeline.cc:785`
-- `PipelineCompilationJob::FinalizeJobImpl @ src/compiler/pipeline.cc:854`
-- `GenerateCodeFromTurboshaftGraph @ src/compiler/pipeline.cc:478`
-- `Pipeline::NewCompilationJob @ src/compiler/pipeline.cc:3440`
-- `CompileTurbofan @ src/codegen/compiler.cc:1145`
-- `CompileTurbofan_NotConcurrent @ src/codegen/compiler.cc:1006`
-- `CompileTurbofan_Concurrent @ src/codegen/compiler.cc:1061`
-- `TurbofanCompilationJob @ src/codegen/compiler.h:477`
-- `OptimizedCompilationJob @ src/codegen/compiler.h:415`
+- [`PipelineImpl::CreateGraph @ src/compiler/pipeline.cc:1850`](../../../v8/src/compiler/pipeline.cc#L1850)
+- [`PipelineImpl::OptimizeTurbofanGraph @ src/compiler/pipeline.cc:1884`](../../../v8/src/compiler/pipeline.cc#L1884)
+- [`PipelineImpl @ src/compiler/pipeline.cc:162`](../../../v8/src/compiler/pipeline.cc#L162)
+- [`Pipeline @ src/compiler/pipeline.h:70`](../../../v8/src/compiler/pipeline.h#L70)
+- [`PipelineCompilationJob::PrepareJobImpl @ src/compiler/pipeline.cc:702`](../../../v8/src/compiler/pipeline.cc#L702)
+- [`PipelineCompilationJob::ExecuteJobImpl @ src/compiler/pipeline.cc:785`](../../../v8/src/compiler/pipeline.cc#L785)
+- [`PipelineCompilationJob::FinalizeJobImpl @ src/compiler/pipeline.cc:854`](../../../v8/src/compiler/pipeline.cc#L854)
+- [`GenerateCodeFromTurboshaftGraph @ src/compiler/pipeline.cc:478`](../../../v8/src/compiler/pipeline.cc#L478)
+- [`Pipeline::NewCompilationJob @ src/compiler/pipeline.cc:3440`](../../../v8/src/compiler/pipeline.cc#L3440)
+- [`CompileTurbofan @ src/codegen/compiler.cc:1145`](../../../v8/src/codegen/compiler.cc#L1145)
+- [`CompileTurbofan_NotConcurrent @ src/codegen/compiler.cc:1006`](../../../v8/src/codegen/compiler.cc#L1006)
+- [`CompileTurbofan_Concurrent @ src/codegen/compiler.cc:1061`](../../../v8/src/codegen/compiler.cc#L1061)
+- [`TurbofanCompilationJob @ src/codegen/compiler.h:477`](../../../v8/src/codegen/compiler.h#L477)
+- [`OptimizedCompilationJob @ src/codegen/compiler.h:415`](../../../v8/src/codegen/compiler.h#L415)
 
 **为什么这么设计**
 
 三阶段（Prepare / Execute / Finalize）的分工写在 `OptimizedCompilationJob` 的类注释里
-（`src/codegen/compiler.h:415` 上方）：Prepare 在主线程、Execute 在后台（**不能做堆分配、不能解句柄**）、
+（[`src/codegen/compiler.h:415`](../../../v8/src/codegen/compiler.h#L415) 上方）：Prepare 在主线程、Execute 在后台（**不能做堆分配、不能解句柄**）、
 Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurbofanGraph` 都被放在
 `ExecuteJobImpl`（`:785`）里跑，说明它们**设计上就是后台可执行的**；
 `OptimizeTurbofanGraph` 内部还显式注释「We selectively Unpark inside OptimizeTurbofanGraph」，
@@ -501,9 +501,9 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
 > 「`OptimizeTurbofanGraph` 是 TurboFan 的最后一步，跑完就出机器码。」
 
 不是。它跑完只是得到一个**已调度**的图。`ExecuteJobImpl` 紧接着调
-`CreateGraphFromTurbofan`（`src/compiler/turboshaft/pipelines.h:218`）把这张图翻译成 Turboshaft 图，
+`CreateGraphFromTurbofan`（[`src/compiler/turboshaft/pipelines.h:218`](../../../v8/src/compiler/turboshaft/pipelines.h#L218)）把这张图翻译成 Turboshaft 图，
 再 `OptimizeTurboshaftGraph`（`:221`），最后
-`GenerateCodeFromTurboshaftGraph`（`src/compiler/pipeline.cc:478`）做
+`GenerateCodeFromTurboshaftGraph`（[`src/compiler/pipeline.cc:478`](../../../v8/src/compiler/pipeline.cc#L478)）做
 `PrepareForInstructionSelection` → `SelectInstructions` → `AllocateRegisters` → `AssembleCode`。
 **指令选择、寄存器分配、发射全部在 Turboshaft 侧**，TurboFan 的
 `PipelineImpl::AllocateRegisters` / `FinalizeCode` / `CommitDependencies`
@@ -513,7 +513,7 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
 
 **做什么（本树实测的分工，第 5 节另有专表）**
 
-- `PipelineCompilationJob::ExecuteJobImpl`（`src/compiler/pipeline.cc:785`）是唯一的分流点：
+- `PipelineCompilationJob::ExecuteJobImpl`（[`src/compiler/pipeline.cc:785`](../../../v8/src/compiler/pipeline.cc#L785)）是唯一的分流点：
   - `V8_UNLIKELY(v8_flags.turbolev)` → `turboshaft_pipeline.CreateGraphWithMaglev(...)`（`:803`）；
   - 否则 → `PipelineImpl::CreateGraph`（`:807`）→ `PipelineImpl::OptimizeTurbofanGraph`（`:812`）
     → `turboshaft_pipeline.CreateGraphFromTurbofan(...)`（`:817`）；
@@ -521,48 +521,48 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
     与 `GenerateCodeFromTurboshaftGraph(...)`（`:828`）。
 
 - Turboshaft 的 reducer 体系由三层模板元编程撑起来：
-  `reducer_list<>` / `reducer_list_to_stack`（`src/compiler/turboshaft/reducer-traits.h:65`）
+  `reducer_list<>` / `reducer_list_to_stack`（[`src/compiler/turboshaft/reducer-traits.h:65`](../../../v8/src/compiler/turboshaft/reducer-traits.h#L65)）
   把「reducer 列表」折叠成**编译期的继承栈**；
-  `BuildReducerStack`（`src/compiler/turboshaft/assembler.h:978`）把栈落成类型；
-  `TURBOSHAFT_REDUCER_BOILERPLATE`（`src/compiler/turboshaft/assembler.h:1022`）给每个 reducer
+  `BuildReducerStack`（[`src/compiler/turboshaft/assembler.h:978`](../../../v8/src/compiler/turboshaft/assembler.h#L978)）把栈落成类型；
+  `TURBOSHAFT_REDUCER_BOILERPLATE`（[`src/compiler/turboshaft/assembler.h:1022`](../../../v8/src/compiler/turboshaft/assembler.h#L1022)）给每个 reducer
   注入 `Asm()` / `ScopedVar` / `CatchScope` / `ReducerList`。
   所以「加一个优化 pass」= 往 reducer 列表里插一个模板，**零虚函数调用**。
 
-- IR 的形态：`Opcode`（`src/compiler/turboshaft/operations.h:392`）由
+- IR 的形态：`Opcode`（[`src/compiler/turboshaft/operations.h:392`](../../../v8/src/compiler/turboshaft/operations.h#L392)）由
   `TURBOSHAFT_OPERATION_LIST` 宏展开成 enum；`Operation`（`:979`）是
   `struct alignas(OpIndex) Operation`，操作数是 `OpIndex`（Sidetable 里的下标）而不是指针，
   具体操作类型由 `OperationT<Derived>`（`:1184`）CRTP 派生。
 
-- 后端接线：`AssembleCodePhase`（`src/compiler/turboshaft/register-allocation-phase.h:203`）
+- 后端接线：`AssembleCodePhase`（[`src/compiler/turboshaft/register-allocation-phase.h:203`](../../../v8/src/compiler/turboshaft/register-allocation-phase.h#L203)）
   的 `Run` 只是 `code_generator->AssembleCode()`（`:210`），
-  `InstructionSelector::ForTurboshaft`（`src/compiler/backend/instruction-selector.h:434`）
+  `InstructionSelector::ForTurboshaft`（[`src/compiler/backend/instruction-selector.h:434`](../../../v8/src/compiler/backend/instruction-selector.h#L434)）
   的入参里图是 `turboshaft::Graph*`——**没有 `ForTurbofan` 版本**（契约 E16）。
 
 **关键锚点**
 
-- `TurboshaftPipelineKind @ src/compiler/turboshaft/phase.h:181`
-- `OptimizeTurboshaftGraph @ src/compiler/turboshaft/pipelines.h:221`
-- `CreateGraphFromTurbofan @ src/compiler/turboshaft/pipelines.h:218`
-- `CreateGraphWithMaglev @ src/compiler/turboshaft/pipelines.h:184`
-- `Turboshaft::Pipeline @ src/compiler/turboshaft/pipelines.h:64`
-- `PrepareForInstructionSelection @ src/compiler/turboshaft/pipelines.h:292`
-- `SelectInstructions @ src/compiler/turboshaft/pipelines.h:346`
-- `AllocateRegisters @ src/compiler/turboshaft/pipelines.h:396`
-- `AssembleCode @ src/compiler/turboshaft/pipelines.h:470`
-- `FinalizeCode @ src/compiler/turboshaft/pipelines.h:528`
-- `CommitDependencies @ src/compiler/turboshaft/pipelines.h:590`
-- `Opcode @ src/compiler/turboshaft/operations.h:392`
-- `Operation @ src/compiler/turboshaft/operations.h:979`
-- `reducer_list_to_stack @ src/compiler/turboshaft/reducer-traits.h:65`
-- `BuildReducerStack @ src/compiler/turboshaft/assembler.h:978`
-- `TURBOSHAFT_REDUCER_BOILERPLATE @ src/compiler/turboshaft/assembler.h:1022`
-- `AssembleCodePhase @ src/compiler/turboshaft/register-allocation-phase.h:203`
-- `InstructionSelector::ForTurboshaft @ src/compiler/backend/instruction-selector.h:434`
-- `InstructionSelector::SelectInstructions @ src/compiler/backend/instruction-selector.h:460`
-- `TurbolevFrontendPipeline @ src/compiler/turboshaft/turbolev-frontend-pipeline.h:17`
-- `TurbolevGraphBuildingPhase @ src/compiler/turboshaft/turbolev-graph-builder.h:19`
-- `TurboshaftAssemblerBuiltinCompilationJob @ src/compiler/pipeline.cc:2273`
-- `CodeAssemblerTurboshaftCompilationJob @ src/compiler/pipeline.cc:2465`
+- [`TurboshaftPipelineKind @ src/compiler/turboshaft/phase.h:181`](../../../v8/src/compiler/turboshaft/phase.h#L181)
+- [`OptimizeTurboshaftGraph @ src/compiler/turboshaft/pipelines.h:221`](../../../v8/src/compiler/turboshaft/pipelines.h#L221)
+- [`CreateGraphFromTurbofan @ src/compiler/turboshaft/pipelines.h:218`](../../../v8/src/compiler/turboshaft/pipelines.h#L218)
+- [`CreateGraphWithMaglev @ src/compiler/turboshaft/pipelines.h:184`](../../../v8/src/compiler/turboshaft/pipelines.h#L184)
+- [`Turboshaft::Pipeline @ src/compiler/turboshaft/pipelines.h:64`](../../../v8/src/compiler/turboshaft/pipelines.h#L64)
+- [`PrepareForInstructionSelection @ src/compiler/turboshaft/pipelines.h:292`](../../../v8/src/compiler/turboshaft/pipelines.h#L292)
+- [`SelectInstructions @ src/compiler/turboshaft/pipelines.h:346`](../../../v8/src/compiler/turboshaft/pipelines.h#L346)
+- [`AllocateRegisters @ src/compiler/turboshaft/pipelines.h:396`](../../../v8/src/compiler/turboshaft/pipelines.h#L396)
+- [`AssembleCode @ src/compiler/turboshaft/pipelines.h:470`](../../../v8/src/compiler/turboshaft/pipelines.h#L470)
+- [`FinalizeCode @ src/compiler/turboshaft/pipelines.h:528`](../../../v8/src/compiler/turboshaft/pipelines.h#L528)
+- [`CommitDependencies @ src/compiler/turboshaft/pipelines.h:590`](../../../v8/src/compiler/turboshaft/pipelines.h#L590)
+- [`Opcode @ src/compiler/turboshaft/operations.h:392`](../../../v8/src/compiler/turboshaft/operations.h#L392)
+- [`Operation @ src/compiler/turboshaft/operations.h:979`](../../../v8/src/compiler/turboshaft/operations.h#L979)
+- [`reducer_list_to_stack @ src/compiler/turboshaft/reducer-traits.h:65`](../../../v8/src/compiler/turboshaft/reducer-traits.h#L65)
+- [`BuildReducerStack @ src/compiler/turboshaft/assembler.h:978`](../../../v8/src/compiler/turboshaft/assembler.h#L978)
+- [`TURBOSHAFT_REDUCER_BOILERPLATE @ src/compiler/turboshaft/assembler.h:1022`](../../../v8/src/compiler/turboshaft/assembler.h#L1022)
+- [`AssembleCodePhase @ src/compiler/turboshaft/register-allocation-phase.h:203`](../../../v8/src/compiler/turboshaft/register-allocation-phase.h#L203)
+- [`InstructionSelector::ForTurboshaft @ src/compiler/backend/instruction-selector.h:434`](../../../v8/src/compiler/backend/instruction-selector.h#L434)
+- [`InstructionSelector::SelectInstructions @ src/compiler/backend/instruction-selector.h:460`](../../../v8/src/compiler/backend/instruction-selector.h#L460)
+- [`TurbolevFrontendPipeline @ src/compiler/turboshaft/turbolev-frontend-pipeline.h:17`](../../../v8/src/compiler/turboshaft/turbolev-frontend-pipeline.h#L17)
+- [`TurbolevGraphBuildingPhase @ src/compiler/turboshaft/turbolev-graph-builder.h:19`](../../../v8/src/compiler/turboshaft/turbolev-graph-builder.h#L19)
+- [`TurboshaftAssemblerBuiltinCompilationJob @ src/compiler/pipeline.cc:2273`](../../../v8/src/compiler/pipeline.cc#L2273)
+- [`CodeAssemblerTurboshaftCompilationJob @ src/compiler/pipeline.cc:2465`](../../../v8/src/compiler/pipeline.cc#L2465)
 
 **为什么这么设计（为什么后来要重做一层 IR）**
 
@@ -570,11 +570,11 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
 
 1. **Sea-of-Nodes 的可验证性差**：`TFPipelineData` 里有一个
    `may_have_unverifiable_graph_`，初值直接是 `v8_flags.turboshaft`
-   （`src/compiler/pipeline-data-inl.h:74`），注释是
+   （[`src/compiler/pipeline-data-inl.h:74`](../../../v8/src/compiler/pipeline-data-inl.h#L74)），注释是
    「RawMachineAssembler generally produces graphs which cannot be verified」。
    换句话说，旧 IR 上「验证图」这件事本身就得按来源打折扣。
 2. **表驱动的 reduce 让 pass 组合变成编译期的事**：`reducer_list_insert_at` /
-   `reducer_list_append`（`src/compiler/turboshaft/reducer-traits.h:53` / `:59`）
+   `reducer_list_append`（[`src/compiler/turboshaft/reducer-traits.h:53`](../../../v8/src/compiler/turboshaft/reducer-traits.h#L53) / `:59`）
    让「在某个 pass 前后插一个 reducer」成为类型层面的操作，
    而 Sea-of-Nodes 的 `GraphReducer` 是运行期虚调用链。
 3. **操作数用下标而不是指针**：`OpIndex` + `OperationBuffer` 让图可以整体复制、
@@ -587,12 +587,12 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
 > 「`--no-turboshaft` 会退回纯 Sea-of-Nodes 后端。」
 
 本树里**不会**。`src/` 内只有 2 处读取 `v8_flags.turboshaft`
-（`src/compiler/pipeline-data-inl.h:74`、`src/compiler/js-intrinsic-lowering.cc:309`），
+（[`src/compiler/pipeline-data-inl.h:74`](../../../v8/src/compiler/pipeline-data-inl.h#L74)、[`src/compiler/js-intrinsic-lowering.cc:309`](../../../v8/src/compiler/js-intrinsic-lowering.cc#L309)），
 都只影响「图能不能被验证」与一个 intrinsic 的降低方式，
 **没有任何一处用它来选择 frontend 或跳过 Turboshaft 阶段**。
 `--no-turboshaft` 的实际效果是通过
 `DEFINE_NEG_NEG_IMPLICATION(turboshaft, turbofan)`
-（`src/flags/flag-definitions.h:1700`，注释在 `:1699`「Can't use Turbofan without Turboshaft.」）
+（[`src/flags/flag-definitions.h:1700`](../../../v8/src/flags/flag-definitions.h#L1700)，注释在 `:1699`「Can't use Turbofan without Turboshaft.」）
 把 `--turbofan` 也关掉，从而让顶层消失。
 所以在本树，**Turboshaft 是必选后端，TurboFan 是可选的 Sea-of-Nodes 前端**。
 
@@ -603,15 +603,15 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
 两类触发，代码里分得很清：
 
 - **eager**：优化帧自己执行中的 guard 失败，直接跳进编译器生成的 deopt 出口
-  （`DeoptimizeKind` 定义在 `src/common/globals.h:1072`，取值 `kEager` / `kLazyAfterFastCall` / `kLazy`）。
+  （`DeoptimizeKind` 定义在 [`src/common/globals.h:1072`](../../../v8/src/common/globals.h#L1072)，取值 `kEager` / `kLazyAfterFastCall` / `kLazy`）。
 - **lazy**：优化帧**不在 CPU 上**（正等被调用者返回）时，依赖失效——
   典型是 map 被 deprecate、字段 constness 变了、原型被改。此时无法立刻改它的栈帧，
   于是走「标记 + 改返回地址」：`Code::SetMarkedForDeoptimization`
-  （`src/objects/code.cc:196`）先把 code 标脏并把 `JSDispatchTable` 的 entrypoint 换成
+  （[`src/objects/code.cc:196`](../../../v8/src/objects/code.cc#L196)）先把 code 标脏并把 `JSDispatchTable` 的 entrypoint 换成
   `InterpreterEntryTrampoline`（`:214`）或 `CompileLazy`（`:249`），
   对一批「预期稳定、值得立刻重优化」的 `LazyDeoptimizeReason`
-  还会挂 `TieringBuiltin::kMarkLazyDeoptimized`（`src/builtins/js-trampoline-assembler.cc:174`）。
-  然后 `Deoptimizer::DeoptimizeMarkedCode`（`src/deoptimizer/deoptimizer.cc:457`）
+  还会挂 `TieringBuiltin::kMarkLazyDeoptimized`（[`src/builtins/js-trampoline-assembler.cc:174`](../../../v8/src/builtins/js-trampoline-assembler.cc#L174)）。
+  然后 `Deoptimizer::DeoptimizeMarkedCode`（[`src/deoptimizer/deoptimizer.cc:457`](../../../v8/src/deoptimizer/deoptimizer.cc#L457)）
   遍历栈、把返回 PC 换成 deopt 入口。
 
 `Deoptimizer::DeoptimizeFunction`（`:527`）是单函数的入口：
@@ -626,29 +626,29 @@ Finalize 在主线程（**不能改依赖**）。`CreateGraph` 与 `OptimizeTurb
 `kUnoptimizedFunction` 帧的 PC 由 `DispatchBuiltinFor`（`:2082`）决定，
 只会是 `Builtin::kInterpreterEnterAtNextBytecode` 或
 `Builtin::kInterpreterEnterAtBytecode`（重启帧则是 `kRestartFrameTrampoline`）。
-$x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/builtins-x64.cc:5746`），
+$x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（[`src/builtins/x64/builtins-x64.cc:5746`](../../../v8/src/builtins/x64/builtins-x64.cc#L5746)），
 由 `Generate_DeoptimizationEntry_Eager`（`:6193`）与 `_Lazy`（`:6197`）包装；
 它先把所有 xmm 与通用寄存器存到栈上，之后 C++ 侧才能读到 `FrameDescription`。
 
 **关键锚点**
 
-- `Deoptimizer::DeoptimizeFunction @ src/deoptimizer/deoptimizer.cc:527`
-- `Deoptimizer::DeoptimizeAll @ src/deoptimizer/deoptimizer.cc:507`
-- `Deoptimizer::DeoptimizeMarkedCode @ src/deoptimizer/deoptimizer.cc:457`
-- `Deoptimizer::DoComputeOutputFrames @ src/deoptimizer/deoptimizer.cc:1718`
-- `Deoptimizer::DoComputeUnoptimizedFrame @ src/deoptimizer/deoptimizer.cc:2091`
-- `DispatchBuiltinFor @ src/deoptimizer/deoptimizer.cc:2082`
-- `Deoptimizer::ComputeOutputFrames @ src/deoptimizer/deoptimizer.cc:689`
-- `Deoptimizer @ src/deoptimizer/deoptimizer.h:37`
-- `Code::SetMarkedForDeoptimization @ src/objects/code.cc:196`
-- `DeoptimizeKind @ src/common/globals.h:1072`
-- `Generate_DeoptimizationEntry @ src/builtins/x64/builtins-x64.cc:5746`
-- `Generate_DeoptimizationEntry_Eager @ src/builtins/x64/builtins-x64.cc:6193`
-- `Generate_InterpreterEnterAtBytecode @ src/builtins/x64/builtins-x64.cc:2028`
-- `Generate_InterpreterEnterAtNextBytecode @ src/builtins/x64/builtins-x64.cc:1978`
-- `Generate_InterpreterOnStackReplacement_ToBaseline @ src/builtins/x64/builtins-x64.cc:6259`
-- `CodeKindCanDeoptimize @ src/objects/code-kind.h:88`
-- `CachedTieringDecision @ src/common/globals.h:3030`
+- [`Deoptimizer::DeoptimizeFunction @ src/deoptimizer/deoptimizer.cc:527`](../../../v8/src/deoptimizer/deoptimizer.cc#L527)
+- [`Deoptimizer::DeoptimizeAll @ src/deoptimizer/deoptimizer.cc:507`](../../../v8/src/deoptimizer/deoptimizer.cc#L507)
+- [`Deoptimizer::DeoptimizeMarkedCode @ src/deoptimizer/deoptimizer.cc:457`](../../../v8/src/deoptimizer/deoptimizer.cc#L457)
+- [`Deoptimizer::DoComputeOutputFrames @ src/deoptimizer/deoptimizer.cc:1718`](../../../v8/src/deoptimizer/deoptimizer.cc#L1718)
+- [`Deoptimizer::DoComputeUnoptimizedFrame @ src/deoptimizer/deoptimizer.cc:2091`](../../../v8/src/deoptimizer/deoptimizer.cc#L2091)
+- [`DispatchBuiltinFor @ src/deoptimizer/deoptimizer.cc:2082`](../../../v8/src/deoptimizer/deoptimizer.cc#L2082)
+- [`Deoptimizer::ComputeOutputFrames @ src/deoptimizer/deoptimizer.cc:689`](../../../v8/src/deoptimizer/deoptimizer.cc#L689)
+- [`Deoptimizer @ src/deoptimizer/deoptimizer.h:37`](../../../v8/src/deoptimizer/deoptimizer.h#L37)
+- [`Code::SetMarkedForDeoptimization @ src/objects/code.cc:196`](../../../v8/src/objects/code.cc#L196)
+- [`DeoptimizeKind @ src/common/globals.h:1072`](../../../v8/src/common/globals.h#L1072)
+- [`Generate_DeoptimizationEntry @ src/builtins/x64/builtins-x64.cc:5746`](../../../v8/src/builtins/x64/builtins-x64.cc#L5746)
+- [`Generate_DeoptimizationEntry_Eager @ src/builtins/x64/builtins-x64.cc:6193`](../../../v8/src/builtins/x64/builtins-x64.cc#L6193)
+- [`Generate_InterpreterEnterAtBytecode @ src/builtins/x64/builtins-x64.cc:2028`](../../../v8/src/builtins/x64/builtins-x64.cc#L2028)
+- [`Generate_InterpreterEnterAtNextBytecode @ src/builtins/x64/builtins-x64.cc:1978`](../../../v8/src/builtins/x64/builtins-x64.cc#L1978)
+- [`Generate_InterpreterOnStackReplacement_ToBaseline @ src/builtins/x64/builtins-x64.cc:6259`](../../../v8/src/builtins/x64/builtins-x64.cc#L6259)
+- [`CodeKindCanDeoptimize @ src/objects/code-kind.h:88`](../../../v8/src/objects/code-kind.h#L88)
+- [`CachedTieringDecision @ src/common/globals.h:3030`](../../../v8/src/common/globals.h#L3030)
 
 **deopt 之后回到哪一层（本条必答问题）**
 
@@ -660,7 +660,7 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
   `function_->ResetTieringRequests(isolate_)`、
   `SetTieringInProgress(isolate_, false)` 以及
   `function_->SetInterruptBudget(isolate_, BudgetModification::kReset, CodeKind::INTERPRETED_FUNCTION)`
-  （`src/deoptimizer/deoptimizer.cc:1971`），并把
+  （[`src/deoptimizer/deoptimizer.cc:1971`](../../../v8/src/deoptimizer/deoptimizer.cc#L1971)），并把
   `invocation_count_before_stable` 写成哨兵值——
   注释解释了为什么：这样「即使已有一个长跑的 turbofan 作业」，也能挤进一次 maglev 编译。
   所以层级不是「退一级」，而是**按 `INTERPRETED_FUNCTION` 重新算预算**。
@@ -669,7 +669,7 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
   to a baseline frame before continuing execution of baseline code. We can't directly
   continue into baseline code, because of CFI.」（`:2142`）；
   而 interpreter entry trampoline 里确有 `is_baseline` 分支调
-  `Runtime::kInstallBaselineCode`（`src/builtins/x64/builtins-x64.cc:1466`）。
+  `Runtime::kInstallBaselineCode`（[`src/builtins/x64/builtins-x64.cc:1466`](../../../v8/src/builtins/x64/builtins-x64.cc#L1466)）。
   所以「回到 Ignition 还是 Sparkplug」取决于 SFI 上是否还留着 baseline code——
 **这一条需要运行时观察才能确证**，已列入 open_questions。
 
@@ -685,7 +685,7 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
   但 `end` 会收缩到 `DeoptExitStart()`——注释写明：保留 deopt 出口，
   这样**仍在栈上的帧**还能 lazy deopt。这是「标记」与「物理失效」两件事解耦的关键。
 - **为什么 deopt 后预算按 Ignition 重算**：`CachedTieringDecision`
-  （`src/common/globals.h:3030`，取值 `kPending` / `kEarlySparkplug` / `kDelayMaglev` /
+  （[`src/common/globals.h:3030`](../../../v8/src/common/globals.h#L3030)，取值 `kPending` / `kEarlySparkplug` / `kDelayMaglev` /
   `kEarlyMaglev` / `kEarlyTurbofan` / `kNormal`）在这里被更新成 `kDelayMaglev` 或 `kNormal`，
   配合 `--profile-guided-optimization`，用于**避免「deopt → 立刻重优化 → 再 deopt」**的循环。
 
@@ -695,7 +695,7 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 
 不准确。预算被 `kReset` 到 `INTERPRETED_FUNCTION` 的水位，但 `CachedTieringDecision`
 与 `invocation_count_before_stable` 都保留了「刚才 deopt 过」的信息，
-并且 `--reopt-after-lazy-deopts` 默认为 `true`（`src/flags/flag-definitions.h:1908`），
+并且 `--reopt-after-lazy-deopts` 默认为 `true`（[`src/flags/flag-definitions.h:1908`](../../../v8/src/flags/flag-definitions.h#L1908)），
 `Code::SetMarkedForDeoptimization` 还会为一批稳定原因直接挂
 `TieringBuiltin::kMarkLazyDeoptimized` 或 `kMarkReoptimizeLazyDeoptimized`。
 所以真实行为是「回退 + 可能很快重新升层」，而不是「一降到底」。
@@ -707,8 +707,8 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 两条独立的 dispatcher，各自管一层的后台编译：
 
 - **Turbofan 侧**：`OptimizingCompileDispatcher`
-  （`src/compiler-dispatcher/optimizing-compile-dispatcher.h:181`）。
-  `CompileTask::Run`（`src/compiler-dispatcher/optimizing-compile-dispatcher.cc:28`）
+  （[`src/compiler-dispatcher/optimizing-compile-dispatcher.h:181`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.h#L181)）。
+  `CompileTask::Run`（[`src/compiler-dispatcher/optimizing-compile-dispatcher.cc:28`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.cc#L28)）
   是一个 `v8::JobTask`，循环 `NextInput` 取 `TurbofanCompilationJob`，
   为它建一个 `LocalIsolate(isolate, ThreadKind::kBackground)`，
   然后 `RunCompilationJob`；主线程侧由
@@ -718,7 +718,7 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
   native context 已 detach、反馈向量已不在（`--force-flush` 才会发生）。
 - **Maglev 侧**：`MaglevConcurrentDispatcher`
   （`src/maglev/maglev-concurrent-dispatcher.h`）。
-  `EnqueueJob`（`src/maglev/maglev-concurrent-dispatcher.cc:384`）入 `incoming_queue_` 并
+  `EnqueueJob`（[`src/maglev/maglev-concurrent-dispatcher.cc:384`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L384)）入 `incoming_queue_` 并
   `job_handle_->NotifyConcurrencyIncrease()`；
   `FinalizeFinishedJobs`（`:391`）出 `outgoing_queue_`，
   逐个别 `Compiler::FinalizeMaglevCompilationJob`，
@@ -731,27 +731,27 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 
 **关键锚点**
 
-- `OptimizingCompileDispatcher @ src/compiler-dispatcher/optimizing-compile-dispatcher.h:181`
-- `CompileTask @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:28`
-- `OptimizingCompileDispatcher::InstallOptimizedFunctions @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:323`
-- `OptimizingCompileDispatcher::TryQueueForOptimization @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:385`
-- `OptimizingCompileDispatcher::WaitUntilCompilationJobsDone @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:289`
-- `MaglevConcurrentDispatcher::EnqueueJob @ src/maglev/maglev-concurrent-dispatcher.cc:384`
-- `MaglevConcurrentDispatcher::FinalizeFinishedJobs @ src/maglev/maglev-concurrent-dispatcher.cc:391`
-- `MaglevConcurrentDispatcher::AwaitCompileJobs @ src/maglev/maglev-concurrent-dispatcher.cc:416`
-- `MaglevCompilationJob::New @ src/maglev/maglev-concurrent-dispatcher.cc:80`
-- `Compiler::FinalizeMaglevCompilationJob @ src/codegen/compiler.cc:4915`
-- `Compiler::DisposeMaglevCompilationJob @ src/codegen/compiler.cc:4905`
-- `Compiler::FinalizeTurbofanCompilationJob @ src/codegen/compiler.cc:4836`
-- `Compiler::DisposeTurbofanCompilationJob @ src/codegen/compiler.cc:4823`
-- `GetOrCompileOptimized @ src/codegen/compiler.cc:1317`
-- `Compiler::CompileOptimized @ src/codegen/compiler.cc:3491`
-- `CompileMaglev @ src/codegen/compiler.cc:1237`
-- `PublishMainThreadPendingAllocations @ src/compiler/pipeline.cc:773`
+- [`OptimizingCompileDispatcher @ src/compiler-dispatcher/optimizing-compile-dispatcher.h:181`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.h#L181)
+- [`CompileTask @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:28`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.cc#L28)
+- [`OptimizingCompileDispatcher::InstallOptimizedFunctions @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:323`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.cc#L323)
+- [`OptimizingCompileDispatcher::TryQueueForOptimization @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:385`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.cc#L385)
+- [`OptimizingCompileDispatcher::WaitUntilCompilationJobsDone @ src/compiler-dispatcher/optimizing-compile-dispatcher.cc:289`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.cc#L289)
+- [`MaglevConcurrentDispatcher::EnqueueJob @ src/maglev/maglev-concurrent-dispatcher.cc:384`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L384)
+- [`MaglevConcurrentDispatcher::FinalizeFinishedJobs @ src/maglev/maglev-concurrent-dispatcher.cc:391`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L391)
+- [`MaglevConcurrentDispatcher::AwaitCompileJobs @ src/maglev/maglev-concurrent-dispatcher.cc:416`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L416)
+- [`MaglevCompilationJob::New @ src/maglev/maglev-concurrent-dispatcher.cc:80`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L80)
+- [`Compiler::FinalizeMaglevCompilationJob @ src/codegen/compiler.cc:4915`](../../../v8/src/codegen/compiler.cc#L4915)
+- [`Compiler::DisposeMaglevCompilationJob @ src/codegen/compiler.cc:4905`](../../../v8/src/codegen/compiler.cc#L4905)
+- [`Compiler::FinalizeTurbofanCompilationJob @ src/codegen/compiler.cc:4836`](../../../v8/src/codegen/compiler.cc#L4836)
+- [`Compiler::DisposeTurbofanCompilationJob @ src/codegen/compiler.cc:4823`](../../../v8/src/codegen/compiler.cc#L4823)
+- [`GetOrCompileOptimized @ src/codegen/compiler.cc:1317`](../../../v8/src/codegen/compiler.cc#L1317)
+- [`Compiler::CompileOptimized @ src/codegen/compiler.cc:3491`](../../../v8/src/codegen/compiler.cc#L3491)
+- [`CompileMaglev @ src/codegen/compiler.cc:1237`](../../../v8/src/codegen/compiler.cc#L1237)
+- [`PublishMainThreadPendingAllocations @ src/compiler/pipeline.cc:773`](../../../v8/src/compiler/pipeline.cc#L773)
 
 **为什么这么设计**
 
-`GetOrCompileOptimized`（`src/codegen/compiler.cc:1317`）按 `code_kind` 二选一：
+`GetOrCompileOptimized`（[`src/codegen/compiler.cc:1317`](../../../v8/src/codegen/compiler.cc#L1317)）按 `code_kind` 二选一：
 `CodeKind::TURBOFAN_JS` → `CompileTurbofan`（`:1145`），否则 `DCHECK_EQ(code_kind, CodeKind::MAGLEV)` →
 `CompileMaglev`（`:1237`）。`CompileMaglev` 里有一段关键逻辑：
 如果请求是 concurrent 但 `maglev_concurrent_dispatcher()` 没启用，就把 `mode` **降级成同步**
@@ -784,102 +784,102 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 1 | `TieringManager::OnInterruptTick` | `src/execution/tiering-manager.cc:602` | 分层决策唯一入口（handoff `H-EXEC-TO-TIERING`） |
-| 2 | `TieringManager::Optimize` | `src/execution/tiering-manager.cc:145` | 决策落地：`RequestOptimization` |
-| 3 | `TieringManager::MarkForMaglevOptimization` | `src/execution/tiering-manager.cc:152` | 手动/OSR 场景直指 Maglev |
-| 4 | `TieringManager::MarkForTurboFanOptimization` | `src/execution/tiering-manager.cc:161` | 手动/OSR 场景直指 TurboFan |
-| 5 | `TieringManager::MaybeOptimizeFrame` | `src/execution/tiering-manager.cc:352` | 帧级判断；含 OSR urgency 抬高 |
-| 6 | `TieringManager::ShouldOptimize` | `src/execution/tiering-manager.cc:447` | 决策表本体（顺序即优先级） |
-| 7 | `TieringManager::NotifyICChanged` | `src/execution/tiering-manager.cc:514` | IC 抖动时抬高预算（来自 FLOW-07） |
-| 8 | `InterruptBudgetFor` | `src/execution/tiering-manager.cc:210` | 按 tier + OSR 状态算字节额度 |
-| 9 | `TieringManager::InterruptBudgetFor` | `src/execution/tiering-manager.cc:281` | 外层：首次升 Sparkplug / 过大函数特例 |
-| 10 | `OptimizationDecision` | `src/execution/tiering-manager.cc:63` | 决策值 = reason + code_kind + concurrency |
-| 11 | `OptimizationDecision::Maglev` | `src/execution/tiering-manager.cc:65` | `kHotAndStable` + `CodeKind::MAGLEV` |
-| 12 | `OptimizationDecision::TurbofanHotAndStable` | `src/execution/tiering-manager.cc:70` | `kHotAndStable` + `CodeKind::TURBOFAN_JS` |
-| 13 | `FirstTimeTierUpToSparkplug` | `src/execution/tiering-manager.cc:173` | 「还没反馈向量」或「Ignition 且 kPending」 |
-| 14 | `kMaxInterruptBudget` | `src/execution/tiering-manager.cc:198` | `INT_MAX/2`，防前向跳转加法溢出 |
-| 15 | `Runtime_BytecodeBudgetInterrupt_Ignition` | `src/runtime/runtime-internal.cc:482` | Ignition 侧回调入口 |
-| 16 | `Runtime_BytecodeBudgetInterrupt_Sparkplug` | `src/runtime/runtime-internal.cc:491` | Sparkplug 侧回调入口 |
-| 17 | `Runtime_BytecodeBudgetInterrupt_Maglev` | `src/runtime/runtime-internal.cc:495` | Maglev 侧回调入口 |
-| 18 | `InterpreterAssembler::DecreaseInterruptBudget` | `src/interpreter/interpreter-assembler.cc:1191` | 减去 weight 并判负 |
-| 19 | `InterpreterAssembler::UpdateInterruptBudget` | `src/interpreter/interpreter-assembler.cc:1175` | 真正写 `FeedbackCell::interrupt_budget_` |
-| 20 | `InterpreterAssembler::JumpBackward` | `src/interpreter/interpreter-assembler.cc:1248` | 循环回边处减预算 |
-| 21 | `JumpLoop` | `src/interpreter/interpreter-generator.cc:2473` | Ignition 的 OSR 判据所在 handler |
-| 22 | `BaselineCompiler::GenerateCode` | `src/baseline/baseline-compiler.cc:333` | Sparkplug 两遍线性扫描 |
-| 23 | `BaselineCompiler::Build` | `src/baseline/baseline-compiler.cc:373` | 装成 `CodeKind::BASELINE` 的 Code |
-| 24 | `BaselineCompiler::VisitJumpLoop` | `src/baseline/baseline-compiler.cc:3046` | 先看 `osr_state_` 再决定是否 OSR |
-| 25 | `BaselineCompiler::UpdateInterruptBudgetAndJumpToLabel` | `src/baseline/baseline-compiler.cc:1056` | Sparkplug 减预算 + 调 runtime |
-| 26 | `CanCompileWithBaseline` | `src/baseline/baseline.cc:22` | 进入 Sparkplug 的全部前置判据 |
-| 27 | `GenerateBaselineCode` | `src/baseline/baseline.cc:56` | 构造 + GenerateCode + Build |
-| 28 | `BaselineAssembler::AddToInterruptBudgetAndJumpIfNotExceeded` | `src/baseline/x64/baseline-assembler-x64-inl.h:667` | (x64) `addl` + `j(greater_equal)` |
-| 29 | `CodeKind::BASELINE` | `src/baseline/baseline-compiler.cc:382` | Sparkplug 产出类型 |
-| 30 | `MaglevCompiler::Compile` | `src/maglev/maglev-compiler.cc:90` | Maglev 全阶段序列 |
-| 31 | `MaglevGraphBuilder` | `src/maglev/maglev-graph-builder.h:102` | 字节码 → 显式 SSA CFG |
-| 32 | `MaglevGraphBuilder::Build` | `src/maglev/maglev-graph-builder.cc:16815` | 图构造入口 |
-| 33 | `StraightForwardRegisterAllocator` | `src/maglev/maglev-regalloc.h:154` | Maglev 自有分配器（非 backend） |
-| 34 | `MaglevCodeGenerator::Assemble` | `src/maglev/maglev-code-generator.cc:1804` | 直接往 `MaglevAssembler` 发射 |
-| 35 | `MaglevCodeGenerator::Generate` | `src/maglev/maglev-code-generator.cc:1829` | 后台/主线程取 Code 的分叉 |
-| 36 | `CodeKind::MAGLEV` | `src/maglev/maglev-code-generator.cc:2066` | Maglev 产出类型 |
-| 37 | `ReduceInterruptBudgetForLoop::GenerateCode` | `src/maglev/x64/maglev-ir-x64.cc:1212` | (x64) Maglev 循环减预算节点 |
-| 38 | `HandleInterruptsAndTiering` | `src/maglev/x64/maglev-ir-x64.cc:1160` | (x64) 减负后调 Maglev 的 runtime |
-| 39 | `MaglevCompilationJob` | `src/maglev/maglev-concurrent-dispatcher.h:26` | Maglev 的三阶段作业 |
-| 40 | `MaglevConcurrentDispatcher::EnqueueJob` | `src/maglev/maglev-concurrent-dispatcher.cc:384` | 主线程入队 |
-| 41 | `MaglevConcurrentDispatcher::FinalizeFinishedJobs` | `src/maglev/maglev-concurrent-dispatcher.cc:391` | 主线程装 Code |
-| 42 | `PipelineImpl::CreateGraph` | `src/compiler/pipeline.cc:1850` | TurboFan 图构造 + 内联 |
-| 43 | `PipelineImpl::OptimizeTurbofanGraph` | `src/compiler/pipeline.cc:1884` | 类型化 → 降低 → 调度（本文出口） |
-| 44 | `PipelineCompilationJob::ExecuteJobImpl` | `src/compiler/pipeline.cc:785` | 唯一的前端分流点（turbolev / SoN） |
-| 45 | `GenerateCodeFromTurboshaftGraph` | `src/compiler/pipeline.cc:478` | 指令选择 → 分配 → 发射 |
-| 46 | `TurboshaftAssemblerBuiltinCompilationJob` | `src/compiler/pipeline.cc:2273` | `kTSABuiltin`：原生 Turboshaft 图 |
-| 47 | `CodeAssemblerTurboshaftCompilationJob` | `src/compiler/pipeline.cc:2465` | `kCSA`：CSA 图转 Turboshaft |
-| 48 | `OptimizeTurboshaftGraph` | `src/compiler/turboshaft/pipelines.h:221` | 两条前端路径的汇合点 |
-| 49 | `CreateGraphFromTurbofan` | `src/compiler/turboshaft/pipelines.h:218` | Sea-of-Nodes → Turboshaft CFG |
-| 50 | `CreateGraphWithMaglev` | `src/compiler/turboshaft/pipelines.h:184` | `--turbolev` 前端 |
-| 51 | `TurboshaftPipelineKind` | `src/compiler/turboshaft/phase.h:181` | `kJS` / `kWasm` / `kCSA` / `kTSABuiltin` / `kJSToWasm` |
-| 52 | `Operation` | `src/compiler/turboshaft/operations.h:979` | Turboshaft IR 节点基类 |
-| 53 | `Opcode` | `src/compiler/turboshaft/operations.h:392` | 由操作列表宏展开的 enum |
-| 54 | `reducer_list_to_stack` | `src/compiler/turboshaft/reducer-traits.h:65` | reducer 列表折叠成继承栈 |
-| 55 | `TURBOSHAFT_REDUCER_BOILERPLATE` | `src/compiler/turboshaft/assembler.h:1022` | reducer 的注入宏 |
-| 56 | `AssembleCodePhase` | `src/compiler/turboshaft/register-allocation-phase.h:203` | Turboshaft 也走同一个 `CodeGenerator` |
-| 57 | `InstructionSelector` | `src/compiler/backend/instruction-selector.h:403` | 后端交界面（handoff `H-TIERING-TO-BACKEND`） |
-| 58 | `InstructionSelector::ForTurboshaft` | `src/compiler/backend/instruction-selector.h:434` | 唯一工厂，入参是 `turboshaft::Graph*` |
-| 59 | `InstructionSelector::SelectInstructions` | `src/compiler/backend/instruction-selector.h:460` | 图 → InstructionSequence |
-| 60 | `Deoptimizer::DeoptimizeFunction` | `src/deoptimizer/deoptimizer.cc:527` | 单函数 deopt 入口 |
-| 61 | `Deoptimizer::DeoptimizeMarkedCode` | `src/deoptimizer/deoptimizer.cc:457` | 改栈上返回地址 |
-| 62 | `Deoptimizer::DoComputeOutputFrames` | `src/deoptimizer/deoptimizer.cc:1718` | 重建未优化帧（handoff `H-TIERING-TO-DEBUG`） |
-| 63 | `DispatchBuiltinFor` | `src/deoptimizer/deoptimizer.cc:2082` | 决定回到 `kInterpreterEnterAtBytecode` 等 |
-| 64 | `Code::SetMarkedForDeoptimization` | `src/objects/code.cc:196` | 标记 + 改 dispatch entrypoint |
-| 65 | `CodeKind` | `src/objects/code-kind.h:36` | 四层 tier 的顺序由 enum 顺序定义 |
-| 66 | `CodeKindCanDeoptimize` | `src/objects/code-kind.h:88` | `BASELINE` 不在其中 → Sparkplug 不 deopt |
-| 67 | `JSFunction::RequestOptimization` | `src/objects/js-function.cc:252` | 写 `JSDispatchTable` 的 tiering 请求 |
-| 68 | `JSDispatchTable::SetTieringRequest` | `src/sandbox/js-dispatch-table-inl.h:184` | 只换 entrypoint，不换 code |
-| 69 | `TieringBuiltin` | `src/builtins/builtins.h:74` | 枚举，由 `BUILTIN_LIST_BASE_TIERING` 生成 |
-| 70 | `StartMaglevOptimizeJob` | `src/builtins/js-trampoline-assembler.cc:150` | 下次调用才起 Maglev 后台作业 |
-| 71 | `StartTurbofanOptimizeJob` | `src/builtins/js-trampoline-assembler.cc:156` | 下次调用才起 TurboFan 后台作业 |
-| 72 | `Runtime_StartMaglevOptimizeJob` | `src/runtime/runtime-compiler.cc:361` | 落到 `CompileOptimized(kConcurrent, MAGLEV)` |
-| 73 | `Runtime_CompileOptimizedOSR` | `src/runtime/runtime-compiler.cc:760` | OSR 编译入口（目标是 Maglev） |
-| 74 | `Runtime_CompileOptimizedOSRFromMaglev` | `src/runtime/runtime-compiler.cc:816` | Maglev 循环里 OSR 到 TurboFan |
-| 75 | `FeedbackVector` | `src/objects/feedback-vector.h:306` | 分层输入（handoff `H-IC-TO-TIERING`） |
-| 76 | `FeedbackVector::kMaxOsrUrgency` | `src/objects/feedback-vector.h:386` | 实测 6（文档写 7，见 open_questions） |
-| 77 | `CachedTieringDecision` | `src/common/globals.h:3030` | PGO 用的分层决策缓存 |
-| 78 | `OptimizingCompileDispatcher` | `src/compiler-dispatcher/optimizing-compile-dispatcher.h:181` | TurboFan 后台编译调度器 |
-| 79 | `OptimizingCompileDispatcher::InstallOptimizedFunctions` | `src/compiler-dispatcher/optimizing-compile-dispatcher.cc:323` | 主线程装 Code，会丢弃过期作业 |
-| 80 | `CompileMaglev` | `src/codegen/compiler.cc:1237` | Maglev 作业构造与入队/同步分叉 |
-| 81 | `GetOrCompileOptimized` | `src/codegen/compiler.cc:1317` | 按 `code_kind` 二分到 Maglev / TurboFan |
-| 82 | `Compiler::CompileOptimized` | `src/codegen/compiler.cc:3491` | 分层请求的统一落地点 |
-| 83 | `maglev` | `src/flags/flag-definitions.h:605` | `--maglev`，`#ifdef V8_ENABLE_MAGLEV` 内默认 true |
-| 84 | `sparkplug` | `src/flags/flag-definitions.h:1263` | `--sparkplug`，默认 `ENABLE_SPARKPLUG_BY_DEFAULT` |
-| 85 | `baseline_batch_compilation` | `src/flags/flag-definitions.h:1271` | 批编译 Sparkplug，默认 true |
-| 86 | `turbofan` | `src/flags/flag-definitions.h:1379` | `--turbofan`，`V8_ENABLE_TURBOFAN` 内默认 true |
-| 87 | `turboshaft` | `src/flags/flag-definitions.h:1697` | `--turboshaft`，默认 true（JS 的 Turboshaft 阶段） |
-| 88 | `turbolev` | `src/flags/flag-definitions.h:1770` | `--turbolev`，默认 **false** |
-| 89 | `maglev_as_top_tier` | `src/flags/flag-definitions.h:639` | 关掉 turbofan/turbolev，让 Maglev 当顶层 |
-| 90 | `invocation_count_for_maglev` | `src/flags/flag-definitions.h:1118` | 非 Android 默认 400（Android 为 1000，见 `:1121`） |
-| 91 | `invocation_count_for_turbofan` | `src/flags/flag-definitions.h:1138` | 默认 3000 |
-| 92 | `invocation_count_for_feedback_allocation` | `src/flags/flag-definitions.h:1113` | 默认 8，决定首轮 budget |
-| 93 | `max_optimized_bytecode_size` | `src/flags/flag-definitions.h:1545` | 默认 60KB，超了不优化 |
-| 94 | `use_osr` | `src/flags/flag-definitions.h:1564` | 默认 true |
-| 95 | `maglev_osr` | `src/flags/flag-definitions.h:1565` | 默认 true，决定 Maglev 是否可做 OSR 目标 |
-| 96 | `profile_guided_optimization` | `src/flags/flag-definitions.h:1891` | 默认 true，启用 `CachedTieringDecision` 路径 |
+| 1 | `TieringManager::OnInterruptTick` | [`src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602) | 分层决策唯一入口（handoff `H-EXEC-TO-TIERING`） |
+| 2 | `TieringManager::Optimize` | [`src/execution/tiering-manager.cc:145`](../../../v8/src/execution/tiering-manager.cc#L145) | 决策落地：`RequestOptimization` |
+| 3 | `TieringManager::MarkForMaglevOptimization` | [`src/execution/tiering-manager.cc:152`](../../../v8/src/execution/tiering-manager.cc#L152) | 手动/OSR 场景直指 Maglev |
+| 4 | `TieringManager::MarkForTurboFanOptimization` | [`src/execution/tiering-manager.cc:161`](../../../v8/src/execution/tiering-manager.cc#L161) | 手动/OSR 场景直指 TurboFan |
+| 5 | `TieringManager::MaybeOptimizeFrame` | [`src/execution/tiering-manager.cc:352`](../../../v8/src/execution/tiering-manager.cc#L352) | 帧级判断；含 OSR urgency 抬高 |
+| 6 | `TieringManager::ShouldOptimize` | [`src/execution/tiering-manager.cc:447`](../../../v8/src/execution/tiering-manager.cc#L447) | 决策表本体（顺序即优先级） |
+| 7 | `TieringManager::NotifyICChanged` | [`src/execution/tiering-manager.cc:514`](../../../v8/src/execution/tiering-manager.cc#L514) | IC 抖动时抬高预算（来自 FLOW-07） |
+| 8 | `InterruptBudgetFor` | [`src/execution/tiering-manager.cc:210`](../../../v8/src/execution/tiering-manager.cc#L210) | 按 tier + OSR 状态算字节额度 |
+| 9 | `TieringManager::InterruptBudgetFor` | [`src/execution/tiering-manager.cc:281`](../../../v8/src/execution/tiering-manager.cc#L281) | 外层：首次升 Sparkplug / 过大函数特例 |
+| 10 | `OptimizationDecision` | [`src/execution/tiering-manager.cc:63`](../../../v8/src/execution/tiering-manager.cc#L63) | 决策值 = reason + code_kind + concurrency |
+| 11 | `OptimizationDecision::Maglev` | [`src/execution/tiering-manager.cc:65`](../../../v8/src/execution/tiering-manager.cc#L65) | `kHotAndStable` + `CodeKind::MAGLEV` |
+| 12 | `OptimizationDecision::TurbofanHotAndStable` | [`src/execution/tiering-manager.cc:70`](../../../v8/src/execution/tiering-manager.cc#L70) | `kHotAndStable` + `CodeKind::TURBOFAN_JS` |
+| 13 | `FirstTimeTierUpToSparkplug` | [`src/execution/tiering-manager.cc:173`](../../../v8/src/execution/tiering-manager.cc#L173) | 「还没反馈向量」或「Ignition 且 kPending」 |
+| 14 | `kMaxInterruptBudget` | [`src/execution/tiering-manager.cc:198`](../../../v8/src/execution/tiering-manager.cc#L198) | `INT_MAX/2`，防前向跳转加法溢出 |
+| 15 | `Runtime_BytecodeBudgetInterrupt_Ignition` | [`src/runtime/runtime-internal.cc:482`](../../../v8/src/runtime/runtime-internal.cc#L482) | Ignition 侧回调入口 |
+| 16 | `Runtime_BytecodeBudgetInterrupt_Sparkplug` | [`src/runtime/runtime-internal.cc:491`](../../../v8/src/runtime/runtime-internal.cc#L491) | Sparkplug 侧回调入口 |
+| 17 | `Runtime_BytecodeBudgetInterrupt_Maglev` | [`src/runtime/runtime-internal.cc:495`](../../../v8/src/runtime/runtime-internal.cc#L495) | Maglev 侧回调入口 |
+| 18 | `InterpreterAssembler::DecreaseInterruptBudget` | [`src/interpreter/interpreter-assembler.cc:1191`](../../../v8/src/interpreter/interpreter-assembler.cc#L1191) | 减去 weight 并判负 |
+| 19 | `InterpreterAssembler::UpdateInterruptBudget` | [`src/interpreter/interpreter-assembler.cc:1175`](../../../v8/src/interpreter/interpreter-assembler.cc#L1175) | 真正写 `FeedbackCell::interrupt_budget_` |
+| 20 | `InterpreterAssembler::JumpBackward` | [`src/interpreter/interpreter-assembler.cc:1248`](../../../v8/src/interpreter/interpreter-assembler.cc#L1248) | 循环回边处减预算 |
+| 21 | `JumpLoop` | [`src/interpreter/interpreter-generator.cc:2473`](../../../v8/src/interpreter/interpreter-generator.cc#L2473) | Ignition 的 OSR 判据所在 handler |
+| 22 | `BaselineCompiler::GenerateCode` | [`src/baseline/baseline-compiler.cc:333`](../../../v8/src/baseline/baseline-compiler.cc#L333) | Sparkplug 两遍线性扫描 |
+| 23 | `BaselineCompiler::Build` | [`src/baseline/baseline-compiler.cc:373`](../../../v8/src/baseline/baseline-compiler.cc#L373) | 装成 `CodeKind::BASELINE` 的 Code |
+| 24 | `BaselineCompiler::VisitJumpLoop` | [`src/baseline/baseline-compiler.cc:3046`](../../../v8/src/baseline/baseline-compiler.cc#L3046) | 先看 `osr_state_` 再决定是否 OSR |
+| 25 | `BaselineCompiler::UpdateInterruptBudgetAndJumpToLabel` | [`src/baseline/baseline-compiler.cc:1056`](../../../v8/src/baseline/baseline-compiler.cc#L1056) | Sparkplug 减预算 + 调 runtime |
+| 26 | `CanCompileWithBaseline` | [`src/baseline/baseline.cc:22`](../../../v8/src/baseline/baseline.cc#L22) | 进入 Sparkplug 的全部前置判据 |
+| 27 | `GenerateBaselineCode` | [`src/baseline/baseline.cc:56`](../../../v8/src/baseline/baseline.cc#L56) | 构造 + GenerateCode + Build |
+| 28 | `BaselineAssembler::AddToInterruptBudgetAndJumpIfNotExceeded` | [`src/baseline/x64/baseline-assembler-x64-inl.h:667`](../../../v8/src/baseline/x64/baseline-assembler-x64-inl.h#L667) | (x64) `addl` + `j(greater_equal)` |
+| 29 | `CodeKind::BASELINE` | [`src/baseline/baseline-compiler.cc:382`](../../../v8/src/baseline/baseline-compiler.cc#L382) | Sparkplug 产出类型 |
+| 30 | `MaglevCompiler::Compile` | [`src/maglev/maglev-compiler.cc:90`](../../../v8/src/maglev/maglev-compiler.cc#L90) | Maglev 全阶段序列 |
+| 31 | `MaglevGraphBuilder` | [`src/maglev/maglev-graph-builder.h:102`](../../../v8/src/maglev/maglev-graph-builder.h#L102) | 字节码 → 显式 SSA CFG |
+| 32 | `MaglevGraphBuilder::Build` | [`src/maglev/maglev-graph-builder.cc:16815`](../../../v8/src/maglev/maglev-graph-builder.cc#L16815) | 图构造入口 |
+| 33 | `StraightForwardRegisterAllocator` | [`src/maglev/maglev-regalloc.h:154`](../../../v8/src/maglev/maglev-regalloc.h#L154) | Maglev 自有分配器（非 backend） |
+| 34 | `MaglevCodeGenerator::Assemble` | [`src/maglev/maglev-code-generator.cc:1804`](../../../v8/src/maglev/maglev-code-generator.cc#L1804) | 直接往 `MaglevAssembler` 发射 |
+| 35 | `MaglevCodeGenerator::Generate` | [`src/maglev/maglev-code-generator.cc:1829`](../../../v8/src/maglev/maglev-code-generator.cc#L1829) | 后台/主线程取 Code 的分叉 |
+| 36 | `CodeKind::MAGLEV` | [`src/maglev/maglev-code-generator.cc:2066`](../../../v8/src/maglev/maglev-code-generator.cc#L2066) | Maglev 产出类型 |
+| 37 | `ReduceInterruptBudgetForLoop::GenerateCode` | [`src/maglev/x64/maglev-ir-x64.cc:1212`](../../../v8/src/maglev/x64/maglev-ir-x64.cc#L1212) | (x64) Maglev 循环减预算节点 |
+| 38 | `HandleInterruptsAndTiering` | [`src/maglev/x64/maglev-ir-x64.cc:1160`](../../../v8/src/maglev/x64/maglev-ir-x64.cc#L1160) | (x64) 减负后调 Maglev 的 runtime |
+| 39 | `MaglevCompilationJob` | [`src/maglev/maglev-concurrent-dispatcher.h:26`](../../../v8/src/maglev/maglev-concurrent-dispatcher.h#L26) | Maglev 的三阶段作业 |
+| 40 | `MaglevConcurrentDispatcher::EnqueueJob` | [`src/maglev/maglev-concurrent-dispatcher.cc:384`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L384) | 主线程入队 |
+| 41 | `MaglevConcurrentDispatcher::FinalizeFinishedJobs` | [`src/maglev/maglev-concurrent-dispatcher.cc:391`](../../../v8/src/maglev/maglev-concurrent-dispatcher.cc#L391) | 主线程装 Code |
+| 42 | `PipelineImpl::CreateGraph` | [`src/compiler/pipeline.cc:1850`](../../../v8/src/compiler/pipeline.cc#L1850) | TurboFan 图构造 + 内联 |
+| 43 | `PipelineImpl::OptimizeTurbofanGraph` | [`src/compiler/pipeline.cc:1884`](../../../v8/src/compiler/pipeline.cc#L1884) | 类型化 → 降低 → 调度（本文出口） |
+| 44 | `PipelineCompilationJob::ExecuteJobImpl` | [`src/compiler/pipeline.cc:785`](../../../v8/src/compiler/pipeline.cc#L785) | 唯一的前端分流点（turbolev / SoN） |
+| 45 | `GenerateCodeFromTurboshaftGraph` | [`src/compiler/pipeline.cc:478`](../../../v8/src/compiler/pipeline.cc#L478) | 指令选择 → 分配 → 发射 |
+| 46 | `TurboshaftAssemblerBuiltinCompilationJob` | [`src/compiler/pipeline.cc:2273`](../../../v8/src/compiler/pipeline.cc#L2273) | `kTSABuiltin`：原生 Turboshaft 图 |
+| 47 | `CodeAssemblerTurboshaftCompilationJob` | [`src/compiler/pipeline.cc:2465`](../../../v8/src/compiler/pipeline.cc#L2465) | `kCSA`：CSA 图转 Turboshaft |
+| 48 | `OptimizeTurboshaftGraph` | [`src/compiler/turboshaft/pipelines.h:221`](../../../v8/src/compiler/turboshaft/pipelines.h#L221) | 两条前端路径的汇合点 |
+| 49 | `CreateGraphFromTurbofan` | [`src/compiler/turboshaft/pipelines.h:218`](../../../v8/src/compiler/turboshaft/pipelines.h#L218) | Sea-of-Nodes → Turboshaft CFG |
+| 50 | `CreateGraphWithMaglev` | [`src/compiler/turboshaft/pipelines.h:184`](../../../v8/src/compiler/turboshaft/pipelines.h#L184) | `--turbolev` 前端 |
+| 51 | `TurboshaftPipelineKind` | [`src/compiler/turboshaft/phase.h:181`](../../../v8/src/compiler/turboshaft/phase.h#L181) | `kJS` / `kWasm` / `kCSA` / `kTSABuiltin` / `kJSToWasm` |
+| 52 | `Operation` | [`src/compiler/turboshaft/operations.h:979`](../../../v8/src/compiler/turboshaft/operations.h#L979) | Turboshaft IR 节点基类 |
+| 53 | `Opcode` | [`src/compiler/turboshaft/operations.h:392`](../../../v8/src/compiler/turboshaft/operations.h#L392) | 由操作列表宏展开的 enum |
+| 54 | `reducer_list_to_stack` | [`src/compiler/turboshaft/reducer-traits.h:65`](../../../v8/src/compiler/turboshaft/reducer-traits.h#L65) | reducer 列表折叠成继承栈 |
+| 55 | `TURBOSHAFT_REDUCER_BOILERPLATE` | [`src/compiler/turboshaft/assembler.h:1022`](../../../v8/src/compiler/turboshaft/assembler.h#L1022) | reducer 的注入宏 |
+| 56 | `AssembleCodePhase` | [`src/compiler/turboshaft/register-allocation-phase.h:203`](../../../v8/src/compiler/turboshaft/register-allocation-phase.h#L203) | Turboshaft 也走同一个 `CodeGenerator` |
+| 57 | `InstructionSelector` | [`src/compiler/backend/instruction-selector.h:403`](../../../v8/src/compiler/backend/instruction-selector.h#L403) | 后端交界面（handoff `H-TIERING-TO-BACKEND`） |
+| 58 | `InstructionSelector::ForTurboshaft` | [`src/compiler/backend/instruction-selector.h:434`](../../../v8/src/compiler/backend/instruction-selector.h#L434) | 唯一工厂，入参是 `turboshaft::Graph*` |
+| 59 | `InstructionSelector::SelectInstructions` | [`src/compiler/backend/instruction-selector.h:460`](../../../v8/src/compiler/backend/instruction-selector.h#L460) | 图 → InstructionSequence |
+| 60 | `Deoptimizer::DeoptimizeFunction` | [`src/deoptimizer/deoptimizer.cc:527`](../../../v8/src/deoptimizer/deoptimizer.cc#L527) | 单函数 deopt 入口 |
+| 61 | `Deoptimizer::DeoptimizeMarkedCode` | [`src/deoptimizer/deoptimizer.cc:457`](../../../v8/src/deoptimizer/deoptimizer.cc#L457) | 改栈上返回地址 |
+| 62 | `Deoptimizer::DoComputeOutputFrames` | [`src/deoptimizer/deoptimizer.cc:1718`](../../../v8/src/deoptimizer/deoptimizer.cc#L1718) | 重建未优化帧（handoff `H-TIERING-TO-DEBUG`） |
+| 63 | `DispatchBuiltinFor` | [`src/deoptimizer/deoptimizer.cc:2082`](../../../v8/src/deoptimizer/deoptimizer.cc#L2082) | 决定回到 `kInterpreterEnterAtBytecode` 等 |
+| 64 | `Code::SetMarkedForDeoptimization` | [`src/objects/code.cc:196`](../../../v8/src/objects/code.cc#L196) | 标记 + 改 dispatch entrypoint |
+| 65 | `CodeKind` | [`src/objects/code-kind.h:36`](../../../v8/src/objects/code-kind.h#L36) | 四层 tier 的顺序由 enum 顺序定义 |
+| 66 | `CodeKindCanDeoptimize` | [`src/objects/code-kind.h:88`](../../../v8/src/objects/code-kind.h#L88) | `BASELINE` 不在其中 → Sparkplug 不 deopt |
+| 67 | `JSFunction::RequestOptimization` | [`src/objects/js-function.cc:252`](../../../v8/src/objects/js-function.cc#L252) | 写 `JSDispatchTable` 的 tiering 请求 |
+| 68 | `JSDispatchTable::SetTieringRequest` | [`src/sandbox/js-dispatch-table-inl.h:184`](../../../v8/src/sandbox/js-dispatch-table-inl.h#L184) | 只换 entrypoint，不换 code |
+| 69 | `TieringBuiltin` | [`src/builtins/builtins.h:74`](../../../v8/src/builtins/builtins.h#L74) | 枚举，由 `BUILTIN_LIST_BASE_TIERING` 生成 |
+| 70 | `StartMaglevOptimizeJob` | [`src/builtins/js-trampoline-assembler.cc:150`](../../../v8/src/builtins/js-trampoline-assembler.cc#L150) | 下次调用才起 Maglev 后台作业 |
+| 71 | `StartTurbofanOptimizeJob` | [`src/builtins/js-trampoline-assembler.cc:156`](../../../v8/src/builtins/js-trampoline-assembler.cc#L156) | 下次调用才起 TurboFan 后台作业 |
+| 72 | `Runtime_StartMaglevOptimizeJob` | [`src/runtime/runtime-compiler.cc:361`](../../../v8/src/runtime/runtime-compiler.cc#L361) | 落到 `CompileOptimized(kConcurrent, MAGLEV)` |
+| 73 | `Runtime_CompileOptimizedOSR` | [`src/runtime/runtime-compiler.cc:760`](../../../v8/src/runtime/runtime-compiler.cc#L760) | OSR 编译入口（目标是 Maglev） |
+| 74 | `Runtime_CompileOptimizedOSRFromMaglev` | [`src/runtime/runtime-compiler.cc:816`](../../../v8/src/runtime/runtime-compiler.cc#L816) | Maglev 循环里 OSR 到 TurboFan |
+| 75 | `FeedbackVector` | [`src/objects/feedback-vector.h:306`](../../../v8/src/objects/feedback-vector.h#L306) | 分层输入（handoff `H-IC-TO-TIERING`） |
+| 76 | `FeedbackVector::kMaxOsrUrgency` | [`src/objects/feedback-vector.h:386`](../../../v8/src/objects/feedback-vector.h#L386) | 实测 6（文档写 7，见 open_questions） |
+| 77 | `CachedTieringDecision` | [`src/common/globals.h:3030`](../../../v8/src/common/globals.h#L3030) | PGO 用的分层决策缓存 |
+| 78 | `OptimizingCompileDispatcher` | [`src/compiler-dispatcher/optimizing-compile-dispatcher.h:181`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.h#L181) | TurboFan 后台编译调度器 |
+| 79 | `OptimizingCompileDispatcher::InstallOptimizedFunctions` | [`src/compiler-dispatcher/optimizing-compile-dispatcher.cc:323`](../../../v8/src/compiler-dispatcher/optimizing-compile-dispatcher.cc#L323) | 主线程装 Code，会丢弃过期作业 |
+| 80 | `CompileMaglev` | [`src/codegen/compiler.cc:1237`](../../../v8/src/codegen/compiler.cc#L1237) | Maglev 作业构造与入队/同步分叉 |
+| 81 | `GetOrCompileOptimized` | [`src/codegen/compiler.cc:1317`](../../../v8/src/codegen/compiler.cc#L1317) | 按 `code_kind` 二分到 Maglev / TurboFan |
+| 82 | `Compiler::CompileOptimized` | [`src/codegen/compiler.cc:3491`](../../../v8/src/codegen/compiler.cc#L3491) | 分层请求的统一落地点 |
+| 83 | `maglev` | [`src/flags/flag-definitions.h:605`](../../../v8/src/flags/flag-definitions.h#L605) | `--maglev`，`#ifdef V8_ENABLE_MAGLEV` 内默认 true |
+| 84 | `sparkplug` | [`src/flags/flag-definitions.h:1263`](../../../v8/src/flags/flag-definitions.h#L1263) | `--sparkplug`，默认 `ENABLE_SPARKPLUG_BY_DEFAULT` |
+| 85 | `baseline_batch_compilation` | [`src/flags/flag-definitions.h:1271`](../../../v8/src/flags/flag-definitions.h#L1271) | 批编译 Sparkplug，默认 true |
+| 86 | `turbofan` | [`src/flags/flag-definitions.h:1379`](../../../v8/src/flags/flag-definitions.h#L1379) | `--turbofan`，`V8_ENABLE_TURBOFAN` 内默认 true |
+| 87 | `turboshaft` | [`src/flags/flag-definitions.h:1697`](../../../v8/src/flags/flag-definitions.h#L1697) | `--turboshaft`，默认 true（JS 的 Turboshaft 阶段） |
+| 88 | `turbolev` | [`src/flags/flag-definitions.h:1770`](../../../v8/src/flags/flag-definitions.h#L1770) | `--turbolev`，默认 **false** |
+| 89 | `maglev_as_top_tier` | [`src/flags/flag-definitions.h:639`](../../../v8/src/flags/flag-definitions.h#L639) | 关掉 turbofan/turbolev，让 Maglev 当顶层 |
+| 90 | `invocation_count_for_maglev` | [`src/flags/flag-definitions.h:1118`](../../../v8/src/flags/flag-definitions.h#L1118) | 非 Android 默认 400（Android 为 1000，见 `:1121`） |
+| 91 | `invocation_count_for_turbofan` | [`src/flags/flag-definitions.h:1138`](../../../v8/src/flags/flag-definitions.h#L1138) | 默认 3000 |
+| 92 | `invocation_count_for_feedback_allocation` | [`src/flags/flag-definitions.h:1113`](../../../v8/src/flags/flag-definitions.h#L1113) | 默认 8，决定首轮 budget |
+| 93 | `max_optimized_bytecode_size` | [`src/flags/flag-definitions.h:1545`](../../../v8/src/flags/flag-definitions.h#L1545) | 默认 60KB，超了不优化 |
+| 94 | `use_osr` | [`src/flags/flag-definitions.h:1564`](../../../v8/src/flags/flag-definitions.h#L1564) | 默认 true |
+| 95 | `maglev_osr` | [`src/flags/flag-definitions.h:1565`](../../../v8/src/flags/flag-definitions.h#L1565) | 默认 true，决定 Maglev 是否可做 OSR 目标 |
+| 96 | `profile_guided_optimization` | [`src/flags/flag-definitions.h:1891`](../../../v8/src/flags/flag-definitions.h#L1891) | 默认 true，启用 `CachedTieringDecision` 路径 |
 
 ---
 
@@ -892,9 +892,9 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
    以及 `--turbolev` 下的 Maglev 前端 + Turboshaft 中后端（同样是 `CodeKind::TURBOFAN_JS`）。
    **五级全部覆盖**，因为「分层」这件事本身要求横向对比。
 2. **「优化编译作业」有三套类**，本文都覆盖了：`OptimizedCompilationJob`
-   （`src/codegen/compiler.h:415`）是公共三阶段基类；`TurbofanCompilationJob`（`:477`）
+   （[`src/codegen/compiler.h:415`](../../../v8/src/codegen/compiler.h#L415)）是公共三阶段基类；`TurbofanCompilationJob`（`:477`）
    是 TurboFan/Turboshaft 的作业；`MaglevCompilationJob`
-   （`src/maglev/maglev-concurrent-dispatcher.h:26`）是 Maglev 自己的三阶段实现。
+   （[`src/maglev/maglev-concurrent-dispatcher.h:26`](../../../v8/src/maglev/maglev-concurrent-dispatcher.h#L26)）是 Maglev 自己的三阶段实现。
 3. **「后台编译调度」有两套**，本文都覆盖：`OptimizingCompileDispatcher`（TurboFan/Turboshaft）
    与 `MaglevConcurrentDispatcher`（Maglev）。它们不共用队列、不共用线程池。
 
@@ -907,7 +907,7 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
   `src/compiler/backend/<arch>/` 各有平行实现（例如 Maglev 的减预算节点在
   `arm` / `arm64` / `loong64` / `s390` / `ppc` / `riscv` 各有一份）。
   本文按契约只写 x64，一句话对照：arm64 的 `MaglevAssembler` 走
-  `src/maglev/arm64/maglev-ir-arm64.cc:1149` / `:1160` 的同一对 runtime 调用，
+  [`src/maglev/arm64/maglev-ir-arm64.cc:1149`](../../../v8/src/maglev/arm64/maglev-ir-arm64.cc#L1149) / `:1160` 的同一对 runtime 调用，
   分层逻辑（`TieringManager`）完全架构无关。
 - **regexp 的编译**：`src/regexp/` 有自己的 `CompileIrregexpFromSource` /
   `FromBytecode`，不走这里的五级分层，归 FLOW-10。
@@ -930,32 +930,32 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 
 上表的每一格都有可实测的落点，逐条列在这里（前四行是 JS 的主路径）：
 
-- 默认路径确实先走 SoN 再进 Turboshaft：`PipelineCompilationJob::ExecuteJobImpl @ src/compiler/pipeline.cc:785`
-  里 `PipelineImpl::CreateGraph @ src/compiler/pipeline.cc:1850` 与
-  `PipelineImpl::OptimizeTurbofanGraph @ src/compiler/pipeline.cc:1884` 之后才
-  `CreateGraphFromTurbofan @ src/compiler/turboshaft/pipelines.h:218`。
-- 两条路汇合后只跑一套后端：`OptimizeTurboshaftGraph @ src/compiler/turboshaft/pipelines.h:221`，
-  然后是 `GenerateCodeFromTurboshaftGraph @ src/compiler/pipeline.cc:478`。
-- turbolev 前端：`CreateGraphWithMaglev @ src/compiler/turboshaft/pipelines.h:184`，
-  内部用 `TurbolevFrontendPipeline @ src/compiler/turboshaft/turbolev-frontend-pipeline.h:17`
-  与 `TurbolevGraphBuildingPhase @ src/compiler/turboshaft/turbolev-graph-builder.h:19`。
-- Maglev 自建管线：`MaglevCompiler::Compile @ src/maglev/maglev-compiler.cc:90`
-  到 `MaglevCodeGenerator::Assemble @ src/maglev/maglev-code-generator.cc:1804`，
-  中间是 `StraightForwardRegisterAllocator @ src/maglev/maglev-regalloc.h:154`。
-- Sparkplug 无图：`BaselineCompiler::GenerateCode @ src/baseline/baseline-compiler.cc:333`。
-- CSA builtins：`CodeAssemblerTurboshaftCompilationJob @ src/compiler/pipeline.cc:2465`，
-  它的 `TurboshaftPipelineKind::kCSA @ src/compiler/pipeline.cc:2495`。
-- TSA builtins：`TurboshaftAssemblerBuiltinCompilationJob @ src/compiler/pipeline.cc:2273`，
-  它的 `kTSABuiltin @ src/compiler/pipeline.cc:2342`。
-- bytecode handler 的两个入口：`NewBytecodeHandlerCompilationJob @ src/compiler/pipeline.cc:2576`
-  与 `NewBytecodeHandlerCompilationJobTSA @ src/compiler/pipeline.cc:2596`。
-- 五种 pipeline kind 的枚举本体：`TurboshaftPipelineKind @ src/compiler/turboshaft/phase.h:181`
+- 默认路径确实先走 SoN 再进 Turboshaft：[`PipelineCompilationJob::ExecuteJobImpl @ src/compiler/pipeline.cc:785`](../../../v8/src/compiler/pipeline.cc#L785)
+  里 [`PipelineImpl::CreateGraph @ src/compiler/pipeline.cc:1850`](../../../v8/src/compiler/pipeline.cc#L1850) 与
+  [`PipelineImpl::OptimizeTurbofanGraph @ src/compiler/pipeline.cc:1884`](../../../v8/src/compiler/pipeline.cc#L1884) 之后才
+  [`CreateGraphFromTurbofan @ src/compiler/turboshaft/pipelines.h:218`](../../../v8/src/compiler/turboshaft/pipelines.h#L218)。
+- 两条路汇合后只跑一套后端：[`OptimizeTurboshaftGraph @ src/compiler/turboshaft/pipelines.h:221`](../../../v8/src/compiler/turboshaft/pipelines.h#L221)，
+  然后是 [`GenerateCodeFromTurboshaftGraph @ src/compiler/pipeline.cc:478`](../../../v8/src/compiler/pipeline.cc#L478)。
+- turbolev 前端：[`CreateGraphWithMaglev @ src/compiler/turboshaft/pipelines.h:184`](../../../v8/src/compiler/turboshaft/pipelines.h#L184)，
+  内部用 [`TurbolevFrontendPipeline @ src/compiler/turboshaft/turbolev-frontend-pipeline.h:17`](../../../v8/src/compiler/turboshaft/turbolev-frontend-pipeline.h#L17)
+  与 [`TurbolevGraphBuildingPhase @ src/compiler/turboshaft/turbolev-graph-builder.h:19`](../../../v8/src/compiler/turboshaft/turbolev-graph-builder.h#L19)。
+- Maglev 自建管线：[`MaglevCompiler::Compile @ src/maglev/maglev-compiler.cc:90`](../../../v8/src/maglev/maglev-compiler.cc#L90)
+  到 [`MaglevCodeGenerator::Assemble @ src/maglev/maglev-code-generator.cc:1804`](../../../v8/src/maglev/maglev-code-generator.cc#L1804)，
+  中间是 [`StraightForwardRegisterAllocator @ src/maglev/maglev-regalloc.h:154`](../../../v8/src/maglev/maglev-regalloc.h#L154)。
+- Sparkplug 无图：[`BaselineCompiler::GenerateCode @ src/baseline/baseline-compiler.cc:333`](../../../v8/src/baseline/baseline-compiler.cc#L333)。
+- CSA builtins：[`CodeAssemblerTurboshaftCompilationJob @ src/compiler/pipeline.cc:2465`](../../../v8/src/compiler/pipeline.cc#L2465)，
+  它的 [`TurboshaftPipelineKind::kCSA @ src/compiler/pipeline.cc:2495`](../../../v8/src/compiler/pipeline.cc#L2495)。
+- TSA builtins：[`TurboshaftAssemblerBuiltinCompilationJob @ src/compiler/pipeline.cc:2273`](../../../v8/src/compiler/pipeline.cc#L2273)，
+  它的 [`kTSABuiltin @ src/compiler/pipeline.cc:2342`](../../../v8/src/compiler/pipeline.cc#L2342)。
+- bytecode handler 的两个入口：[`NewBytecodeHandlerCompilationJob @ src/compiler/pipeline.cc:2576`](../../../v8/src/compiler/pipeline.cc#L2576)
+  与 [`NewBytecodeHandlerCompilationJobTSA @ src/compiler/pipeline.cc:2596`](../../../v8/src/compiler/pipeline.cc#L2596)。
+- 五种 pipeline kind 的枚举本体：[`TurboshaftPipelineKind @ src/compiler/turboshaft/phase.h:181`](../../../v8/src/compiler/turboshaft/phase.h#L181)
   （`kJS` / `kWasm` / `kCSA` / `kTSABuiltin` / `kJSToWasm`），wasm 的选择点在
-  `src/compiler/pipeline.cc:1582` 的 `kJSToWasm`。
+  [`src/compiler/pipeline.cc:1582`](../../../v8/src/compiler/pipeline.cc#L1582) 的 `kJSToWasm`。
 
 **flag 层面（全部实测默认值）**
 
-- `--turboshaft`（`src/flags/flag-definitions.h:1697`）默认 **true**，
+- `--turboshaft`（[`src/flags/flag-definitions.h:1697`](../../../v8/src/flags/flag-definitions.h#L1697)）默认 **true**，
   描述为「enable TurboFan's Turboshaft phases for JS」。
   紧随其后的 `DEFINE_NEG_NEG_IMPLICATION(turboshaft, turbofan)`（`:1700`）配注释
   「Can't use Turbofan without Turboshaft.」（`:1699`）。
@@ -973,12 +973,12 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
   通过 `DEFINE_NEG_IMPLICATION` 关掉 `turbofan`（`:642`）与 `turbolev`（`:643`）。
 - `--maglev-osr`（`:1565`）默认 true；`--use-osr`（`:1564`）默认 true。
 - `--profile-guided-optimization`（`:1891`）默认 true，
-  它让 `CachedTieringDecision` 参与阈值选择（`src/execution/tiering-manager.cc:247` 起的 switch）。
+  它让 `CachedTieringDecision` 参与阈值选择（[`src/execution/tiering-manager.cc:247`](../../../v8/src/execution/tiering-manager.cc#L247) 起的 switch）。
 - 构建期开关（不是 flag）：
   `v8_enable_experimental_tsa_builtins` 在 BUILD.gn 里默认 **false**
-  （`BUILD.gn:529`），且 `v8_enable_experimental_tq_to_tsa`（`:532`）蕴含它（`:897`）；
-  `v8_enable_sparkplug` 默认 `!v8_jitless`（`BUILD.gn:731`）；
-  `v8_enable_maglev` 默认 `v8_enable_turbofan && <若干 arch>`（`BUILD.gn:738`）。
+  （[`BUILD.gn:529`](../../../v8/BUILD.gn#L529)），且 `v8_enable_experimental_tq_to_tsa`（`:532`）蕴含它（`:897`）；
+  `v8_enable_sparkplug` 默认 `!v8_jitless`（[`BUILD.gn:731`](../../../v8/BUILD.gn#L731)）；
+  `v8_enable_maglev` 默认 `v8_enable_turbofan && <若干 arch>`（[`BUILD.gn:738`](../../../v8/BUILD.gn#L738)）。
 
 **哪些结论无法在本树验证**
 
@@ -991,15 +991,15 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
    **无法生成也无法读取 args**。
 3. **`--no-turboshaft` 是否真的能跑到「纯 Sea-of-Nodes 后端」**：
    本树里没有任何代码用 `v8_flags.turboshaft` 选择 frontend（只有
-   `src/compiler/pipeline-data-inl.h:74` 与 `src/compiler/js-intrinsic-lowering.cc:309` 两处读取），
+   [`src/compiler/pipeline-data-inl.h:74`](../../../v8/src/compiler/pipeline-data-inl.h#L74) 与 [`src/compiler/js-intrinsic-lowering.cc:309`](../../../v8/src/compiler/js-intrinsic-lowering.cc#L309) 两处读取），
    所以按代码推断是**不能**；但「能不能」最终要靠构建+运行确认，
    而 `PipelineImpl::AllocateRegisters` / `FinalizeCode` / `CommitDependencies`
-   这三个「无定义的声明」（`src/compiler/pipeline.cc:184` / `:188` / `:191`）
+   这三个「无定义的声明」（[`src/compiler/pipeline.cc:184`](../../../v8/src/compiler/pipeline.cc#L184) / `:188` / `:191`）
    让我无法排除「某条配置下它们由别处提供」的可能。
 4. **Turbolev 是否会在近期翻默认值**：`93ae729a4f9` 是 revert，
    说明项目内部对默认值有过反复；本树只反映当前 HEAD 的 `false`。
 5. **`may_have_unverifiable_graph_` 与 `--turboshaft` 的耦合语义**：
-   `src/compiler/pipeline-data-inl.h:74` 用它控制「trace_turbo_json 时能否打印/验证图」，
+   [`src/compiler/pipeline-data-inl.h:74`](../../../v8/src/compiler/pipeline-data-inl.h#L74) 用它控制「trace_turbo_json 时能否打印/验证图」，
    但注释（`:251`「RawMachineAssembler generally produces graphs which cannot be verified」）
    描述的是另一件事（CSA 来源的图）。两者为何共用一个字段，需要提交历史才能判定，
    本文只按代码陈述。
@@ -1008,24 +1008,24 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 
 - `docs/runtime/tiering.md` 引用 `FeedbackVector::interrupt_budget_for_maglev_`，
   该符号**全树 0 命中**；Maglev 的预算实际读写 `FeedbackCell::interrupt_budget_`
-  （`src/objects/feedback-cell.h:70`，x64 上的读写点
-  `src/maglev/x64/maglev-ir-x64.cc:1197`）。
+  （[`src/objects/feedback-cell.h:70`](../../../v8/src/objects/feedback-cell.h#L70)，x64 上的读写点
+  [`src/maglev/x64/maglev-ir-x64.cc:1197`](../../../v8/src/maglev/x64/maglev-ir-x64.cc#L1197)）。
 - `docs/runtime/tiering.md` 称「`TieringState`: `StartMaglevOptimizeJob` ...」，
   但 `TieringState` 作为类型**全树不存在**（只有
-  `kTieringStateInProgressBlocksTierup`（`src/common/globals.h:3006`）这类常量与 `ChecksTieringState()` 方法）；
-  实际枚举名是 `TieringBuiltin`（`src/builtins/builtins.h:74`）。
+  `kTieringStateInProgressBlocksTierup`（[`src/common/globals.h:3006`](../../../v8/src/common/globals.h#L3006)）这类常量与 `ChecksTieringState()` 方法）；
+  实际枚举名是 `TieringBuiltin`（[`src/builtins/builtins.h:74`](../../../v8/src/builtins/builtins.h#L74)）。
 - `docs/runtime/tiering.md` 称 `osr_urgency` 为 `0..kMaxOsrUrgency = 7`，
-  实测 `FeedbackVector::kMaxOsrUrgency = 6`（`src/objects/feedback-vector.h:386`）。
+  实测 `FeedbackVector::kMaxOsrUrgency = 6`（[`src/objects/feedback-vector.h:386`](../../../v8/src/objects/feedback-vector.h#L386)）。
 - `docs/runtime/tiering.md` 与 `docs/compiler/sparkplug/compiler-sparkplug.md` 里出现的
   「~1 ms」「~20-40% faster」「~10x」等数字**本文一律不采用**：
   本树无法构建运行，且契约禁止把性能数字写成陈述。
 - `docs/compiler/turboshaft/compiler-turboshaft.md` 把 Turbolev 画成 **Default**、
   把 Sea-of-Nodes 画成 `--no-turbolev`；代码实测 `--turbolev` 默认 **false**
-  （`src/flags/flag-definitions.h:1770`），默认路径是 Sea-of-Nodes 前端。
+  （[`src/flags/flag-definitions.h:1770`](../../../v8/src/flags/flag-definitions.h#L1770)），默认路径是 Sea-of-Nodes 前端。
 - `docs/compiler/maglev/compiler-maglev.md` 称 Maglev 的图构造是
   「the default Turbolev frontend」；同上，默认不是 turbolev。
   该文档对 `MaglevCompiler::Compile` 阶段序列的描述与
-  `src/maglev/maglev-compiler.cc:90` 起的代码一致，这部分可采信。
+  [`src/maglev/maglev-compiler.cc:90`](../../../v8/src/maglev/maglev-compiler.cc#L90) 起的代码一致，这部分可采信。
 
 ---
 
@@ -1036,26 +1036,26 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 - **入 ← FLOW-04**，`anchor_id: H-EXEC-TO-TIERING`
   - from：Ignition/Sparkplug 的 `JumpLoop` 或函数入口把 `FeedbackCell::interrupt_budget_` 减到负，
     经 `Runtime::kBytecodeBudgetInterrupt_Ignition` / `_Sparkplug` 回调
-  - to：`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`
+  - to：[`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602)
   - 边界说明：FLOW-04 负责「预算怎么被减、字节码怎么执行」，
     本文从「上界被越过之后」开始；两边共用同一个 `OnInterruptTick` 符号。
 
 - **入 ← FLOW-07**，`anchor_id: H-IC-TO-TIERING`
   - from：IC 状态变化写回反馈向量，并（在未升 baseline 前）延长中断预算
-  - to：`FeedbackVector @ src/objects/feedback-vector.h:306`
-  - 边界说明：`TieringManager::NotifyICChanged @ src/execution/tiering-manager.cc:514`
+  - to：[`FeedbackVector @ src/objects/feedback-vector.h:306`](../../../v8/src/objects/feedback-vector.h#L306)
+  - 边界说明：[`TieringManager::NotifyICChanged @ src/execution/tiering-manager.cc:514`](../../../v8/src/execution/tiering-manager.cc#L514)
     是 FLOW-07 到本文的实际调用桥；本文只把它当「阈值扰动信号」，不解释 IC 状态机。
 
 - **出 → FLOW-06**，`anchor_id: H-TIERING-TO-BACKEND`
   - from：两条前端路径汇合后的 Turboshaft 图，经
     `PrepareForInstructionSelection` → `SelectInstructions` 产生 `InstructionSequence`
-  - to：`CodeGenerator::AssembleCode @ src/compiler/backend/code-generator.cc:232`
-  - 边界说明：`InstructionSelector::SelectInstructions @ src/compiler/backend/instruction-selector.h:460`
+  - to：[`CodeGenerator::AssembleCode @ src/compiler/backend/code-generator.cc:232`](../../../v8/src/compiler/backend/code-generator.cc#L232)
+  - 边界说明：[`InstructionSelector::SelectInstructions @ src/compiler/backend/instruction-selector.h:460`](../../../v8/src/compiler/backend/instruction-selector.h#L460)
     是这条 handoff 的实际交接函数；指令选择规则、寄存器分配算法、x64 发射细节全部归 FLOW-06。
 
 - **出 → FLOW-12**，`anchor_id: H-TIERING-TO-DEBUG`
   - from：优化帧被标记失效后重建未优化帧，调试器与栈回溯看到的帧形态由此决定
-  - to：`Deoptimizer::DoComputeOutputFrames @ src/deoptimizer/deoptimizer.cc:1718`
+  - to：[`Deoptimizer::DoComputeOutputFrames @ src/deoptimizer/deoptimizer.cc:1718`](../../../v8/src/deoptimizer/deoptimizer.cc#L1718)
   - 边界说明：断点、单步、`Debug::Break` 归 FLOW-12；
     本文只说「deopt 后栈上出现的是 `TranslatedFrame::kUnoptimizedFunction` 帧，
     PC 落在 `Builtin::kInterpreterEnterAtBytecode` / `kInterpreterEnterAtNextBytecode`」。
@@ -1065,31 +1065,31 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
 ## 7. open_questions
 
 1. `TieringManager::Baseline(Tagged<JSFunction>, OptimizationReason)` 在
-   `src/execution/tiering-manager.h:58` 有声明，但全树搜不到定义、也搜不到调用者。
+   [`src/execution/tiering-manager.h:58`](../../../v8/src/execution/tiering-manager.h#L58) 有声明，但全树搜不到定义、也搜不到调用者。
    是遗留声明，还是由某处宏/模板提供，本树读不出来。
 2. `PipelineImpl::AllocateRegisters` / `PipelineImpl::FinalizeCode` /
-   `PipelineImpl::CommitDependencies` 在 `src/compiler/pipeline.cc:184` / `:188` / `:191`
+   `PipelineImpl::CommitDependencies` 在 [`src/compiler/pipeline.cc:184`](../../../v8/src/compiler/pipeline.cc#L184) / `:188` / `:191`
    有声明但无定义，全树也无调用者（与契约 E16 的「死路径」同类）。
    它们与 `turboshaft::Pipeline` 上的同名方法是什么关系，需要编译/链接才能判定。
 3. deopt 之后到底回 Ignition 还是 Sparkplug：`DoComputeUnoptimizedFrame` 的注释
-   （`src/deoptimizer/deoptimizer.cc:2142`）说 baseline 帧会被「convert」，
+   （[`src/deoptimizer/deoptimizer.cc:2142`](../../../v8/src/deoptimizer/deoptimizer.cc#L2142)）说 baseline 帧会被「convert」，
    但 `DispatchBuiltinFor`（`:2082`）只返回 `kInterpreterEnterAtBytecode` /
    `kInterpreterEnterAtNextBytecode`；真正转 baseline 的分支在
-   interpreter entry trampoline 的 `is_baseline`（`src/builtins/x64/builtins-x64.cc:1466`）。
+   interpreter entry trampoline 的 `is_baseline`（[`src/builtins/x64/builtins-x64.cc:1466`](../../../v8/src/builtins/x64/builtins-x64.cc#L1466)）。
    这条二级跳转是否总被执行、在什么条件下不执行，需要运行时观察。
-4. `FeedbackVector::kMaxOsrUrgency` 实测为 6（`src/objects/feedback-vector.h:386`），
+4. `FeedbackVector::kMaxOsrUrgency` 实测为 6（[`src/objects/feedback-vector.h:386`](../../../v8/src/objects/feedback-vector.h#L386)），
    而 `OsrUrgencyBits` 占 3 位（可到 7）。第 7 档是有意保留还是文档笔误，
    代码无注释说明。
 5. `--no-turboshaft` 的语义边界：本树只有 2 处读取 `v8_flags.turboshaft`，
    都不参与 frontend 选择，按代码它是「关 turboFan 的开关」而不是「关 Turboshaft 的开关」。
    是否存在构建期开关能真正移除 Turboshaft，需要看 BUILD.gn 之外的生成逻辑（不在此树）。
-6. `maglev::IsMaglevEnabled()`（`src/codegen/compiler.h:59`）只是
+6. `maglev::IsMaglevEnabled()`（[`src/codegen/compiler.h:59`](../../../v8/src/codegen/compiler.h#L59)）只是
    `return v8_flags.maglev;`，而 `V8_ENABLE_MAGLEV` 是构建期宏。
    在 `V8_ENABLE_MAGLEV` 未定义的构建里 `CompileMaglev` 直接 `UNREACHABLE()`——
    这种构建下 `--maglev` 是只读 false，但 `--maglev-as-top-tier` 的 implication
    是否仍会把 `turbofan` 关掉（从而得到「无顶层」配置），本树无法验证。
 7. `MaglevAssembler` 复用 `compiler::InstructionOperand` / `AllocatedOperand`
-   （`src/maglev/maglev-regalloc-data.h:76`、`src/maglev/maglev-ir.h:10489`）
+   （[`src/maglev/maglev-regalloc-data.h:76`](../../../v8/src/maglev/maglev-regalloc-data.h#L76)、[`src/maglev/maglev-ir.h:10489`](../../../v8/src/maglev/maglev-ir.h#L10489)）
    却不复用 backend 的 `InstructionSequence`。这条边界是刻意设计还是历史耦合，
    代码里没有注释；`MaglevCodeGenerator` 还独立维护了一套
    `src/codegen/maglev-safepoint-table.h`，与 TurboFan 的
@@ -1100,5 +1100,5 @@ $x64$ 侧的 deopt 入口在 `Generate_DeoptimizationEntry`（`src/builtins/x64/
    只能靠仓库外信息判断。
 9. 本树无法回答的一切「实际表现」问题：升层序列、deopt 频率、
    后台编译与主线程的重叠、`--baseline-batch-compilation` 的批阈值
-   （`src/flags/flag-definitions.h:1302`，默认 4KB）在真实负载下的影响、
+   （[`src/flags/flag-definitions.h:1302`](../../../v8/src/flags/flag-definitions.h#L1302)，默认 4KB）在真实负载下的影响、
    以及任何耗时/加速比数字——因为 `d8`、`mksnapshot`、`turbolizer` 全部不可用。

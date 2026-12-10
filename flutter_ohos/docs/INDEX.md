@@ -142,15 +142,15 @@ flowchart TD
 | **ArkTS (.ets)** | 鸿蒙应用的开发语言，TS 的超集，声明式 UI 框架叫 ArkUI | `FlutterAbility.ets:44` |
 | **ArkUI** | 鸿蒙的 UI 框架与系统能力提供方（对应 Android 的 View 系统） | `FlutterComponent.ets` |
 | **UIAbility** | 鸿蒙的应用组件，生命周期类似 Android 的 Activity（但不完全等价） | `FlutterAbility.ets:44` |
-| **XComponent** | ArkUI 提供的原生渲染表面组件，可拿到 `OH_NativeXComponent*` 和 native window | `ohos_xcomponent_adapter.h:116` |
-| **NAPI** | Node-API，ArkTS 调 C++ 的 ABI 标准（对应 Android 的 JNI） | `library_loader.cpp:19` |
-| **hdc** | HarmonyOS Device Connector，设备调试桥（对应 Android 的 adb） | `ohos_sdk.dart:25` |
-| **hvigor** | 鸿蒙的构建工具（对应 Android 的 Gradle） | `hvigor.dart:123` |
-| **HAP** | HarmonyOS Ability Package，应用安装包（对应 Android 的 APK） | `hvigor.dart:138` |
-| **HAR** | HarmonyOS Archive，静态共享包（对应 Android 的 AAR） | `ohos_builder.dart:43` |
-| **HSP** | HarmonyOS Shared Package，动态共享包 | `ohos_builder.dart:57` |
+| **XComponent** | ArkUI 提供的原生渲染表面组件，可拿到 `OH_NativeXComponent*` 和 native window | [`ohos_xcomponent_adapter.h:116`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.h#L116) |
+| **NAPI** | Node-API，ArkTS 调 C++ 的 ABI 标准（对应 Android 的 JNI） | [`library_loader.cpp:19`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/library_loader.cpp#L19) |
+| **hdc** | HarmonyOS Device Connector，设备调试桥（对应 Android 的 adb） | [`ohos_sdk.dart:25`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_sdk.dart#L25) |
+| **hvigor** | 鸿蒙的构建工具（对应 Android 的 Gradle） | [`hvigor.dart:123`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L123) |
+| **HAP** | HarmonyOS Ability Package，应用安装包（对应 Android 的 APK） | [`hvigor.dart:138`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L138) |
+| **HAR** | HarmonyOS Archive，静态共享包（对应 Android 的 AAR） | [`ohos_builder.dart:43`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L43) |
+| **HSP** | HarmonyOS Shared Package，动态共享包 | [`ohos_builder.dart:57`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L57) |
 | **NativeWindow** | 鸿蒙的原生图形缓冲句柄（对应 Android 的 ANativeWindow） | `surface/ohos_native_window.h` |
-| **OHOSRenderingAPI** | 本仓库自定义的渲染后端枚举，三值 | `ohos_main.cpp:156-169` |
+| **OHOSRenderingAPI** | 本仓库自定义的渲染后端枚举，三值 | [`ohos_main.cpp:156-169`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L156-L169) |
 | **Sendable** | ArkTS 的跨线程可传递对象约束；`plugin/common/` 下有 11 个 `Sendable*` 变体（Codec / MessageHandler / MethodCallHandler 等，**无 `SendableMethodChannel`**） | `plugin/common/SendableMethodCodec.ets:1` |
 | **DV / RootDvModelManager** | 鸿蒙动态视图，用于承载 PlatformView 中的原生组件 | `plugin/platform/RootDvModelManager.ets` |
 
@@ -164,12 +164,12 @@ flowchart TD
 
 | 环节 | 事实 | 出处 |
 | --- | --- | --- |
-| 配置 | `merged_platform_ui_thread` 默认 `kEnabled`（`settings.h:388`） | 04 |
-| 结果 | `ui_runner == platform_runner`（`ohos_shell_holder.cpp:225`）；`ThreadHost` mask 不含 kUi（`:161-165`），**物理上没有 UI 线程** | 04 07 09 |
-| 后果 1 | `shell.cc:1172` 的 `PostTask(GetUITaskRunner())` 变成**同线程自我投递** | 08 |
+| 配置 | `merged_platform_ui_thread` 默认 `kEnabled`（[`settings.h:388`](../../../flutter_ohos/engine/src/flutter/common/settings.h#L388)） | 04 |
+| 结果 | `ui_runner == platform_runner`（[`ohos_shell_holder.cpp:225`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_shell_holder.cpp#L225)）；`ThreadHost` mask 不含 kUi（`:161-165`），**物理上没有 UI 线程** | 04 07 09 |
+| 后果 1 | [`shell.cc:1172`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L1172) 的 `PostTask(GetUITaskRunner())` 变成**同线程自我投递** | 08 |
 | 后果 2 | `host_config.ui_config` 的 `kDisplay→QOS_USER_INTERACTIVE` **永远没有线程可施**；`OnVsyncFromOHOS` 的 `firstCall` 成了**唯一一次** QoS 提升 | 07 |
 | 后果 3 | 平台通道 handler **恒在 ArkUI 主线程**，阻塞会同时冻结 ArkUI 与 Dart 投递 | 09 |
-| 后果 4 | `shell.cc:1170` 的 DCHECK 因 `FML_CHECK` 不 abort 而**形同虚设** | 08 |
+| 后果 4 | [`shell.cc:1170`](../../../flutter_ohos/engine/src/flutter/shell/common/shell.cc#L1170) 的 DCHECK 因 `FML_CHECK` 不 abort 而**形同虚设** | 08 |
 
 **一句话**：OHOS 省掉了一条 UI 线程，代价是「QoS 调控失效 + 断言失效 + 阻塞放大」三处隐性成本，
 它们分散在 4 条流程里，单独读任何一份都看不出来。
@@ -204,9 +204,9 @@ flowchart TD
 
 | 结论 | 证据 | 出处 |
 | --- | --- | --- |
-| OHOS 是三种平台中**后端最窄**的 | 只有 kOpenGLES(Skia/Ganesh) + kImpellerVulkan 两条活路径；iOS 是「Impeller opt-out unavailable」（`ios_surface.mm:27`） | 06 |
+| OHOS 是三种平台中**后端最窄**的 | 只有 kOpenGLES(Skia/Ganesh) + kImpellerVulkan 两条活路径；iOS 是「Impeller opt-out unavailable」（[`ios_surface.mm:27`](../../../flutter_ohos/engine/src/flutter/shell/platform/darwin/ios/ios_surface.mm#L27)） | 06 |
 | GL+Impeller 是**主动摘除**，非预留 | `git log cc1235737f0`（2024-06-06）把 `kOpenGLES` 分支改为无条件 GLSkia 并删掉 `enable_impeller` 参数 | 06 |
-| 语义树是 **C++ 直连 ArkUI**，不过 ArkTS | provider 由 `OH_NativeXComponent_GetNativeAccessibilityProvider` 直接取（`ohos_xcomponent_adapter.cpp:582`），7 个回调全在 C++ | 10 |
+| 语义树是 **C++ 直连 ArkUI**，不过 ArkTS | provider 由 `OH_NativeXComponent_GetNativeAccessibilityProvider` 直接取（[`ohos_xcomponent_adapter.cpp:582`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_xcomponent_adapter.cpp#L582)），7 个回调全在 C++ | 10 |
 | 通道主链路**一次往返 4 次拷贝** | 零拷贝仅 `isSingleThreadMode` 的 Worker 路径 | 09 |
 | 两套 builder 是**组合委托**，控制权方向相反 | Dart 路线工具主导；TS 路线 hvigor 插件 `execSync` 回调 | 02 |
 
@@ -250,7 +250,7 @@ flowchart TD
 
 ### 7.1 「从测试名反推行为」在本仓库并非普适
 
-FLOW-10 实测发现反例：`platform_view_ohos_unittests.cpp:2064` 的用例名
+FLOW-10 实测发现反例：[`platform_view_ohos_unittests.cpp:2064`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/platform_view_ohos_unittests.cpp#L2064) 的用例名
 `UpdateSemanticsDrainsQueueWhenProviderSet` 与断言**不符**（末尾无断言，只断言初始队列为空）。
 **可信的契约源**是 `accessibility/ohos_semantics_node_unittests.cpp`
 （166 个 `TEST_F`，在文件内自造 ArkUI setter 桩截获入参）。
@@ -267,7 +267,7 @@ FLOW-10 实测发现反例：`platform_view_ohos_unittests.cpp:2064` 的用例�
 
 - `engine/src/build/` —— Chromium 风格 build 配置。**鸿蒙的 GN 开关在这里**：
   `engine/src/build/config/ohos/`（5 文件）、`engine/src/build/ohos/`（2 文件）；
-  `is_ohos` 定义于 `engine/src/build/config/BUILDCONFIG.gn:281`。
+  `is_ohos` 定义于 [`engine/src/build/config/BUILDCONFIG.gn:281`](../../../flutter_ohos/engine/src/build/config/BUILDCONFIG.gn#L281)。
 - `engine/src/flutter/build/` —— Flutter 自己的 build 规则（`secondary/`、`archives/` 等）。
 
 找 GN 配置时先分清是哪一棵。
@@ -281,18 +281,18 @@ FLOW-10 实测发现反例：`platform_view_ohos_unittests.cpp:2064` 的用例�
 | 判据 | `hvigorfile.ts`（module 取 `include_flutter.ts`）**不含** `flutter-hvigor-plugin` | 同上，**含** `flutter-hvigor-plugin` |
 | 谁主导 | 工具自己跑 `flutter assemble` | hvigor 插件 `execSync` 回调 `flutter assemble` |
 | 典型工程 | 旧 DevEco 工程 | 模板新建工程（app / module 均命中） |
-| 锚点 | `ohos_builder.dart:66` | `hvigor.dart:366`，内部持有 `OhosDartBuilder` 字段（`hvigor.dart:388`） |
+| 锚点 | [`ohos_builder.dart:66`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L66) | [`hvigor.dart:366`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L366)，内部持有 `OhosDartBuilder` 字段（[`hvigor.dart:388`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L388)） |
 
-注册点只有一处：`context_runner.dart:124` 注册 `OhosHvigorBuilder`；
-三个分派点 `hvigor.dart:403/:479/:572`；判据 `hvigor_utils.dart:211-220`。
+注册点只有一处：[`context_runner.dart:124`](../../../flutter_ohos/packages/flutter_tools/lib/src/context_runner.dart#L124) 注册 `OhosHvigorBuilder`；
+三个分派点 [`hvigor.dart:403/:479/:572`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L403)；判据 [`hvigor_utils.dart:211-220`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor_utils.dart#L211-L220)。
 两条路**复用同一组 target 名**：`debug_ohos_application`、`ohos_aot_bundle_<mode>_<platform>`。
 
 ### 7.5 三个「看着能用其实不能用」的坑
 
 | 坑 | 事实 | 锚点 |
 | --- | --- | --- |
-| `--enable-software-rendering` | 真机不生效，被后续 if/else 覆盖；`kSoftware` 仅单测可达 | `ohos_main.cpp:150` vs `:156` |
-| `flutter build hsp` | 子命令已注册，但两套实现都 `throw UnimplementedError()` | `commands/build.dart:73`；`hvigor.dart:563` / `ohos_builder.dart:485` |
+| `--enable-software-rendering` | 真机不生效，被后续 if/else 覆盖；`kSoftware` 仅单测可达 | [`ohos_main.cpp:150`](../../../flutter_ohos/engine/src/flutter/shell/platform/ohos/ohos_main.cpp#L150) vs `:156` |
+| `flutter build hsp` | 子命令已注册，但两套实现都 `throw UnimplementedError()` | [`commands/build.dart:73`](../../../flutter_ohos/packages/flutter_tools/lib/src/commands/build.dart#L73)；[`hvigor.dart:563`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/hvigor.dart#L563) / [`ohos_builder.dart:485`](../../../flutter_ohos/packages/flutter_tools/lib/src/ohos/ohos_builder.dart#L485) |
 | `build_env.dart` | 13 行，全仓零引用，死代码 | `packages/flutter_tools/lib/src/ohos/build_env.dart` |
 
 ### 7.6 `engine/ohos` 是脚本不是目录

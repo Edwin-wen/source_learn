@@ -80,7 +80,7 @@ open_questions:
 
 一个「已定义但从未执行」的 `JSFunction`，其 `SharedFunctionInfo` 的 trusted data 槽里放的是 `UncompiledData`（或 `UncompiledDataWithPreparseData`），而不是可执行代码——所以第一次调用时，函数入口是 builtin `CompileLazy`：它 `CallRuntime(Runtime::kCompileLazy)`，进 `Compiler::Compile`，在 `Interpreter::NewCompilationJob` 拿到 `InterpreterCompilationJob`，`ExecuteJobImpl` 里调 `BytecodeGenerator::GenerateBytecode`（走 AST：`GenerateBytecodeBody` → `GenerateBodyPrologue` → `VisitStatements`），所有字节码先发给 `BytecodeArrayBuilder`（内含 `BytecodeRegisterAllocator` + `BytecodeRegisterOptimizer` + `BytecodeArrayWriter` + `HandlerTableBuilder`），`FinalizeBytecode` 时 `ToBytecodeArray` 把字节码序列化成堆上的 `BytecodeArray`（在 trusted space），`InstallUnoptimizedCode` 把 `FeedbackMetadata` 和 `BytecodeArray` 写回 SFI；随后 `JSFunction::code` 变成 builtin `InterpreterEntryTrampoline`，它现场压出解释器帧、把 `Interpreter::dispatch_table_` 的基址装进寄存器、按当前 bytecode offset 查表跳进对应 handler（handler 本身是 builtin，由 `CompileBytecodeHandler` 在启动期编译好）。
 
-按契约的「层」口径（解析 / 字节码 / 优化 / 后端 / 运行时 / 堆），**本文跨 4 层**：字节码（生成器与 builder）→ 运行时（`Compiler` / `Runtime_CompileLazy` / `Isolate::Throw`）→ 后端（trampoline 与 handler 的机器码是 ASM/CSA builtin，只引用不展开）→ 堆（`BytecodeArray` / `SharedFunctionInfo` / `UncompiledData` 的字段迁移）。入口是 `BytecodeGenerator::GenerateBytecode @ src/interpreter/bytecode-generator.cc:1788`，出口是 `InterpreterCompilationJob::ExecuteJobImpl @ src/interpreter/interpreter.cc:172`（它正是「AST 已就绪 → 字节码已生成」的那一跳）。
+按契约的「层」口径（解析 / 字节码 / 优化 / 后端 / 运行时 / 堆），**本文跨 4 层**：字节码（生成器与 builder）→ 运行时（`Compiler` / `Runtime_CompileLazy` / `Isolate::Throw`）→ 后端（trampoline 与 handler 的机器码是 ASM/CSA builtin，只引用不展开）→ 堆（`BytecodeArray` / `SharedFunctionInfo` / `UncompiledData` 的字段迁移）。入口是 [`BytecodeGenerator::GenerateBytecode @ src/interpreter/bytecode-generator.cc:1788`](../../../v8/src/interpreter/bytecode-generator.cc#L1788)，出口是 [`InterpreterCompilationJob::ExecuteJobImpl @ src/interpreter/interpreter.cc:172`](../../../v8/src/interpreter/interpreter.cc#L172)（它正是「AST 已就绪 → 字节码已生成」的那一跳）。
 
 ## 2. 时序图
 
@@ -155,14 +155,14 @@ flowchart TD
 
 **关键锚点**
 
-- `SharedFunctionInfo` @ src/objects/shared-function-info.h:269
-- `FactoryBase<Impl>::NewSharedFunctionInfoForLiteral` @ src/heap/factory-base.cc:412
-- `SharedFunctionInfo::InitFromFunctionLiteral` @ src/objects/shared-function-info.cc:567
-- `SharedFunctionInfo::CreateAndSetUncompiledData` @ src/objects/shared-function-info.cc:642
-- `SharedFunctionInfo::set_uncompiled_data` @ src/objects/shared-function-info-inl.h:1198
-- `UncompiledData` @ src/objects/shared-function-info.h:142
-- `SharedFunctionInfo::is_compiled` @ src/objects/shared-function-info-inl.h:863
-- `SharedFunctionInfo::GetCode` @ src/objects/shared-function-info.cc:83
+- `SharedFunctionInfo` @ [src/objects/shared-function-info.h:269](../../../v8/src/objects/shared-function-info.h#L269)
+- `FactoryBase<Impl>::NewSharedFunctionInfoForLiteral` @ [src/heap/factory-base.cc:412](../../../v8/src/heap/factory-base.cc#L412)
+- `SharedFunctionInfo::InitFromFunctionLiteral` @ [src/objects/shared-function-info.cc:567](../../../v8/src/objects/shared-function-info.cc#L567)
+- `SharedFunctionInfo::CreateAndSetUncompiledData` @ [src/objects/shared-function-info.cc:642](../../../v8/src/objects/shared-function-info.cc#L642)
+- `SharedFunctionInfo::set_uncompiled_data` @ [src/objects/shared-function-info-inl.h:1198](../../../v8/src/objects/shared-function-info-inl.h#L1198)
+- `UncompiledData` @ [src/objects/shared-function-info.h:142](../../../v8/src/objects/shared-function-info.h#L142)
+- `SharedFunctionInfo::is_compiled` @ [src/objects/shared-function-info-inl.h:863](../../../v8/src/objects/shared-function-info-inl.h#L863)
+- `SharedFunctionInfo::GetCode` @ [src/objects/shared-function-info.cc:83](../../../v8/src/objects/shared-function-info.cc#L83)
 
 **为什么这么设计**
 
@@ -189,19 +189,19 @@ flowchart TD
 
 **关键锚点**
 
-- `TF_BUILTIN(CompileLazy` @ src/builtins/js-trampoline-assembler.cc:57
-- `CodeStubAssembler::GetSharedFunctionInfoCode` @ src/codegen/code-stub-assembler.cc:20260
-- `Runtime_CompileLazy` @ src/runtime/runtime-compiler.cc:228
-- `Compiler::Compile` @ src/codegen/compiler.cc:3245
-- `ExecuteSingleUnoptimizedCompilationJob` @ src/codegen/compiler.cc:790
-- `IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs` @ src/codegen/compiler.cc:809
-- `FinalizeSingleUnoptimizedCompilationJob` @ src/codegen/compiler.cc:759
-- `InstallUnoptimizedCode` @ src/codegen/compiler.cc:702
-- `SharedFunctionInfo::set_bytecode_array` @ src/objects/shared-function-info-inl.h:1038
-- `JSFunction::UpdateCode` @ src/objects/js-function-inl.h:169
-- `JSDispatchTable::SetCode` @ src/sandbox/js-dispatch-table-inl.h:137
-- `JSFunction::code` @ src/objects/js-function-inl.h:185
-- `Interpreter::NewCompilationJob` @ src/interpreter/interpreter.cc:298
+- `TF_BUILTIN(CompileLazy` @ [src/builtins/js-trampoline-assembler.cc:57](../../../v8/src/builtins/js-trampoline-assembler.cc#L57)
+- `CodeStubAssembler::GetSharedFunctionInfoCode` @ [src/codegen/code-stub-assembler.cc:20260](../../../v8/src/codegen/code-stub-assembler.cc#L20260)
+- `Runtime_CompileLazy` @ [src/runtime/runtime-compiler.cc:228](../../../v8/src/runtime/runtime-compiler.cc#L228)
+- `Compiler::Compile` @ [src/codegen/compiler.cc:3245](../../../v8/src/codegen/compiler.cc#L3245)
+- `ExecuteSingleUnoptimizedCompilationJob` @ [src/codegen/compiler.cc:790](../../../v8/src/codegen/compiler.cc#L790)
+- `IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs` @ [src/codegen/compiler.cc:809](../../../v8/src/codegen/compiler.cc#L809)
+- `FinalizeSingleUnoptimizedCompilationJob` @ [src/codegen/compiler.cc:759](../../../v8/src/codegen/compiler.cc#L759)
+- `InstallUnoptimizedCode` @ [src/codegen/compiler.cc:702](../../../v8/src/codegen/compiler.cc#L702)
+- `SharedFunctionInfo::set_bytecode_array` @ [src/objects/shared-function-info-inl.h:1038](../../../v8/src/objects/shared-function-info-inl.h#L1038)
+- `JSFunction::UpdateCode` @ [src/objects/js-function-inl.h:169](../../../v8/src/objects/js-function-inl.h#L169)
+- `JSDispatchTable::SetCode` @ [src/sandbox/js-dispatch-table-inl.h:137](../../../v8/src/sandbox/js-dispatch-table-inl.h#L137)
+- `JSFunction::code` @ [src/objects/js-function-inl.h:185](../../../v8/src/objects/js-function-inl.h#L185)
+- `Interpreter::NewCompilationJob` @ [src/interpreter/interpreter.cc:298](../../../v8/src/interpreter/interpreter.cc#L298)
 
 **为什么这么设计**
 
@@ -233,27 +233,27 @@ flowchart TD
 
 **关键锚点**
 
-- `BytecodeGenerator::GenerateBytecode` @ src/interpreter/bytecode-generator.cc:1788
-- `BytecodeGenerator::GenerateBytecodeBody` @ src/interpreter/bytecode-generator.cc:1842
-- `BytecodeGenerator::GenerateBodyPrologue` @ src/interpreter/bytecode-generator.cc:1869
-- `BytecodeGenerator::GenerateBodyStatements` @ src/interpreter/bytecode-generator.cc:2111
-- `BytecodeGenerator::AllocateTopLevelRegisters` @ src/interpreter/bytecode-generator.cc:2143
-- `BytecodeGenerator::BuildInitializationBlockForParametersIfExist` @ src/interpreter/bytecode-generator.cc:2035
-- `BytecodeGenerator::FinalizeBytecode` @ src/interpreter/bytecode-generator.cc:1593
-- `InterpreterCompilationJob::ExecuteJobImpl` @ src/interpreter/interpreter.cc:172
-- `InterpreterCompilationJob::DoFinalizeJobImpl` @ src/interpreter/interpreter.cc:256
-- `BytecodeArrayBuilder` @ src/interpreter/bytecode-array-builder.h:39
-- `BytecodeArrayBuilder::ToBytecodeArray` @ src/interpreter/bytecode-array-builder.cc:92
-- `BytecodeRegisterAllocator::NewRegister` @ src/interpreter/bytecode-register-allocator.h:37
-- `BytecodeRegisterOptimizer` @ src/interpreter/bytecode-register-optimizer.h:24
-- `BytecodeRegisterOptimizer::Flush` @ src/interpreter/bytecode-register-optimizer.cc:352
-- `BytecodeRegisterOptimizer::GetInputRegister` @ src/interpreter/bytecode-register-optimizer.cc:513
-- `BytecodeArrayWriter` @ src/interpreter/bytecode-array-writer.h:34
-- `BytecodeArrayWriter::ToBytecodeArray` @ src/interpreter/bytecode-array-writer.cc:46
-- `BytecodeVerifier::Verify` @ src/interpreter/bytecode-array-writer.cc:59
-- `HandlerTableBuilder::ToHandlerTable` @ src/interpreter/handler-table-builder.cc:20
-- `BytecodeArray` @ src/objects/bytecode-array.h:26
-- `BytecodeArray::register_count` @ src/objects/bytecode-array.h:88
+- `BytecodeGenerator::GenerateBytecode` @ [src/interpreter/bytecode-generator.cc:1788](../../../v8/src/interpreter/bytecode-generator.cc#L1788)
+- `BytecodeGenerator::GenerateBytecodeBody` @ [src/interpreter/bytecode-generator.cc:1842](../../../v8/src/interpreter/bytecode-generator.cc#L1842)
+- `BytecodeGenerator::GenerateBodyPrologue` @ [src/interpreter/bytecode-generator.cc:1869](../../../v8/src/interpreter/bytecode-generator.cc#L1869)
+- `BytecodeGenerator::GenerateBodyStatements` @ [src/interpreter/bytecode-generator.cc:2111](../../../v8/src/interpreter/bytecode-generator.cc#L2111)
+- `BytecodeGenerator::AllocateTopLevelRegisters` @ [src/interpreter/bytecode-generator.cc:2143](../../../v8/src/interpreter/bytecode-generator.cc#L2143)
+- `BytecodeGenerator::BuildInitializationBlockForParametersIfExist` @ [src/interpreter/bytecode-generator.cc:2035](../../../v8/src/interpreter/bytecode-generator.cc#L2035)
+- `BytecodeGenerator::FinalizeBytecode` @ [src/interpreter/bytecode-generator.cc:1593](../../../v8/src/interpreter/bytecode-generator.cc#L1593)
+- `InterpreterCompilationJob::ExecuteJobImpl` @ [src/interpreter/interpreter.cc:172](../../../v8/src/interpreter/interpreter.cc#L172)
+- `InterpreterCompilationJob::DoFinalizeJobImpl` @ [src/interpreter/interpreter.cc:256](../../../v8/src/interpreter/interpreter.cc#L256)
+- `BytecodeArrayBuilder` @ [src/interpreter/bytecode-array-builder.h:39](../../../v8/src/interpreter/bytecode-array-builder.h#L39)
+- `BytecodeArrayBuilder::ToBytecodeArray` @ [src/interpreter/bytecode-array-builder.cc:92](../../../v8/src/interpreter/bytecode-array-builder.cc#L92)
+- `BytecodeRegisterAllocator::NewRegister` @ [src/interpreter/bytecode-register-allocator.h:37](../../../v8/src/interpreter/bytecode-register-allocator.h#L37)
+- `BytecodeRegisterOptimizer` @ [src/interpreter/bytecode-register-optimizer.h:24](../../../v8/src/interpreter/bytecode-register-optimizer.h#L24)
+- `BytecodeRegisterOptimizer::Flush` @ [src/interpreter/bytecode-register-optimizer.cc:352](../../../v8/src/interpreter/bytecode-register-optimizer.cc#L352)
+- `BytecodeRegisterOptimizer::GetInputRegister` @ [src/interpreter/bytecode-register-optimizer.cc:513](../../../v8/src/interpreter/bytecode-register-optimizer.cc#L513)
+- `BytecodeArrayWriter` @ [src/interpreter/bytecode-array-writer.h:34](../../../v8/src/interpreter/bytecode-array-writer.h#L34)
+- `BytecodeArrayWriter::ToBytecodeArray` @ [src/interpreter/bytecode-array-writer.cc:46](../../../v8/src/interpreter/bytecode-array-writer.cc#L46)
+- `BytecodeVerifier::Verify` @ [src/interpreter/bytecode-array-writer.cc:59](../../../v8/src/interpreter/bytecode-array-writer.cc#L59)
+- `HandlerTableBuilder::ToHandlerTable` @ [src/interpreter/handler-table-builder.cc:20](../../../v8/src/interpreter/handler-table-builder.cc#L20)
+- `BytecodeArray` @ [src/objects/bytecode-array.h:26](../../../v8/src/objects/bytecode-array.h#L26)
+- `BytecodeArray::register_count` @ [src/objects/bytecode-array.h:88](../../../v8/src/objects/bytecode-array.h#L88)
 
 **为什么这么设计**
 
@@ -304,39 +304,39 @@ flowchart TD
 
 **关键锚点**
 
-- `Builtins::Generate_InterpreterEntryTrampoline` @ src/builtins/x64/builtins-x64.cc:1208
-- `GetSharedFunctionInfoBytecodeOrBaseline` @ src/builtins/x64/builtins-x64.cc:792
-- `kCompileLazy` @ src/builtins/x64/builtins-x64.cc:1459
-- `SetInterpreterEntryReturnPCOffset` @ src/builtins/x64/builtins-x64.cc:1383
-- `LeaveInterpreterFrame` @ src/builtins/x64/builtins-x64.cc:1058
-- `Runtime_BytecodeBudgetInterrupt_Ignition` @ src/runtime/runtime-internal.cc:482
-- `kInterpreterAccumulatorRegister` @ src/codegen/x64/register-x64.h:445
-- `Interpreter::Initialize` @ src/interpreter/interpreter.cc:334
-- `Interpreter::GetBytecodeHandler` @ src/interpreter/interpreter.cc:103
-- `Interpreter::SetBytecodeHandler` @ src/interpreter/interpreter.cc:109
-- `Interpreter::GetDispatchTableIndex` @ src/interpreter/interpreter.cc:114
-- `BuiltinIndexFromBytecode` @ src/interpreter/interpreter.cc:74
-- `kIllegalHandler` @ src/interpreter/interpreter.cc:351
-- `Interpreter::ForEachBytecode` @ src/interpreter/interpreter.cc:319
-- `Interpreter::IsDispatchTableInitialized` @ src/interpreter/interpreter.cc:376
-- `BytecodeHandlerData` @ src/interpreter/interpreter.h:38
-- `ExternalReference::interpreter_dispatch_table_address` @ src/codegen/external-reference.cc:324
-- `SetupIsolateDelegate::SetupBuiltinsInternal` @ src/builtins/setup-builtins-internal.cc:470
-- `CompileBytecodeHandler` @ src/builtins/setup-builtins-internal.cc:372
-- `GenerateBytecodeHandler` @ src/interpreter/interpreter-generator.cc:3674
-- `Bytecodes::BytecodeHasHandler` @ src/interpreter/bytecodes.cc:335
-- `InterpreterAssembler::Dispatch` @ src/interpreter/interpreter-assembler.cc:1398
-- `InterpreterAssembler::DispatchToBytecode` @ src/interpreter/interpreter-assembler.cc:1414
-- `InterpreterAssembler::DispatchWide` @ src/interpreter/interpreter-assembler.cc:1429
-- `Bytecodes::IsStarLookahead` @ src/interpreter/bytecodes.cc:261
-- `InterpreterAssembler::StarDispatchLookahead` @ src/interpreter/interpreter-assembler.cc:1340
-- `Generate_InterpreterEnterBytecode` @ src/builtins/x64/builtins-x64.cc:1886
-- `Builtins::Generate_InterpreterEnterAtBytecode` @ src/builtins/x64/builtins-x64.cc:2028
-- `Builtins::Generate_InterpreterEnterAtNextBytecode` @ src/builtins/x64/builtins-x64.cc:1978
-- `InterpretedFrame::PatchBytecodeOffset` @ src/execution/frames.cc:3702
-- `IsInterpreterFramePc` @ src/execution/frames.cc:478
-- `ComputeBuiltinFrameType` @ src/execution/frames.cc:894
-- `TieringManager::OnInterruptTick` @ src/execution/tiering-manager.cc:602
+- `Builtins::Generate_InterpreterEntryTrampoline` @ [src/builtins/x64/builtins-x64.cc:1208](../../../v8/src/builtins/x64/builtins-x64.cc#L1208)
+- `GetSharedFunctionInfoBytecodeOrBaseline` @ [src/builtins/x64/builtins-x64.cc:792](../../../v8/src/builtins/x64/builtins-x64.cc#L792)
+- `kCompileLazy` @ [src/builtins/x64/builtins-x64.cc:1459](../../../v8/src/builtins/x64/builtins-x64.cc#L1459)
+- `SetInterpreterEntryReturnPCOffset` @ [src/builtins/x64/builtins-x64.cc:1383](../../../v8/src/builtins/x64/builtins-x64.cc#L1383)
+- `LeaveInterpreterFrame` @ [src/builtins/x64/builtins-x64.cc:1058](../../../v8/src/builtins/x64/builtins-x64.cc#L1058)
+- `Runtime_BytecodeBudgetInterrupt_Ignition` @ [src/runtime/runtime-internal.cc:482](../../../v8/src/runtime/runtime-internal.cc#L482)
+- `kInterpreterAccumulatorRegister` @ [src/codegen/x64/register-x64.h:445](../../../v8/src/codegen/x64/register-x64.h#L445)
+- `Interpreter::Initialize` @ [src/interpreter/interpreter.cc:334](../../../v8/src/interpreter/interpreter.cc#L334)
+- `Interpreter::GetBytecodeHandler` @ [src/interpreter/interpreter.cc:103](../../../v8/src/interpreter/interpreter.cc#L103)
+- `Interpreter::SetBytecodeHandler` @ [src/interpreter/interpreter.cc:109](../../../v8/src/interpreter/interpreter.cc#L109)
+- `Interpreter::GetDispatchTableIndex` @ [src/interpreter/interpreter.cc:114](../../../v8/src/interpreter/interpreter.cc#L114)
+- `BuiltinIndexFromBytecode` @ [src/interpreter/interpreter.cc:74](../../../v8/src/interpreter/interpreter.cc#L74)
+- `kIllegalHandler` @ [src/interpreter/interpreter.cc:351](../../../v8/src/interpreter/interpreter.cc#L351)
+- `Interpreter::ForEachBytecode` @ [src/interpreter/interpreter.cc:319](../../../v8/src/interpreter/interpreter.cc#L319)
+- `Interpreter::IsDispatchTableInitialized` @ [src/interpreter/interpreter.cc:376](../../../v8/src/interpreter/interpreter.cc#L376)
+- `BytecodeHandlerData` @ [src/interpreter/interpreter.h:38](../../../v8/src/interpreter/interpreter.h#L38)
+- `ExternalReference::interpreter_dispatch_table_address` @ [src/codegen/external-reference.cc:324](../../../v8/src/codegen/external-reference.cc#L324)
+- `SetupIsolateDelegate::SetupBuiltinsInternal` @ [src/builtins/setup-builtins-internal.cc:470](../../../v8/src/builtins/setup-builtins-internal.cc#L470)
+- `CompileBytecodeHandler` @ [src/builtins/setup-builtins-internal.cc:372](../../../v8/src/builtins/setup-builtins-internal.cc#L372)
+- `GenerateBytecodeHandler` @ [src/interpreter/interpreter-generator.cc:3674](../../../v8/src/interpreter/interpreter-generator.cc#L3674)
+- `Bytecodes::BytecodeHasHandler` @ [src/interpreter/bytecodes.cc:335](../../../v8/src/interpreter/bytecodes.cc#L335)
+- `InterpreterAssembler::Dispatch` @ [src/interpreter/interpreter-assembler.cc:1398](../../../v8/src/interpreter/interpreter-assembler.cc#L1398)
+- `InterpreterAssembler::DispatchToBytecode` @ [src/interpreter/interpreter-assembler.cc:1414](../../../v8/src/interpreter/interpreter-assembler.cc#L1414)
+- `InterpreterAssembler::DispatchWide` @ [src/interpreter/interpreter-assembler.cc:1429](../../../v8/src/interpreter/interpreter-assembler.cc#L1429)
+- `Bytecodes::IsStarLookahead` @ [src/interpreter/bytecodes.cc:261](../../../v8/src/interpreter/bytecodes.cc#L261)
+- `InterpreterAssembler::StarDispatchLookahead` @ [src/interpreter/interpreter-assembler.cc:1340](../../../v8/src/interpreter/interpreter-assembler.cc#L1340)
+- `Generate_InterpreterEnterBytecode` @ [src/builtins/x64/builtins-x64.cc:1886](../../../v8/src/builtins/x64/builtins-x64.cc#L1886)
+- `Builtins::Generate_InterpreterEnterAtBytecode` @ [src/builtins/x64/builtins-x64.cc:2028](../../../v8/src/builtins/x64/builtins-x64.cc#L2028)
+- `Builtins::Generate_InterpreterEnterAtNextBytecode` @ [src/builtins/x64/builtins-x64.cc:1978](../../../v8/src/builtins/x64/builtins-x64.cc#L1978)
+- `InterpretedFrame::PatchBytecodeOffset` @ [src/execution/frames.cc:3702](../../../v8/src/execution/frames.cc#L3702)
+- `IsInterpreterFramePc` @ [src/execution/frames.cc:478](../../../v8/src/execution/frames.cc#L478)
+- `ComputeBuiltinFrameType` @ [src/execution/frames.cc:894](../../../v8/src/execution/frames.cc#L894)
+- `TieringManager::OnInterruptTick` @ [src/execution/tiering-manager.cc:602](../../../v8/src/execution/tiering-manager.cc#L602)
 
 **为什么这么设计（表结构与 handler 的二级分派）**
 
@@ -381,30 +381,30 @@ CommonFrame
      └─ Internal（ConstructFrame / FastConstructFrame / ...）
 ```
 
-关键点：**`StandardFrame` 在当前树里不是一个 C++ 类，而是 `JavaScriptFrame` 的别名**。`src/execution/frames.h:31` 的注释原文是 `JavaScriptFrame (aka StandardFrame)`，实际类声明只有 `class JavaScriptFrame : public CommonFrameWithJSLinkage`。「StandardFrame」这套布局（fp+0 存 caller fp、fp+8 存 return address、fp-8 存 context 或 type marker、fp-16 存 function、fp-24 存 argc）由 `StandardFrameConstants` 表达，`ScriptFrame` / `StandardFrame` 只剩注释与常量名，不剩类型。因此讨论「`JavaScriptFrame` 与 `StandardFrame` 的关系」时，正确说法是：**`JavaScriptFrame` 是承载 StandardFrame 布局的那一族帧的基类，`StandardFrameConstants` 是那套布局的常量**；`InterpretedFrame` 在它之上多压三个槽（bytecode array、bytecode offset / feedback cell、feedback vector），`UnoptimizedFrameConstants` 描述这三个槽。
+关键点：**`StandardFrame` 在当前树里不是一个 C++ 类，而是 `JavaScriptFrame` 的别名**。[`src/execution/frames.h:31`](../../../v8/src/execution/frames.h#L31) 的注释原文是 `JavaScriptFrame (aka StandardFrame)`，实际类声明只有 `class JavaScriptFrame : public CommonFrameWithJSLinkage`。「StandardFrame」这套布局（fp+0 存 caller fp、fp+8 存 return address、fp-8 存 context 或 type marker、fp-16 存 function、fp-24 存 argc）由 `StandardFrameConstants` 表达，`ScriptFrame` / `StandardFrame` 只剩注释与常量名，不剩类型。因此讨论「`JavaScriptFrame` 与 `StandardFrame` 的关系」时，正确说法是：**`JavaScriptFrame` 是承载 StandardFrame 布局的那一族帧的基类，`StandardFrameConstants` 是那套布局的常量**；`InterpretedFrame` 在它之上多压三个槽（bytecode array、bytecode offset / feedback cell、feedback vector），`UnoptimizedFrameConstants` 描述这三个槽。
 
 栈回溯靠什么 walked：`StackFrameIterator`（同步、精确版）与 `StackFrameIteratorForProfiler`（信号处理器里的保守版）。类型判定在 `StackFrameIterator::ComputeStackFrameType`：先看 `kContextOrFrameTypeOffset` 处是不是 Smi 型 marker（是则 `MarkerToType`，这是所有 typed frame 的判据）；否则 `GetContainingCode(isolate, pc)` 取包含 PC 的 Code，按 `CodeKind` 分派——`BUILTIN` 且是 interpreter/baseline trampoline → `INTERPRETED`（`ComputeBuiltinFrameType` 的注释直说「Frames for baseline entry trampolines on the stack are still interpreted frames」）、`BASELINE` → `BASELINE`、`MAGLEV` → `MAGLEV`、`TURBOFAN_JS` → `TURBOFAN_JS`、`BYTECODE_HANDLER`/`INTERPRETED_FUNCTION` 落到 marker 兜底。`JavaScriptFrame::GetFunctions` 则是最小回溯接口：非优化帧只 push 一个 SFI（`function()->shared()`），优化帧由子类覆写以展开内联的多个 SFI。
 
 **关键锚点**
 
-- `Execution::Call` @ src/execution/execution.cc:587
-- `Invoke` @ src/execution/execution.cc:309
-- `JSEntry` @ src/execution/execution.cc:175
-- `Builtins::Generate_JSEntry` @ src/builtins/x64/builtins-x64.cc:620
-- `Generate_JSEntryTrampolineHelper` @ src/builtins/x64/builtins-x64.cc:634
-- `Builtins::Generate_Call` @ src/builtins/x64/builtins-x64.cc:3221
-- `Builtins::Generate_CallFunction` @ src/builtins/x64/builtins-x64.cc:2965
-- `MacroAssembler::InvokeFunctionCode` @ src/codegen/x64/macro-assembler-x64.cc:4668
-- `JavaScriptFrame` @ src/execution/frames.h:783
-- `CommonFrameWithJSLinkage` @ src/execution/frames.h:741
-- `UnoptimizedJSFrame` @ src/execution/frames.h:1220
-- `InterpretedFrame` @ src/execution/frames.h:1267
-- `JavaScriptFrame::GetFunctions` @ src/execution/frames.cc:2628
-- `StackFrameIterator` @ src/execution/frames.h:1837
-- `StackFrameIterator::ComputeStackFrameType` @ src/execution/frames.cc:976
-- `StandardFrameConstants` @ src/execution/frame-constants.h:109
-- `UnoptimizedFrameConstants` @ src/execution/frame-constants.h:786
-- `InterpreterFrameConstants` @ src/execution/frame-constants.h:818
+- `Execution::Call` @ [src/execution/execution.cc:587](../../../v8/src/execution/execution.cc#L587)
+- `Invoke` @ [src/execution/execution.cc:309](../../../v8/src/execution/execution.cc#L309)
+- `JSEntry` @ [src/execution/execution.cc:175](../../../v8/src/execution/execution.cc#L175)
+- `Builtins::Generate_JSEntry` @ [src/builtins/x64/builtins-x64.cc:620](../../../v8/src/builtins/x64/builtins-x64.cc#L620)
+- `Generate_JSEntryTrampolineHelper` @ [src/builtins/x64/builtins-x64.cc:634](../../../v8/src/builtins/x64/builtins-x64.cc#L634)
+- `Builtins::Generate_Call` @ [src/builtins/x64/builtins-x64.cc:3221](../../../v8/src/builtins/x64/builtins-x64.cc#L3221)
+- `Builtins::Generate_CallFunction` @ [src/builtins/x64/builtins-x64.cc:2965](../../../v8/src/builtins/x64/builtins-x64.cc#L2965)
+- `MacroAssembler::InvokeFunctionCode` @ [src/codegen/x64/macro-assembler-x64.cc:4668](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L4668)
+- `JavaScriptFrame` @ [src/execution/frames.h:783](../../../v8/src/execution/frames.h#L783)
+- `CommonFrameWithJSLinkage` @ [src/execution/frames.h:741](../../../v8/src/execution/frames.h#L741)
+- `UnoptimizedJSFrame` @ [src/execution/frames.h:1220](../../../v8/src/execution/frames.h#L1220)
+- `InterpretedFrame` @ [src/execution/frames.h:1267](../../../v8/src/execution/frames.h#L1267)
+- `JavaScriptFrame::GetFunctions` @ [src/execution/frames.cc:2628](../../../v8/src/execution/frames.cc#L2628)
+- `StackFrameIterator` @ [src/execution/frames.h:1837](../../../v8/src/execution/frames.h#L1837)
+- `StackFrameIterator::ComputeStackFrameType` @ [src/execution/frames.cc:976](../../../v8/src/execution/frames.cc#L976)
+- `StandardFrameConstants` @ [src/execution/frame-constants.h:109](../../../v8/src/execution/frame-constants.h#L109)
+- `UnoptimizedFrameConstants` @ [src/execution/frame-constants.h:786](../../../v8/src/execution/frame-constants.h#L786)
+- `InterpreterFrameConstants` @ [src/execution/frame-constants.h:818](../../../v8/src/execution/frame-constants.h#L818)
 
 **为什么这么设计**
 
@@ -448,7 +448,7 @@ Return
 
 - `a0` 是第一个形参，`<this>` 是 receiver（`Register::ToString` 里 `parameter_index == 0` 打印 `<this>`，否则打印 `a{index-1}`）。
 - 只要 `a` 是 Smi，`AddSmi` 的 handler 就走「已知 rhs 是 Smi」的快路径（`BinaryOpSmiWithEmbeddedFeedback` 传 `rhs_known_smi=true`），不命中则退到通用 `BinaryOpAssembler::Generate_AddWithFeedback` 并写内嵌反馈。
-- 如果写成 `return 1 + a;`，同样命中（`MatchSmiLiteralOperation(right_, left_, ...)` 在 `IsSmiLiteralOperation` 的第二个析取项里，但需要 `IsCommutativeOperationWithSmiLiteral(op())` 为真；`Add` 不满足，故 `1 + a` **不会**被折成 `AddSmi`，会走 `Ldar`/`Star`/`Add` 三指令形式）。这一条是从 `src/ast/ast.cc:1001` 的 `IsCommutativeOperationWithSmiLiteral` 推断，未经 dump 验证。
+- 如果写成 `return 1 + a;`，同样命中（`MatchSmiLiteralOperation(right_, left_, ...)` 在 `IsSmiLiteralOperation` 的第二个析取项里，但需要 `IsCommutativeOperationWithSmiLiteral(op())` 为真；`Add` 不满足，故 `1 + a` **不会**被折成 `AddSmi`，会走 `Ldar`/`Star`/`Add` 三指令形式）。这一条是从 [`src/ast/ast.cc:1001`](../../../v8/src/ast/ast.cc#L1001) 的 `IsCommutativeOperationWithSmiLiteral` 推断，未经 dump 验证。
 - 若函数需要 context（例如内层有闭包捕获 `a`），第 1 步会改走 `BuildNewLocalActivationContext` + `BuildLocalActivationContextInitialization` 分支，字节码会多出建 context、把形参搬进 context slot 的一组指令；本文不给出具体序列（需要通读 `ContextScope` 一族，且同样无法 dump 验证）。
 
 **为什么这么设计**
@@ -463,26 +463,26 @@ Return
 
 **关键锚点**
 
-- `BytecodeGenerator::VisitReturnStatement` @ src/interpreter/bytecode-generator.cc:2652
-- `BytecodeGenerator::VisitVariableProxy` @ src/interpreter/bytecode-generator.cc:4951
-- `BytecodeGenerator::BuildVariableLoad` @ src/interpreter/bytecode-generator.cc:4979
-- `BytecodeGenerator::VisitArithmeticExpression` @ src/interpreter/bytecode-generator.cc:8385
-- `BinaryOperation::IsSmiLiteralOperation` @ src/ast/ast.cc:1018
-- `BytecodeArrayBuilder::LoadAccumulatorWithRegister` @ src/interpreter/bytecode-array-builder.cc:748
-- `BytecodeArrayBuilder::BinaryOperationSmiLiteral` @ src/interpreter/bytecode-array-builder.cc:481
-- `BytecodeArrayBuilder::LoadLiteral` @ src/interpreter/bytecode-array-builder.cc:666
-- `BytecodeArrayBuilder::Return` @ src/interpreter/bytecode-array-builder.cc:1507
-- `BytecodeArrayBuilder::Parameter` @ src/interpreter/bytecode-array-builder.cc:75
-- `AddSmi` @ src/interpreter/bytecodes.h:249
-- `Ldar` @ src/interpreter/bytecodes.h:87
-- `Return` @ src/interpreter/bytecodes.h:487
-- `IGNITION_HANDLER(AddSmi` @ src/interpreter/interpreter-generator.cc:1135
-- `BinaryOpSmiWithEmbeddedFeedback` @ src/interpreter/interpreter-generator.cc:1031
-- `IGNITION_HANDLER(Ldar` @ src/interpreter/interpreter-generator.cc:146
-- `IGNITION_HANDLER(Return` @ src/interpreter/interpreter-generator.cc:3115
-- `VisitArgumentsObject` @ src/interpreter/bytecode-generator.cc:9155
-- `BytecodeRegisterOptimizer::PrepareForBytecode` @ src/interpreter/bytecode-register-optimizer.h:75
-- `BytecodeArrayBuilder::PrepareToOutputBytecode` @ src/interpreter/bytecode-array-builder.cc:1822
+- `BytecodeGenerator::VisitReturnStatement` @ [src/interpreter/bytecode-generator.cc:2652](../../../v8/src/interpreter/bytecode-generator.cc#L2652)
+- `BytecodeGenerator::VisitVariableProxy` @ [src/interpreter/bytecode-generator.cc:4951](../../../v8/src/interpreter/bytecode-generator.cc#L4951)
+- `BytecodeGenerator::BuildVariableLoad` @ [src/interpreter/bytecode-generator.cc:4979](../../../v8/src/interpreter/bytecode-generator.cc#L4979)
+- `BytecodeGenerator::VisitArithmeticExpression` @ [src/interpreter/bytecode-generator.cc:8385](../../../v8/src/interpreter/bytecode-generator.cc#L8385)
+- `BinaryOperation::IsSmiLiteralOperation` @ [src/ast/ast.cc:1018](../../../v8/src/ast/ast.cc#L1018)
+- `BytecodeArrayBuilder::LoadAccumulatorWithRegister` @ [src/interpreter/bytecode-array-builder.cc:748](../../../v8/src/interpreter/bytecode-array-builder.cc#L748)
+- `BytecodeArrayBuilder::BinaryOperationSmiLiteral` @ [src/interpreter/bytecode-array-builder.cc:481](../../../v8/src/interpreter/bytecode-array-builder.cc#L481)
+- `BytecodeArrayBuilder::LoadLiteral` @ [src/interpreter/bytecode-array-builder.cc:666](../../../v8/src/interpreter/bytecode-array-builder.cc#L666)
+- `BytecodeArrayBuilder::Return` @ [src/interpreter/bytecode-array-builder.cc:1507](../../../v8/src/interpreter/bytecode-array-builder.cc#L1507)
+- `BytecodeArrayBuilder::Parameter` @ [src/interpreter/bytecode-array-builder.cc:75](../../../v8/src/interpreter/bytecode-array-builder.cc#L75)
+- `AddSmi` @ [src/interpreter/bytecodes.h:249](../../../v8/src/interpreter/bytecodes.h#L249)
+- `Ldar` @ [src/interpreter/bytecodes.h:87](../../../v8/src/interpreter/bytecodes.h#L87)
+- `Return` @ [src/interpreter/bytecodes.h:487](../../../v8/src/interpreter/bytecodes.h#L487)
+- `IGNITION_HANDLER(AddSmi` @ [src/interpreter/interpreter-generator.cc:1135](../../../v8/src/interpreter/interpreter-generator.cc#L1135)
+- `BinaryOpSmiWithEmbeddedFeedback` @ [src/interpreter/interpreter-generator.cc:1031](../../../v8/src/interpreter/interpreter-generator.cc#L1031)
+- `IGNITION_HANDLER(Ldar` @ [src/interpreter/interpreter-generator.cc:146](../../../v8/src/interpreter/interpreter-generator.cc#L146)
+- `IGNITION_HANDLER(Return` @ [src/interpreter/interpreter-generator.cc:3115](../../../v8/src/interpreter/interpreter-generator.cc#L3115)
+- `VisitArgumentsObject` @ [src/interpreter/bytecode-generator.cc:9155](../../../v8/src/interpreter/bytecode-generator.cc#L9155)
+- `BytecodeRegisterOptimizer::PrepareForBytecode` @ [src/interpreter/bytecode-register-optimizer.h:75](../../../v8/src/interpreter/bytecode-register-optimizer.h#L75)
+- `BytecodeArrayBuilder::PrepareToOutputBytecode` @ [src/interpreter/bytecode-array-builder.cc:1822](../../../v8/src/interpreter/bytecode-array-builder.cc#L1822)
 
 ### 3.7 阶段七：异常——从 `Isolate::Throw` 到 `v8::TryCatch`
 
@@ -509,36 +509,36 @@ Return
 
 **关键锚点**
 
-- `Isolate::Throw` @ src/execution/isolate.cc:2776
-- `Isolate::ThrowAt` @ src/execution/isolate.cc:2577
-- `set_exception` @ src/execution/isolate.cc:2881
-- `PropagateExceptionToExternalTryCatch` @ src/execution/isolate.cc:5469
-- `TopExceptionHandlerType` @ src/execution/isolate.cc:3828
-- `Isolate::TerminateExecution` @ src/execution/isolate.cc:2602
-- `Isolate::StackOverflow` @ src/execution/isolate.cc:2508
-- `Isolate::clear_internal_exception` @ src/execution/isolate-inl.h:106
-- `Isolate::exception` @ src/execution/isolate-inl.h:95
-- `Runtime_UnwindAndFindExceptionHandler` @ src/runtime/runtime-internal.cc:257
-- `Isolate::UnwindAndFindHandler` @ src/execution/isolate.cc:2913
-- `HandlerTable::LookupHandlerIndexForRange` @ src/codegen/handler-table.cc:188
-- `HandlerTable::MarkHandlerUsed` @ src/codegen/handler-table.cc:109
-- `HandlerTable::kNoHandlerFound` @ src/codegen/handler-table.h:109
-- `HandlerTable::kLazyDeopt` @ src/codegen/handler-table.h:154
-- `HandlerTable::CatchPrediction` @ src/codegen/handler-table.h:42
-- `UnoptimizedJSFrame::LookupExceptionHandlerInTable` @ src/execution/frames.cc:3600
-- `OptimizedJSFrame::LookupExceptionHandlerInTable` @ src/execution/frames.cc:3465
-- `Generate_CEntry` @ src/builtins/x64/builtins-x64.cc:5017
-- `kPendingHandlerEntrypoint` @ src/builtins/x64/builtins-x64.cc:5237
-- `v8::TryCatch::TryCatch` @ src/api/api.cc:3007
-- `v8::TryCatch::~TryCatch` @ src/api/api.cc:3043
-- `Isolate::RegisterTryCatchHandler` @ src/execution/isolate.cc:728
-- `Runtime_Throw` @ src/runtime/runtime-internal.cc:62
-- `Runtime_ReThrow` @ src/runtime/runtime-internal.cc:68
-- `BytecodeGenerator::BuildTryCatch` @ src/interpreter/bytecode-generator.cc:3019
-- `BytecodeGenerator::VisitTryCatchStatement` @ src/interpreter/bytecode-generator.cc:3635
-- `BytecodeArrayBuilder::MarkTryBegin` @ src/interpreter/bytecode-array-builder.cc:1322
-- `TryCatchBuilder::EndTry` @ src/interpreter/control-flow-builders.cc:163
-- `RETURN_FAILURE_IF_EXCEPTION` @ src/execution/isolate.h:209
+- `Isolate::Throw` @ [src/execution/isolate.cc:2776](../../../v8/src/execution/isolate.cc#L2776)
+- `Isolate::ThrowAt` @ [src/execution/isolate.cc:2577](../../../v8/src/execution/isolate.cc#L2577)
+- `set_exception` @ [src/execution/isolate.cc:2881](../../../v8/src/execution/isolate.cc#L2881)
+- `PropagateExceptionToExternalTryCatch` @ [src/execution/isolate.cc:5469](../../../v8/src/execution/isolate.cc#L5469)
+- `TopExceptionHandlerType` @ [src/execution/isolate.cc:3828](../../../v8/src/execution/isolate.cc#L3828)
+- `Isolate::TerminateExecution` @ [src/execution/isolate.cc:2602](../../../v8/src/execution/isolate.cc#L2602)
+- `Isolate::StackOverflow` @ [src/execution/isolate.cc:2508](../../../v8/src/execution/isolate.cc#L2508)
+- `Isolate::clear_internal_exception` @ [src/execution/isolate-inl.h:106](../../../v8/src/execution/isolate-inl.h#L106)
+- `Isolate::exception` @ [src/execution/isolate-inl.h:95](../../../v8/src/execution/isolate-inl.h#L95)
+- `Runtime_UnwindAndFindExceptionHandler` @ [src/runtime/runtime-internal.cc:257](../../../v8/src/runtime/runtime-internal.cc#L257)
+- `Isolate::UnwindAndFindHandler` @ [src/execution/isolate.cc:2913](../../../v8/src/execution/isolate.cc#L2913)
+- `HandlerTable::LookupHandlerIndexForRange` @ [src/codegen/handler-table.cc:188](../../../v8/src/codegen/handler-table.cc#L188)
+- `HandlerTable::MarkHandlerUsed` @ [src/codegen/handler-table.cc:109](../../../v8/src/codegen/handler-table.cc#L109)
+- `HandlerTable::kNoHandlerFound` @ [src/codegen/handler-table.h:109](../../../v8/src/codegen/handler-table.h#L109)
+- `HandlerTable::kLazyDeopt` @ [src/codegen/handler-table.h:154](../../../v8/src/codegen/handler-table.h#L154)
+- `HandlerTable::CatchPrediction` @ [src/codegen/handler-table.h:42](../../../v8/src/codegen/handler-table.h#L42)
+- `UnoptimizedJSFrame::LookupExceptionHandlerInTable` @ [src/execution/frames.cc:3600](../../../v8/src/execution/frames.cc#L3600)
+- `OptimizedJSFrame::LookupExceptionHandlerInTable` @ [src/execution/frames.cc:3465](../../../v8/src/execution/frames.cc#L3465)
+- `Generate_CEntry` @ [src/builtins/x64/builtins-x64.cc:5017](../../../v8/src/builtins/x64/builtins-x64.cc#L5017)
+- `kPendingHandlerEntrypoint` @ [src/builtins/x64/builtins-x64.cc:5237](../../../v8/src/builtins/x64/builtins-x64.cc#L5237)
+- `v8::TryCatch::TryCatch` @ [src/api/api.cc:3007](../../../v8/src/api/api.cc#L3007)
+- `v8::TryCatch::~TryCatch` @ [src/api/api.cc:3043](../../../v8/src/api/api.cc#L3043)
+- `Isolate::RegisterTryCatchHandler` @ [src/execution/isolate.cc:728](../../../v8/src/execution/isolate.cc#L728)
+- `Runtime_Throw` @ [src/runtime/runtime-internal.cc:62](../../../v8/src/runtime/runtime-internal.cc#L62)
+- `Runtime_ReThrow` @ [src/runtime/runtime-internal.cc:68](../../../v8/src/runtime/runtime-internal.cc#L68)
+- `BytecodeGenerator::BuildTryCatch` @ [src/interpreter/bytecode-generator.cc:3019](../../../v8/src/interpreter/bytecode-generator.cc#L3019)
+- `BytecodeGenerator::VisitTryCatchStatement` @ [src/interpreter/bytecode-generator.cc:3635](../../../v8/src/interpreter/bytecode-generator.cc#L3635)
+- `BytecodeArrayBuilder::MarkTryBegin` @ [src/interpreter/bytecode-array-builder.cc:1322](../../../v8/src/interpreter/bytecode-array-builder.cc#L1322)
+- `TryCatchBuilder::EndTry` @ [src/interpreter/control-flow-builders.cc:163](../../../v8/src/interpreter/control-flow-builders.cc#L163)
+- `RETURN_FAILURE_IF_EXCEPTION` @ [src/execution/isolate.h:209](../../../v8/src/execution/isolate.h#L209)
 
 **为什么这么设计（为什么要有「pending exception + 返回 sentinel」这套约定）**
 
@@ -568,19 +568,19 @@ Return
 
 **与 `docs/runtime/exception-handling.md` 的逐条对照**（**不一致时以 src/ 为准**）
 
-- 文档说 isolate 有 `pending_exception()` 与 `scheduled_exception()` 两个槽位。**实测：`src/` 全树 grep 无这两个标识符**，只有 `ThreadLocalTop::exception_`（`src/execution/thread-local-top.h:149`）与 `Isolate::exception()` / `set_exception` / `clear_internal_exception` / `has_exception`。判定：**符号不存在**。历史上曾有过这套双槽（`git log -S scheduled_exception` 命中 `12203e0c46b [exceptions] Unify pending and scheduled exceptions`，2023-12-01），现在已统一。
-- 文档说 `Isolate::FindHandler` 遍历栈。**实测：不存在 `Isolate::FindHandler`**；遍历栈的是 `Isolate::UnwindAndFindHandler`（`src/execution/isolate.cc:2913`），入口 runtime 是 `Runtime_UnwindAndFindExceptionHandler`。`src/execution/thread-local-top.h:151` 的注释里还留着旧名「Communication channel between Isolate::FindHandler and the CEntry」，属陈旧注释。判定：**函数名错误**。
+- 文档说 isolate 有 `pending_exception()` 与 `scheduled_exception()` 两个槽位。**实测：`src/` 全树 grep 无这两个标识符**，只有 `ThreadLocalTop::exception_`（[`src/execution/thread-local-top.h:149`](../../../v8/src/execution/thread-local-top.h#L149)）与 `Isolate::exception()` / `set_exception` / `clear_internal_exception` / `has_exception`。判定：**符号不存在**。历史上曾有过这套双槽（`git log -S scheduled_exception` 命中 `12203e0c46b [exceptions] Unify pending and scheduled exceptions`，2023-12-01），现在已统一。
+- 文档说 `Isolate::FindHandler` 遍历栈。**实测：不存在 `Isolate::FindHandler`**；遍历栈的是 `Isolate::UnwindAndFindHandler`（[`src/execution/isolate.cc:2913`](../../../v8/src/execution/isolate.cc#L2913)），入口 runtime 是 `Runtime_UnwindAndFindExceptionHandler`。[`src/execution/thread-local-top.h:151`](../../../v8/src/execution/thread-local-top.h#L151) 的注释里还留着旧名「Communication channel between Isolate::FindHandler and the CEntry」，属陈旧注释。判定：**函数名错误**。
 - 文档说 `Isolate::PromoteScheduledException()` / `Isolate::OptionalRescheduleException()` 在 C++/JS 边界做转换。**实测：两者都不存在**。判定：**符号不存在**。
-- 文档说 interpreted 帧用 `BytecodeArray::LookupRange(bytecode_offset)`。**实测：`BytecodeArray` 没有 `LookupRange` / `LookupHandler`**；实际是 `UnoptimizedJSFrame::LookupExceptionHandlerInTable`（`src/execution/frames.cc:3600`）内部构造 `HandlerTable` 后调 `HandlerTable::LookupHandlerIndexForRange`（`src/codegen/handler-table.cc:188`）。表存在 `BytecodeArray::handler_table`（`raw_handler_table`）这个 `TrustedByteArray` 字段里。判定：**API 名与调用层级都错**。
-- 文档说 Sparkplug 帧「用 baseline `BytecodeOffsetTable` 把 PC 翻成 bytecode offset」。**实测：没有名为 `BytecodeOffsetTable` 的类型**；实际是 `BaselineFrame::GetPCForBytecodeOffset`（`src/execution/frames.cc:3725`）与 `Code::GetBaselinePCForNextExecutedBytecode`（`src/objects/code-inl.h:404`）。判定：**类型名错误**（流程方向是对的）。
+- 文档说 interpreted 帧用 `BytecodeArray::LookupRange(bytecode_offset)`。**实测：`BytecodeArray` 没有 `LookupRange` / `LookupHandler`**；实际是 `UnoptimizedJSFrame::LookupExceptionHandlerInTable`（[`src/execution/frames.cc:3600`](../../../v8/src/execution/frames.cc#L3600)）内部构造 `HandlerTable` 后调 `HandlerTable::LookupHandlerIndexForRange`（[`src/codegen/handler-table.cc:188`](../../../v8/src/codegen/handler-table.cc#L188)）。表存在 `BytecodeArray::handler_table`（`raw_handler_table`）这个 `TrustedByteArray` 字段里。判定：**API 名与调用层级都错**。
+- 文档说 Sparkplug 帧「用 baseline `BytecodeOffsetTable` 把 PC 翻成 bytecode offset」。**实测：没有名为 `BytecodeOffsetTable` 的类型**；实际是 `BaselineFrame::GetPCForBytecodeOffset`（[`src/execution/frames.cc:3725`](../../../v8/src/execution/frames.cc#L3725)）与 `Code::GetBaselinePCForNextExecutedBytecode`（[`src/objects/code-inl.h:404`](../../../v8/src/objects/code-inl.h#L404)）。判定：**类型名错误**（流程方向是对的）。
 - 文档说 `HandlerTable` 的 range 表 4 个 int32、return 表 2 个 int32、`kLazyDeopt = HandlerOffsetField::kMax`、`kNoHandlerFound = -1`、handler bitfield 的 3/1/28 位划分。**实测一致**：`kRangeEntrySize = 4`、`kReturnEntrySize = 2`（`src/codegen/handler-table.h`），`HandlerPredictionField`(0,3) / `HandlerWasUsedField`(next,1) / `HandlerOffsetField`(next,28)，`kLazyDeopt` 与 `kNoHandlerFound` 常量都在。判定：**一致**。
 - 文档说 `finally` 用「token 寄存器 + result/message 寄存器」的统一落地跳转。**实测方向一致**：`BuildTryFinally` 的 lambda 形参就是 `(body_continuation_token, body_continuation_result, message)`（`VisitTryFinallyStatement` 里的调用点可见）。本文未展开 finally 的完整 token 序列。判定：**一致但本文不展开**。
 
 **关键锚点**（同 3.7，另加）
 
-- `BytecodeGenerator::VisitTryFinallyStatement` @ src/interpreter/bytecode-generator.cc:3670
-- `HandlerTable` @ src/codegen/handler-table.h:55
-- `BaselineFrame::GetPCForBytecodeOffset` @ src/execution/frames.cc:3725
+- `BytecodeGenerator::VisitTryFinallyStatement` @ [src/interpreter/bytecode-generator.cc:3670](../../../v8/src/interpreter/bytecode-generator.cc#L3670)
+- `HandlerTable` @ [src/codegen/handler-table.h:55](../../../v8/src/codegen/handler-table.h#L55)
+- `BaselineFrame::GetPCForBytecodeOffset` @ [src/execution/frames.cc:3725](../../../v8/src/execution/frames.cc#L3725)
 
 **为什么这么设计**
 
@@ -615,18 +615,18 @@ if (perform_checkpoint) microtask_queue->PerformCheckpoint(isolate);
 
 **关键锚点**
 
-- `Execution::Call` @ src/execution/execution.cc:587
-- `Execution::TryRunMicrotasks` @ src/execution/execution.cc:667
-- `JSEntry` @ src/execution/execution.cc:175
-- `Builtins::Generate_RunMicrotasksTrampoline` @ src/builtins/x64/builtins-x64.cc:771
-- `CallDepthScope` @ src/api/api-inl.h:155
-- `Isolate::FireCallCompletedCallback` @ src/execution/isolate.h:1869
-- `Isolate::FireCallCompletedCallbackInternal` @ src/execution/isolate.cc:7161
-- `MicrotaskQueue::PerformCheckpoint` @ src/execution/microtask-queue.h:56
-- `MicrotaskQueue::ShouldPerformCheckpoint` @ src/execution/microtask-queue.cc:135
-- `MicrotaskQueue::PerformCheckpointInternal` @ src/execution/microtask-queue.cc:142
-- `MicrotaskQueue::RunMicrotasks` @ src/execution/microtask-queue.cc:234
-- `MicrotasksScope::PerformCheckpoint` @ src/api/api.cc:11309
+- `Execution::Call` @ [src/execution/execution.cc:587](../../../v8/src/execution/execution.cc#L587)
+- `Execution::TryRunMicrotasks` @ [src/execution/execution.cc:667](../../../v8/src/execution/execution.cc#L667)
+- `JSEntry` @ [src/execution/execution.cc:175](../../../v8/src/execution/execution.cc#L175)
+- `Builtins::Generate_RunMicrotasksTrampoline` @ [src/builtins/x64/builtins-x64.cc:771](../../../v8/src/builtins/x64/builtins-x64.cc#L771)
+- `CallDepthScope` @ [src/api/api-inl.h:155](../../../v8/src/api/api-inl.h#L155)
+- `Isolate::FireCallCompletedCallback` @ [src/execution/isolate.h:1869](../../../v8/src/execution/isolate.h#L1869)
+- `Isolate::FireCallCompletedCallbackInternal` @ [src/execution/isolate.cc:7161](../../../v8/src/execution/isolate.cc#L7161)
+- `MicrotaskQueue::PerformCheckpoint` @ [src/execution/microtask-queue.h:56](../../../v8/src/execution/microtask-queue.h#L56)
+- `MicrotaskQueue::ShouldPerformCheckpoint` @ [src/execution/microtask-queue.cc:135](../../../v8/src/execution/microtask-queue.cc#L135)
+- `MicrotaskQueue::PerformCheckpointInternal` @ [src/execution/microtask-queue.cc:142](../../../v8/src/execution/microtask-queue.cc#L142)
+- `MicrotaskQueue::RunMicrotasks` @ [src/execution/microtask-queue.cc:234](../../../v8/src/execution/microtask-queue.cc#L234)
+- `MicrotasksScope::PerformCheckpoint` @ [src/api/api.cc:11309](../../../v8/src/api/api.cc#L11309)
 
 **为什么这么设计**
 
@@ -643,155 +643,155 @@ if (perform_checkpoint) microtask_queue->PerformCheckpoint(isolate);
 
 | # | 符号 | 位置 | 说明 |
 |---|------|------|------|
-| 1 | `SharedFunctionInfo` | `src/objects/shared-function-info.h:269` | 闭包共享的静态函数信息，function data 是联合槽 |
-| 2 | `UncompiledData` | `src/objects/shared-function-info.h:142` | 未编译函数的 trusted data 载荷 |
-| 3 | `SharedFunctionInfo::GetCode` | `src/objects/shared-function-info.cc:83` | 类型分派：BytecodeArray→trampoline / UncompiledData→CompileLazy |
-| 4 | `SharedFunctionInfo::is_compiled` | `src/objects/shared-function-info-inl.h:863` | 「已编译」是 data 槽的推论，不是独立字段 |
-| 5 | `SharedFunctionInfo::CreateAndSetUncompiledData` | `src/objects/shared-function-info.cc:642` | 把 PreparseData 包成 UncompiledData 挂上 SFI |
-| 6 | `SharedFunctionInfo::set_uncompiled_data` | `src/objects/shared-function-info-inl.h:1198` | 写 trusted 槽并清 untrusted 槽 |
-| 7 | `SharedFunctionInfo::set_bytecode_array` | `src/objects/shared-function-info-inl.h:1038` | 字节码落地 SFI 的唯一写口 |
-| 8 | `SharedFunctionInfo::HasUncompiledData` | `src/objects/shared-function-info-inl.h:1187` | 判 trusted data 是否为 UncompiledData |
-| 9 | `FactoryBase<Impl>::NewSharedFunctionInfoForLiteral` | `src/heap/factory-base.cc:412` | 建 SFI 时 function data 初值是 kCompileLazy |
-| 10 | `SharedFunctionInfo::InitFromFunctionLiteral` | `src/objects/shared-function-info.cc:567` | 形参个数/语法标志/ScopeInfo 的写入点 |
-| 11 | `TF_BUILTIN(CompileLazy` | `src/builtins/js-trampoline-assembler.cc:57` | 未编译函数的入口 builtin，先判再编 |
-| 12 | `CodeStubAssembler::GetSharedFunctionInfoCode` | `src/codegen/code-stub-assembler.cc:20260` | CompileLazy 里的类型分派（与 SFI::GetCode 同源） |
-| 13 | `Runtime_CompileLazy` | `src/runtime/runtime-compiler.cc:228` | 真正触发 Compiler::Compile 的 runtime 函数 |
-| 14 | `Compiler::Compile` | `src/codegen/compiler.cc:3245` | 单函数宽编译入口（parse → 作业 → finalize） |
-| 15 | `ExecuteSingleUnoptimizedCompilationJob` | `src/codegen/compiler.cc:790` | 建 InterpreterCompilationJob 并 ExecuteJob |
-| 16 | `IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs` | `src/codegen/compiler.cc:809` | 显式栈驱动外层+内层 eager literal |
-| 17 | `FinalizeSingleUnoptimizedCompilationJob` | `src/codegen/compiler.cc:759` | FinalizeJob 成功后安装字节码 |
-| 18 | `InstallUnoptimizedCode` | `src/codegen/compiler.cc:702` | FeedbackMetadata + BytecodeArray 双写 |
-| 19 | `Interpreter::NewCompilationJob` | `src/interpreter/interpreter.cc:298` | 解释器侧作业工厂 |
-| 20 | `BytecodeGenerator::GenerateBytecode` | `src/interpreter/bytecode-generator.cc:1788` | 本文入口：AST → 字节码（Zone 内） |
-| 21 | `BytecodeGenerator::GenerateBytecodeBody` | `src/interpreter/bytecode-generator.cc:1842` | 按 function kind 分派的 body 生成 |
-| 22 | `BytecodeGenerator::GenerateBodyPrologue` | `src/interpreter/bytecode-generator.cc:1869` | arguments / rest / new.target / 声明 |
-| 23 | `BytecodeGenerator::GenerateBodyStatements` | `src/interpreter/bytecode-generator.cc:2111` | 语句序列 + 隐式 return |
-| 24 | `BytecodeGenerator::AllocateTopLevelRegisters` | `src/interpreter/bytecode-generator.cc:2143` | incoming generator/new.target 寄存器预留 |
-| 25 | `BytecodeGenerator::BuildInitializationBlockForParametersIfExist` | `src/interpreter/bytecode-generator.cc:2035` | 形参初始化块先于 body 语句 |
-| 26 | `BytecodeGenerator::FinalizeBytecode` | `src/interpreter/bytecode-generator.cc:1593` | 堆上常量 + ToBytecodeArray（必须主线程） |
-| 27 | `InterpreterCompilationJob::ExecuteJobImpl` | `src/interpreter/interpreter.cc:172` | 本文出口：ParkIfOnBackgroundAndExecute 包住生成 |
-| 28 | `InterpreterCompilationJob::DoFinalizeJobImpl` | `src/interpreter/interpreter.cc:256` | 分配 BytecodeArray + source position table |
-| 29 | `BytecodeArrayBuilder` | `src/interpreter/bytecode-array-builder.h:39` | 语义发射层，持有四个子组件 |
-| 30 | `BytecodeArrayBuilder::ToBytecodeArray` | `src/interpreter/bytecode-array-builder.cc:92` | Flush optimizer 后取 register_count 再交给 writer |
-| 31 | `BytecodeRegisterAllocator::NewRegister` | `src/interpreter/bytecode-register-allocator.h:37` | 临时寄存器 bump 分配 |
-| 32 | `BytecodeRegisterOptimizer` | `src/interpreter/bytecode-register-optimizer.h:24` | 等价集合，延迟材料化 Ldar/Star/Mov |
-| 33 | `BytecodeRegisterOptimizer::Flush` | `src/interpreter/bytecode-register-optimizer.cc:352` | 基本块边界处全部材料化并拆等价集 |
-| 34 | `BytecodeRegisterOptimizer::GetInputRegister` | `src/interpreter/bytecode-register-optimizer.cc:513` | 读操作数时改写到已材料化的等价寄存器 |
-| 35 | `BytecodeRegisterOptimizer::PrepareForBytecode` | `src/interpreter/bytecode-register-optimizer.h:75` | jump/switch/generator 前强制 Flush |
-| 36 | `BytecodeArrayWriter` | `src/interpreter/bytecode-array-writer.h:34` | 字节级编码层 |
-| 37 | `BytecodeArrayWriter::ToBytecodeArray` | `src/interpreter/bytecode-array-writer.cc:46` | NewBytecodeArray + frame_size 计算 |
-| 38 | `BytecodeVerifier::Verify` | `src/interpreter/bytecode-array-writer.cc:59` | 发布前校验（trusted space 安全前提） |
-| 39 | `HandlerTableBuilder::ToHandlerTable` | `src/interpreter/handler-table-builder.cc:20` | try 区间/handler offset 编成 TrustedByteArray |
-| 40 | `BytecodeArray` | `src/objects/bytecode-array.h:26` | 解释器字节码对象（ExposedTrustedObject） |
-| 41 | `BytecodeArray::register_count` | `src/objects/bytecode-array.h:88` | 由 frame_size 反推的寄存器个数 |
-| 42 | `BytecodeGenerator::VisitReturnStatement` | `src/interpreter/bytecode-generator.cc:2652` | 字节码例子的第 3 跳 |
-| 43 | `BytecodeGenerator::VisitVariableProxy` | `src/interpreter/bytecode-generator.cc:4951` | 变量读的 AST 入口 |
-| 44 | `BytecodeGenerator::BuildVariableLoad` | `src/interpreter/bytecode-generator.cc:4979` | PARAMETER 分支发 Ldar |
-| 45 | `BytecodeGenerator::VisitArithmeticExpression` | `src/interpreter/bytecode-generator.cc:8385` | Smi 字面量特化分支 |
-| 46 | `BinaryOperation::IsSmiLiteralOperation` | `src/ast/ast.cc:1018` | Add 不满足交换律特化的判据来源 |
-| 47 | `BytecodeArrayBuilder::LoadAccumulatorWithRegister` | `src/interpreter/bytecode-array-builder.cc:748` | 经 optimizer 的 DoLdar，可被消除 |
-| 48 | `BytecodeArrayBuilder::BinaryOperationSmiLiteral` | `src/interpreter/bytecode-array-builder.cc:481` | kAdd + Smi → OutputAddSmi |
-| 49 | `BytecodeArrayBuilder::LoadLiteral` | `src/interpreter/bytecode-array-builder.cc:666` | 0 → LdaZero，否则 LdaSmi |
-| 50 | `BytecodeArrayBuilder::Return` | `src/interpreter/bytecode-array-builder.cc:1507` | OutputReturn |
-| 51 | `BytecodeArrayBuilder::Parameter` | `src/interpreter/bytecode-array-builder.cc:75` | 形参 index 偏移 1（receiver 占 0） |
-| 52 | `AddSmi` | `src/interpreter/bytecodes.h:249` | kImm + kEmbeddedFeedback |
-| 53 | `Ldar` | `src/interpreter/bytecodes.h:87` | kReg 输入，写 accumulator |
-| 54 | `Return` | `src/interpreter/bytecodes.h:487` | 读 accumulator |
-| 55 | `IGNITION_HANDLER(AddSmi` | `src/interpreter/interpreter-generator.cc:1135` | rhs_known_smi 快路径 |
-| 56 | `BinaryOpSmiWithEmbeddedFeedback` | `src/interpreter/interpreter-generator.cc:1031` | 立即数参与二元运算的公共实现 |
-| 57 | `Builtins::Generate_InterpreterEntryTrampoline` | `src/builtins/x64/builtins-x64.cc:1208` | 解释器入口（x64） |
-| 58 | `GetSharedFunctionInfoBytecodeOrBaseline` | `src/builtins/x64/builtins-x64.cc:792` | trusted data 三出口（bytecode/baseline/compile_lazy） |
-| 59 | `kCompileLazy` | `src/builtins/x64/builtins-x64.cc:1459` | trampoline 兜底：TailCallBuiltin(kCompileLazy) |
-| 60 | `SetInterpreterEntryReturnPCOffset` | `src/builtins/x64/builtins-x64.cc:1383` | 记录 call handler 的位置（profiling/CET 依赖） |
-| 61 | `LeaveInterpreterFrame` | `src/builtins/x64/builtins-x64.cc:1058` | Return 字节码之后的拆帧 |
-| 62 | `Runtime_BytecodeBudgetInterrupt_Ignition` | `src/runtime/runtime-internal.cc:482` | 入口/interrupt 处触发分层 |
-| 63 | `BytecodeBudgetInterrupt` | `src/runtime/runtime-internal.cc:461` | 预算耗尽的公共实现（含 OnInterruptTick） |
-| 64 | `TieringManager::OnInterruptTick` | `src/execution/tiering-manager.cc:602` | 分层判定入口（handoff 目标） |
-| 65 | `kInterpreterAccumulatorRegister` | `src/codegen/x64/register-x64.h:445` | x64 上 accumulator 常驻 rax |
-| 66 | `Interpreter::Initialize` | `src/interpreter/interpreter.cc:334` | 填 768 项 dispatch table + 记 trampoline 入口 |
-| 67 | `Interpreter::GetBytecodeHandler` | `src/interpreter/interpreter.cc:103` | 返回 handler 的 Code（上层 API） |
-| 68 | `Interpreter::SetBytecodeHandler` | `src/interpreter/interpreter.cc:109` | 写表唯一入口，落 instruction_start() |
-| 69 | `Interpreter::GetDispatchTableIndex` | `src/interpreter/interpreter.cc:114` | bytecode + scale*256 |
-| 70 | `BuiltinIndexFromBytecode` | `src/interpreter/interpreter.cc:74` | (bytecode,scale)→builtin 折叠，ShortStar 与 wide 映射 |
-| 71 | `kIllegalHandler` | `src/interpreter/interpreter.cc:351` | 表初值，非法 opcode 报 sandbox violation |
-| 72 | `Interpreter::ForEachBytecode` | `src/interpreter/interpreter.cc:319` | 三档 operand scale 全遍历 |
-| 73 | `Interpreter::IsDispatchTableInitialized` | `src/interpreter/interpreter.cc:376` | 以 slot 0 非空做最终断言 |
-| 74 | `BytecodeHandlerData` | `src/interpreter/interpreter.h:38` | handler 编译期的元数据（bytecode/scale/隐式寄存器） |
-| 75 | `ExternalReference::interpreter_dispatch_table_address` | `src/codegen/external-reference.cc:324` | 汇编侧拿表基址的唯一途径 |
-| 76 | `SetupIsolateDelegate::SetupBuiltinsInternal` | `src/builtins/setup-builtins-internal.cc:470` | 启动期编译所有 handler builtin |
-| 77 | `CompileBytecodeHandler` | `src/builtins/setup-builtins-internal.cc:372` | CSA 版 handler 编译作业 |
-| 78 | `GenerateBytecodeHandler` | `src/interpreter/interpreter-generator.cc:3674` | 由 bytecode+scale 生成 handler 代码 |
-| 79 | `Bytecodes::BytecodeHasHandler` | `src/interpreter/bytecodes.cc:335` | 哪些 (bytecode,scale) 真有 handler |
-| 80 | `InterpreterAssembler::Dispatch` | `src/interpreter/interpreter-assembler.cc:1398` | Advance + LoadBytecode + 可选 star lookahead |
-| 81 | `InterpreterAssembler::DispatchToBytecode` | `src/interpreter/interpreter-assembler.cc:1414` | 查表取 handler 入口并 tail-call |
-| 82 | `InterpreterAssembler::DispatchWide` | `src/interpreter/interpreter-assembler.cc:1429` | wide/quad 用 base_index+opcode 查表 |
-| 83 | `Bytecodes::IsStarLookahead` | `src/interpreter/bytecodes.cc:261` | 哪些字节码后面可能紧跟短 Star |
-| 84 | `InterpreterAssembler::StarDispatchLookahead` | `src/interpreter/interpreter-assembler.cc:1340` | 把 StarN 内联进当前 handler |
-| 85 | `Generate_InterpreterEnterBytecode` | `src/builtins/x64/builtins-x64.cc:1886` | 从帧上的 offset 重新开始 dispatch |
-| 86 | `Builtins::Generate_InterpreterEnterAtBytecode` | `src/builtins/x64/builtins-x64.cc:2028` | 异常落地/OSR 复用的入口 builtin |
-| 87 | `Builtins::Generate_InterpreterEnterAtNextBytecode` | `src/builtins/x64/builtins-x64.cc:1978` | 前进一条后重新进入（含 function-entry 特例） |
-| 88 | `InterpretedFrame::PatchBytecodeOffset` | `src/execution/frames.cc:3702` | 异常落地时改帧上的 offset |
-| 89 | `IsInterpreterFramePc` | `src/execution/frames.cc:478` | 用三个 trampoline builtin 判 INTERPRETED |
-| 90 | `ComputeBuiltinFrameType` | `src/execution/frames.cc:894` | baseline trampoline 帧仍归 INTERPRETED |
-| 91 | `Execution::Call` | `src/execution/execution.cc:587` | 公共调用入口（不建帧） |
-| 92 | `Invoke` | `src/execution/execution.cc:309` | API 快捷路径 + 三道执行闸 + JSEntry 调用 |
-| 93 | `JSEntry` | `src/execution/execution.cc:175` | 按 target/construct 选 JSEntry/JSConstructEntry/JSRunMicrotasksEntry |
-| 94 | `Builtins::Generate_JSEntry` | `src/builtins/x64/builtins-x64.cc:620` | C++ → JS 的入口 builtin（x64） |
-| 95 | `Generate_JSEntryTrampolineHelper` | `src/builtins/x64/builtins-x64.cc:634` | 建 INTERNAL 帧、压实参与 receiver |
-| 96 | `Builtins::Generate_Call` | `src/builtins/x64/builtins-x64.cc:3221` | 可调用性分派（CallFunction/CallBoundFunction/…） |
-| 97 | `Builtins::Generate_CallFunction` | `src/builtins/x64/builtins-x64.cc:2965` | receiver 转换 + InvokeFunctionCode |
-| 98 | `MacroAssembler::InvokeFunctionCode` | `src/codegen/x64/macro-assembler-x64.cc:4668` | 从 JSDispatchTable 取 entrypoint 并 jmp |
-| 99 | `JSDispatchTable::SetCode` | `src/sandbox/js-dispatch-table-inl.h:137` | 换入口的唯一写口（含 entrypoint） |
-| 100 | `JSFunction::UpdateCode` | `src/objects/js-function-inl.h:169` | 编译完成后把函数接到新入口 |
-| 101 | `JSFunction::code` | `src/objects/js-function-inl.h:185` | JSFunction 不存 Code 指针，查 dispatch table |
-| 102 | `JavaScriptFrame` | `src/execution/frames.h:783` | 注释里的 "aka StandardFrame" |
-| 103 | `CommonFrameWithJSLinkage` | `src/execution/frames.h:741` | JS 调用约定帧的公共基类（含异常查表接口） |
-| 104 | `UnoptimizedJSFrame` | `src/execution/frames.h:1220` | 解释器/基线帧基类 |
-| 105 | `InterpretedFrame` | `src/execution/frames.h:1267` | 解释器帧（可 patch offset / bytecode） |
-| 106 | `JavaScriptFrame::GetFunctions` | `src/execution/frames.cc:2628` | 最小回溯接口（handoff 目标） |
-| 107 | `StackFrameIterator` | `src/execution/frames.h:1837` | 同步精确栈遍历 |
-| 108 | `StackFrameIterator::ComputeStackFrameType` | `src/execution/frames.cc:976` | marker 优先、否则按 CodeKind 分派 |
-| 109 | `StandardFrameConstants` | `src/execution/frame-constants.h:109` | StandardFrame 布局常量（context/function/argc） |
-| 110 | `UnoptimizedFrameConstants` | `src/execution/frame-constants.h:786` | 多压 bytecode array/offset/feedback vector 三槽 |
-| 111 | `InterpreterFrameConstants` | `src/execution/frame-constants.h:818` | 解释器帧的 offset 槽别名 |
-| 112 | `Isolate::Throw` | `src/execution/isolate.cc:2776` | 落 exception_ + 通知 debugger + 外传 TryCatch |
-| 113 | `Isolate::ThrowAt` | `src/execution/isolate.cc:2577` | 带 MessageLocation 的抛出（写三个 symbol 属性） |
-| 114 | `set_exception` | `src/execution/isolate.cc:2881` | 写入 ThreadLocalTop::exception_ 的唯一处 |
-| 115 | `PropagateExceptionToExternalTryCatch` | `src/execution/isolate.cc:5469` | 写 v8::TryCatch 的 exception_/message_obj_ |
-| 116 | `TopExceptionHandlerType` | `src/execution/isolate.cc:3828` | 比较 js_handler 与 external_handler 的地址高低 |
-| 117 | `Isolate::clear_internal_exception` | `src/execution/isolate-inl.h:106` | 把 exception_ 重置为 the_hole |
-| 118 | `Isolate::exception` | `src/execution/isolate-inl.h:95` | 读槽并要求非 ExceptionHole |
-| 119 | `Runtime_UnwindAndFindExceptionHandler` | `src/runtime/runtime-internal.cc:257` | CEntry 异常路径的唯一 runtime 入口 |
-| 120 | `Isolate::UnwindAndFindHandler` | `src/execution/isolate.cc:2913` | 真正的帧间传播（本文核心） |
-| 121 | `HandlerTable::LookupHandlerIndexForRange` | `src/codegen/handler-table.cc:188` | range 表的区间查找（最内层优先） |
-| 122 | `HandlerTable::MarkHandlerUsed` | `src/codegen/handler-table.cc:109` | 置 HandlerWasUsed 位，供优化器用 |
-| 123 | `HandlerTable::kNoHandlerFound` | `src/codegen/handler-table.h:109` | -1，表示继续向调用者传播 |
-| 124 | `HandlerTable::kLazyDeopt` | `src/codegen/handler-table.h:154` | HandlerOffsetField 最大值，触发懒去优化 |
-| 125 | `HandlerTable::CatchPrediction` | `src/codegen/handler-table.h:42` | 5 态静态预测（UNCAUGHT/CAUGHT/PROMISE/…） |
-| 126 | `UnoptimizedJSFrame::LookupExceptionHandlerInTable` | `src/execution/frames.cc:3600` | 解释器/基线帧查 range 表 + 取 context 寄存器 |
-| 127 | `OptimizedJSFrame::LookupExceptionHandlerInTable` | `src/execution/frames.cc:3465` | 优化帧查 return 表，kLazyDeopt 先 deopt |
-| 128 | `Generate_CEntry` | `src/builtins/x64/builtins-x64.cc:5017` | 识别 sentinel 并发起 unwinding（x64） |
-| 129 | `kPendingHandlerEntrypoint` | `src/builtins/x64/builtins-x64.cc:5237` | 从 TLS 取回 handler 入口后 jmp |
-| 130 | `v8::TryCatch::TryCatch` | `src/api/api.cc:3007` | 挂进 handler 链表，flags 位域初始化 |
-| 131 | `v8::TryCatch::~TryCatch` | `src/api/api.cc:3043` | rethrow / termination 时恢复 message 并重抛 |
-| 132 | `Isolate::RegisterTryCatchHandler` | `src/execution/isolate.cc:728` | external handler 链表的唯一注册点 |
-| 133 | `Runtime_Throw` | `src/runtime/runtime-internal.cc:62` | Throw 字节码的 runtime 落点 |
-| 134 | `Runtime_ReThrow` | `src/runtime/runtime-internal.cc:68` | ReThrow 字节码的 runtime 落点 |
-| 135 | `BytecodeGenerator::BuildTryCatch` | `src/interpreter/bytecode-generator.cc:3019` | try/catch 的编译期形状（context 专用寄存器） |
-| 136 | `BytecodeGenerator::VisitTryCatchStatement` | `src/interpreter/bytecode-generator.cc:3635` | catch prediction 更新 + catch body |
-| 137 | `BytecodeArrayBuilder::MarkTryBegin` | `src/interpreter/bytecode-array-builder.cc:1322` | Flush optimizer 后登记 try 区间起点 |
-| 138 | `TryCatchBuilder::EndTry` | `src/interpreter/control-flow-builders.cc:163` | MarkTryEnd + MarkHandler 或 DropHandlerEntry |
-| 139 | `RETURN_FAILURE_IF_EXCEPTION` | `src/execution/isolate.h:209` | runtime 函数返回 sentinel 的统一宏 |
-| 140 | `Execution::TryRunMicrotasks` | `src/execution/execution.cc:667` | microtask 以 kRunMicrotasks target 走 Invoke |
-| 141 | `Builtins::Generate_RunMicrotasksTrampoline` | `src/builtins/x64/builtins-x64.cc:771` | microtask 的 JS 栈入口（x64） |
-| 142 | `CallDepthScope` | `src/api/api-inl.h:155` | API 边界上判 CallDepthIsZero 再 fire callback |
-| 143 | `Isolate::FireCallCompletedCallback` | `src/execution/isolate.h:1869` | 调用深度非零时直接返回 |
-| 144 | `Isolate::FireCallCompletedCallbackInternal` | `src/execution/isolate.cc:7161` | kAuto 策略 + 非 terminating 才 checkpoint |
-| 145 | `MicrotaskQueue::PerformCheckpoint` | `src/execution/microtask-queue.h:56` | ShouldPerformCheckpoint 的内联包 |
-| 146 | `MicrotaskQueue::ShouldPerformCheckpoint` | `src/execution/microtask-queue.cc:135` | 四个否定条件（防重入/防越权） |
-| 147 | `MicrotaskQueue::PerformCheckpointInternal` | `src/execution/microtask-queue.cc:142` | 空队列快路径 + kScoped 人工 scope |
-| 148 | `MicrotaskQueue::RunMicrotasks` | `src/execution/microtask-queue.cc:234` | 置 running 标志后进 TryRunMicrotasks |
-| 149 | `MicrotasksScope::PerformCheckpoint` | `src/api/api.cc:11309` | embedder 显式 checkpoint 的公开入口 |
+| 1 | `SharedFunctionInfo` | [`src/objects/shared-function-info.h:269`](../../../v8/src/objects/shared-function-info.h#L269) | 闭包共享的静态函数信息，function data 是联合槽 |
+| 2 | `UncompiledData` | [`src/objects/shared-function-info.h:142`](../../../v8/src/objects/shared-function-info.h#L142) | 未编译函数的 trusted data 载荷 |
+| 3 | `SharedFunctionInfo::GetCode` | [`src/objects/shared-function-info.cc:83`](../../../v8/src/objects/shared-function-info.cc#L83) | 类型分派：BytecodeArray→trampoline / UncompiledData→CompileLazy |
+| 4 | `SharedFunctionInfo::is_compiled` | [`src/objects/shared-function-info-inl.h:863`](../../../v8/src/objects/shared-function-info-inl.h#L863) | 「已编译」是 data 槽的推论，不是独立字段 |
+| 5 | `SharedFunctionInfo::CreateAndSetUncompiledData` | [`src/objects/shared-function-info.cc:642`](../../../v8/src/objects/shared-function-info.cc#L642) | 把 PreparseData 包成 UncompiledData 挂上 SFI |
+| 6 | `SharedFunctionInfo::set_uncompiled_data` | [`src/objects/shared-function-info-inl.h:1198`](../../../v8/src/objects/shared-function-info-inl.h#L1198) | 写 trusted 槽并清 untrusted 槽 |
+| 7 | `SharedFunctionInfo::set_bytecode_array` | [`src/objects/shared-function-info-inl.h:1038`](../../../v8/src/objects/shared-function-info-inl.h#L1038) | 字节码落地 SFI 的唯一写口 |
+| 8 | `SharedFunctionInfo::HasUncompiledData` | [`src/objects/shared-function-info-inl.h:1187`](../../../v8/src/objects/shared-function-info-inl.h#L1187) | 判 trusted data 是否为 UncompiledData |
+| 9 | `FactoryBase<Impl>::NewSharedFunctionInfoForLiteral` | [`src/heap/factory-base.cc:412`](../../../v8/src/heap/factory-base.cc#L412) | 建 SFI 时 function data 初值是 kCompileLazy |
+| 10 | `SharedFunctionInfo::InitFromFunctionLiteral` | [`src/objects/shared-function-info.cc:567`](../../../v8/src/objects/shared-function-info.cc#L567) | 形参个数/语法标志/ScopeInfo 的写入点 |
+| 11 | `TF_BUILTIN(CompileLazy` | [`src/builtins/js-trampoline-assembler.cc:57`](../../../v8/src/builtins/js-trampoline-assembler.cc#L57) | 未编译函数的入口 builtin，先判再编 |
+| 12 | `CodeStubAssembler::GetSharedFunctionInfoCode` | [`src/codegen/code-stub-assembler.cc:20260`](../../../v8/src/codegen/code-stub-assembler.cc#L20260) | CompileLazy 里的类型分派（与 SFI::GetCode 同源） |
+| 13 | `Runtime_CompileLazy` | [`src/runtime/runtime-compiler.cc:228`](../../../v8/src/runtime/runtime-compiler.cc#L228) | 真正触发 Compiler::Compile 的 runtime 函数 |
+| 14 | `Compiler::Compile` | [`src/codegen/compiler.cc:3245`](../../../v8/src/codegen/compiler.cc#L3245) | 单函数宽编译入口（parse → 作业 → finalize） |
+| 15 | `ExecuteSingleUnoptimizedCompilationJob` | [`src/codegen/compiler.cc:790`](../../../v8/src/codegen/compiler.cc#L790) | 建 InterpreterCompilationJob 并 ExecuteJob |
+| 16 | `IterativelyExecuteAndFinalizeUnoptimizedCompilationJobs` | [`src/codegen/compiler.cc:809`](../../../v8/src/codegen/compiler.cc#L809) | 显式栈驱动外层+内层 eager literal |
+| 17 | `FinalizeSingleUnoptimizedCompilationJob` | [`src/codegen/compiler.cc:759`](../../../v8/src/codegen/compiler.cc#L759) | FinalizeJob 成功后安装字节码 |
+| 18 | `InstallUnoptimizedCode` | [`src/codegen/compiler.cc:702`](../../../v8/src/codegen/compiler.cc#L702) | FeedbackMetadata + BytecodeArray 双写 |
+| 19 | `Interpreter::NewCompilationJob` | [`src/interpreter/interpreter.cc:298`](../../../v8/src/interpreter/interpreter.cc#L298) | 解释器侧作业工厂 |
+| 20 | `BytecodeGenerator::GenerateBytecode` | [`src/interpreter/bytecode-generator.cc:1788`](../../../v8/src/interpreter/bytecode-generator.cc#L1788) | 本文入口：AST → 字节码（Zone 内） |
+| 21 | `BytecodeGenerator::GenerateBytecodeBody` | [`src/interpreter/bytecode-generator.cc:1842`](../../../v8/src/interpreter/bytecode-generator.cc#L1842) | 按 function kind 分派的 body 生成 |
+| 22 | `BytecodeGenerator::GenerateBodyPrologue` | [`src/interpreter/bytecode-generator.cc:1869`](../../../v8/src/interpreter/bytecode-generator.cc#L1869) | arguments / rest / new.target / 声明 |
+| 23 | `BytecodeGenerator::GenerateBodyStatements` | [`src/interpreter/bytecode-generator.cc:2111`](../../../v8/src/interpreter/bytecode-generator.cc#L2111) | 语句序列 + 隐式 return |
+| 24 | `BytecodeGenerator::AllocateTopLevelRegisters` | [`src/interpreter/bytecode-generator.cc:2143`](../../../v8/src/interpreter/bytecode-generator.cc#L2143) | incoming generator/new.target 寄存器预留 |
+| 25 | `BytecodeGenerator::BuildInitializationBlockForParametersIfExist` | [`src/interpreter/bytecode-generator.cc:2035`](../../../v8/src/interpreter/bytecode-generator.cc#L2035) | 形参初始化块先于 body 语句 |
+| 26 | `BytecodeGenerator::FinalizeBytecode` | [`src/interpreter/bytecode-generator.cc:1593`](../../../v8/src/interpreter/bytecode-generator.cc#L1593) | 堆上常量 + ToBytecodeArray（必须主线程） |
+| 27 | `InterpreterCompilationJob::ExecuteJobImpl` | [`src/interpreter/interpreter.cc:172`](../../../v8/src/interpreter/interpreter.cc#L172) | 本文出口：ParkIfOnBackgroundAndExecute 包住生成 |
+| 28 | `InterpreterCompilationJob::DoFinalizeJobImpl` | [`src/interpreter/interpreter.cc:256`](../../../v8/src/interpreter/interpreter.cc#L256) | 分配 BytecodeArray + source position table |
+| 29 | `BytecodeArrayBuilder` | [`src/interpreter/bytecode-array-builder.h:39`](../../../v8/src/interpreter/bytecode-array-builder.h#L39) | 语义发射层，持有四个子组件 |
+| 30 | `BytecodeArrayBuilder::ToBytecodeArray` | [`src/interpreter/bytecode-array-builder.cc:92`](../../../v8/src/interpreter/bytecode-array-builder.cc#L92) | Flush optimizer 后取 register_count 再交给 writer |
+| 31 | `BytecodeRegisterAllocator::NewRegister` | [`src/interpreter/bytecode-register-allocator.h:37`](../../../v8/src/interpreter/bytecode-register-allocator.h#L37) | 临时寄存器 bump 分配 |
+| 32 | `BytecodeRegisterOptimizer` | [`src/interpreter/bytecode-register-optimizer.h:24`](../../../v8/src/interpreter/bytecode-register-optimizer.h#L24) | 等价集合，延迟材料化 Ldar/Star/Mov |
+| 33 | `BytecodeRegisterOptimizer::Flush` | [`src/interpreter/bytecode-register-optimizer.cc:352`](../../../v8/src/interpreter/bytecode-register-optimizer.cc#L352) | 基本块边界处全部材料化并拆等价集 |
+| 34 | `BytecodeRegisterOptimizer::GetInputRegister` | [`src/interpreter/bytecode-register-optimizer.cc:513`](../../../v8/src/interpreter/bytecode-register-optimizer.cc#L513) | 读操作数时改写到已材料化的等价寄存器 |
+| 35 | `BytecodeRegisterOptimizer::PrepareForBytecode` | [`src/interpreter/bytecode-register-optimizer.h:75`](../../../v8/src/interpreter/bytecode-register-optimizer.h#L75) | jump/switch/generator 前强制 Flush |
+| 36 | `BytecodeArrayWriter` | [`src/interpreter/bytecode-array-writer.h:34`](../../../v8/src/interpreter/bytecode-array-writer.h#L34) | 字节级编码层 |
+| 37 | `BytecodeArrayWriter::ToBytecodeArray` | [`src/interpreter/bytecode-array-writer.cc:46`](../../../v8/src/interpreter/bytecode-array-writer.cc#L46) | NewBytecodeArray + frame_size 计算 |
+| 38 | `BytecodeVerifier::Verify` | [`src/interpreter/bytecode-array-writer.cc:59`](../../../v8/src/interpreter/bytecode-array-writer.cc#L59) | 发布前校验（trusted space 安全前提） |
+| 39 | `HandlerTableBuilder::ToHandlerTable` | [`src/interpreter/handler-table-builder.cc:20`](../../../v8/src/interpreter/handler-table-builder.cc#L20) | try 区间/handler offset 编成 TrustedByteArray |
+| 40 | `BytecodeArray` | [`src/objects/bytecode-array.h:26`](../../../v8/src/objects/bytecode-array.h#L26) | 解释器字节码对象（ExposedTrustedObject） |
+| 41 | `BytecodeArray::register_count` | [`src/objects/bytecode-array.h:88`](../../../v8/src/objects/bytecode-array.h#L88) | 由 frame_size 反推的寄存器个数 |
+| 42 | `BytecodeGenerator::VisitReturnStatement` | [`src/interpreter/bytecode-generator.cc:2652`](../../../v8/src/interpreter/bytecode-generator.cc#L2652) | 字节码例子的第 3 跳 |
+| 43 | `BytecodeGenerator::VisitVariableProxy` | [`src/interpreter/bytecode-generator.cc:4951`](../../../v8/src/interpreter/bytecode-generator.cc#L4951) | 变量读的 AST 入口 |
+| 44 | `BytecodeGenerator::BuildVariableLoad` | [`src/interpreter/bytecode-generator.cc:4979`](../../../v8/src/interpreter/bytecode-generator.cc#L4979) | PARAMETER 分支发 Ldar |
+| 45 | `BytecodeGenerator::VisitArithmeticExpression` | [`src/interpreter/bytecode-generator.cc:8385`](../../../v8/src/interpreter/bytecode-generator.cc#L8385) | Smi 字面量特化分支 |
+| 46 | `BinaryOperation::IsSmiLiteralOperation` | [`src/ast/ast.cc:1018`](../../../v8/src/ast/ast.cc#L1018) | Add 不满足交换律特化的判据来源 |
+| 47 | `BytecodeArrayBuilder::LoadAccumulatorWithRegister` | [`src/interpreter/bytecode-array-builder.cc:748`](../../../v8/src/interpreter/bytecode-array-builder.cc#L748) | 经 optimizer 的 DoLdar，可被消除 |
+| 48 | `BytecodeArrayBuilder::BinaryOperationSmiLiteral` | [`src/interpreter/bytecode-array-builder.cc:481`](../../../v8/src/interpreter/bytecode-array-builder.cc#L481) | kAdd + Smi → OutputAddSmi |
+| 49 | `BytecodeArrayBuilder::LoadLiteral` | [`src/interpreter/bytecode-array-builder.cc:666`](../../../v8/src/interpreter/bytecode-array-builder.cc#L666) | 0 → LdaZero，否则 LdaSmi |
+| 50 | `BytecodeArrayBuilder::Return` | [`src/interpreter/bytecode-array-builder.cc:1507`](../../../v8/src/interpreter/bytecode-array-builder.cc#L1507) | OutputReturn |
+| 51 | `BytecodeArrayBuilder::Parameter` | [`src/interpreter/bytecode-array-builder.cc:75`](../../../v8/src/interpreter/bytecode-array-builder.cc#L75) | 形参 index 偏移 1（receiver 占 0） |
+| 52 | `AddSmi` | [`src/interpreter/bytecodes.h:249`](../../../v8/src/interpreter/bytecodes.h#L249) | kImm + kEmbeddedFeedback |
+| 53 | `Ldar` | [`src/interpreter/bytecodes.h:87`](../../../v8/src/interpreter/bytecodes.h#L87) | kReg 输入，写 accumulator |
+| 54 | `Return` | [`src/interpreter/bytecodes.h:487`](../../../v8/src/interpreter/bytecodes.h#L487) | 读 accumulator |
+| 55 | `IGNITION_HANDLER(AddSmi` | [`src/interpreter/interpreter-generator.cc:1135`](../../../v8/src/interpreter/interpreter-generator.cc#L1135) | rhs_known_smi 快路径 |
+| 56 | `BinaryOpSmiWithEmbeddedFeedback` | [`src/interpreter/interpreter-generator.cc:1031`](../../../v8/src/interpreter/interpreter-generator.cc#L1031) | 立即数参与二元运算的公共实现 |
+| 57 | `Builtins::Generate_InterpreterEntryTrampoline` | [`src/builtins/x64/builtins-x64.cc:1208`](../../../v8/src/builtins/x64/builtins-x64.cc#L1208) | 解释器入口（x64） |
+| 58 | `GetSharedFunctionInfoBytecodeOrBaseline` | [`src/builtins/x64/builtins-x64.cc:792`](../../../v8/src/builtins/x64/builtins-x64.cc#L792) | trusted data 三出口（bytecode/baseline/compile_lazy） |
+| 59 | `kCompileLazy` | [`src/builtins/x64/builtins-x64.cc:1459`](../../../v8/src/builtins/x64/builtins-x64.cc#L1459) | trampoline 兜底：TailCallBuiltin(kCompileLazy) |
+| 60 | `SetInterpreterEntryReturnPCOffset` | [`src/builtins/x64/builtins-x64.cc:1383`](../../../v8/src/builtins/x64/builtins-x64.cc#L1383) | 记录 call handler 的位置（profiling/CET 依赖） |
+| 61 | `LeaveInterpreterFrame` | [`src/builtins/x64/builtins-x64.cc:1058`](../../../v8/src/builtins/x64/builtins-x64.cc#L1058) | Return 字节码之后的拆帧 |
+| 62 | `Runtime_BytecodeBudgetInterrupt_Ignition` | [`src/runtime/runtime-internal.cc:482`](../../../v8/src/runtime/runtime-internal.cc#L482) | 入口/interrupt 处触发分层 |
+| 63 | `BytecodeBudgetInterrupt` | [`src/runtime/runtime-internal.cc:461`](../../../v8/src/runtime/runtime-internal.cc#L461) | 预算耗尽的公共实现（含 OnInterruptTick） |
+| 64 | `TieringManager::OnInterruptTick` | [`src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602) | 分层判定入口（handoff 目标） |
+| 65 | `kInterpreterAccumulatorRegister` | [`src/codegen/x64/register-x64.h:445`](../../../v8/src/codegen/x64/register-x64.h#L445) | x64 上 accumulator 常驻 rax |
+| 66 | `Interpreter::Initialize` | [`src/interpreter/interpreter.cc:334`](../../../v8/src/interpreter/interpreter.cc#L334) | 填 768 项 dispatch table + 记 trampoline 入口 |
+| 67 | `Interpreter::GetBytecodeHandler` | [`src/interpreter/interpreter.cc:103`](../../../v8/src/interpreter/interpreter.cc#L103) | 返回 handler 的 Code（上层 API） |
+| 68 | `Interpreter::SetBytecodeHandler` | [`src/interpreter/interpreter.cc:109`](../../../v8/src/interpreter/interpreter.cc#L109) | 写表唯一入口，落 instruction_start() |
+| 69 | `Interpreter::GetDispatchTableIndex` | [`src/interpreter/interpreter.cc:114`](../../../v8/src/interpreter/interpreter.cc#L114) | bytecode + scale*256 |
+| 70 | `BuiltinIndexFromBytecode` | [`src/interpreter/interpreter.cc:74`](../../../v8/src/interpreter/interpreter.cc#L74) | (bytecode,scale)→builtin 折叠，ShortStar 与 wide 映射 |
+| 71 | `kIllegalHandler` | [`src/interpreter/interpreter.cc:351`](../../../v8/src/interpreter/interpreter.cc#L351) | 表初值，非法 opcode 报 sandbox violation |
+| 72 | `Interpreter::ForEachBytecode` | [`src/interpreter/interpreter.cc:319`](../../../v8/src/interpreter/interpreter.cc#L319) | 三档 operand scale 全遍历 |
+| 73 | `Interpreter::IsDispatchTableInitialized` | [`src/interpreter/interpreter.cc:376`](../../../v8/src/interpreter/interpreter.cc#L376) | 以 slot 0 非空做最终断言 |
+| 74 | `BytecodeHandlerData` | [`src/interpreter/interpreter.h:38`](../../../v8/src/interpreter/interpreter.h#L38) | handler 编译期的元数据（bytecode/scale/隐式寄存器） |
+| 75 | `ExternalReference::interpreter_dispatch_table_address` | [`src/codegen/external-reference.cc:324`](../../../v8/src/codegen/external-reference.cc#L324) | 汇编侧拿表基址的唯一途径 |
+| 76 | `SetupIsolateDelegate::SetupBuiltinsInternal` | [`src/builtins/setup-builtins-internal.cc:470`](../../../v8/src/builtins/setup-builtins-internal.cc#L470) | 启动期编译所有 handler builtin |
+| 77 | `CompileBytecodeHandler` | [`src/builtins/setup-builtins-internal.cc:372`](../../../v8/src/builtins/setup-builtins-internal.cc#L372) | CSA 版 handler 编译作业 |
+| 78 | `GenerateBytecodeHandler` | [`src/interpreter/interpreter-generator.cc:3674`](../../../v8/src/interpreter/interpreter-generator.cc#L3674) | 由 bytecode+scale 生成 handler 代码 |
+| 79 | `Bytecodes::BytecodeHasHandler` | [`src/interpreter/bytecodes.cc:335`](../../../v8/src/interpreter/bytecodes.cc#L335) | 哪些 (bytecode,scale) 真有 handler |
+| 80 | `InterpreterAssembler::Dispatch` | [`src/interpreter/interpreter-assembler.cc:1398`](../../../v8/src/interpreter/interpreter-assembler.cc#L1398) | Advance + LoadBytecode + 可选 star lookahead |
+| 81 | `InterpreterAssembler::DispatchToBytecode` | [`src/interpreter/interpreter-assembler.cc:1414`](../../../v8/src/interpreter/interpreter-assembler.cc#L1414) | 查表取 handler 入口并 tail-call |
+| 82 | `InterpreterAssembler::DispatchWide` | [`src/interpreter/interpreter-assembler.cc:1429`](../../../v8/src/interpreter/interpreter-assembler.cc#L1429) | wide/quad 用 base_index+opcode 查表 |
+| 83 | `Bytecodes::IsStarLookahead` | [`src/interpreter/bytecodes.cc:261`](../../../v8/src/interpreter/bytecodes.cc#L261) | 哪些字节码后面可能紧跟短 Star |
+| 84 | `InterpreterAssembler::StarDispatchLookahead` | [`src/interpreter/interpreter-assembler.cc:1340`](../../../v8/src/interpreter/interpreter-assembler.cc#L1340) | 把 StarN 内联进当前 handler |
+| 85 | `Generate_InterpreterEnterBytecode` | [`src/builtins/x64/builtins-x64.cc:1886`](../../../v8/src/builtins/x64/builtins-x64.cc#L1886) | 从帧上的 offset 重新开始 dispatch |
+| 86 | `Builtins::Generate_InterpreterEnterAtBytecode` | [`src/builtins/x64/builtins-x64.cc:2028`](../../../v8/src/builtins/x64/builtins-x64.cc#L2028) | 异常落地/OSR 复用的入口 builtin |
+| 87 | `Builtins::Generate_InterpreterEnterAtNextBytecode` | [`src/builtins/x64/builtins-x64.cc:1978`](../../../v8/src/builtins/x64/builtins-x64.cc#L1978) | 前进一条后重新进入（含 function-entry 特例） |
+| 88 | `InterpretedFrame::PatchBytecodeOffset` | [`src/execution/frames.cc:3702`](../../../v8/src/execution/frames.cc#L3702) | 异常落地时改帧上的 offset |
+| 89 | `IsInterpreterFramePc` | [`src/execution/frames.cc:478`](../../../v8/src/execution/frames.cc#L478) | 用三个 trampoline builtin 判 INTERPRETED |
+| 90 | `ComputeBuiltinFrameType` | [`src/execution/frames.cc:894`](../../../v8/src/execution/frames.cc#L894) | baseline trampoline 帧仍归 INTERPRETED |
+| 91 | `Execution::Call` | [`src/execution/execution.cc:587`](../../../v8/src/execution/execution.cc#L587) | 公共调用入口（不建帧） |
+| 92 | `Invoke` | [`src/execution/execution.cc:309`](../../../v8/src/execution/execution.cc#L309) | API 快捷路径 + 三道执行闸 + JSEntry 调用 |
+| 93 | `JSEntry` | [`src/execution/execution.cc:175`](../../../v8/src/execution/execution.cc#L175) | 按 target/construct 选 JSEntry/JSConstructEntry/JSRunMicrotasksEntry |
+| 94 | `Builtins::Generate_JSEntry` | [`src/builtins/x64/builtins-x64.cc:620`](../../../v8/src/builtins/x64/builtins-x64.cc#L620) | C++ → JS 的入口 builtin（x64） |
+| 95 | `Generate_JSEntryTrampolineHelper` | [`src/builtins/x64/builtins-x64.cc:634`](../../../v8/src/builtins/x64/builtins-x64.cc#L634) | 建 INTERNAL 帧、压实参与 receiver |
+| 96 | `Builtins::Generate_Call` | [`src/builtins/x64/builtins-x64.cc:3221`](../../../v8/src/builtins/x64/builtins-x64.cc#L3221) | 可调用性分派（CallFunction/CallBoundFunction/…） |
+| 97 | `Builtins::Generate_CallFunction` | [`src/builtins/x64/builtins-x64.cc:2965`](../../../v8/src/builtins/x64/builtins-x64.cc#L2965) | receiver 转换 + InvokeFunctionCode |
+| 98 | `MacroAssembler::InvokeFunctionCode` | [`src/codegen/x64/macro-assembler-x64.cc:4668`](../../../v8/src/codegen/x64/macro-assembler-x64.cc#L4668) | 从 JSDispatchTable 取 entrypoint 并 jmp |
+| 99 | `JSDispatchTable::SetCode` | [`src/sandbox/js-dispatch-table-inl.h:137`](../../../v8/src/sandbox/js-dispatch-table-inl.h#L137) | 换入口的唯一写口（含 entrypoint） |
+| 100 | `JSFunction::UpdateCode` | [`src/objects/js-function-inl.h:169`](../../../v8/src/objects/js-function-inl.h#L169) | 编译完成后把函数接到新入口 |
+| 101 | `JSFunction::code` | [`src/objects/js-function-inl.h:185`](../../../v8/src/objects/js-function-inl.h#L185) | JSFunction 不存 Code 指针，查 dispatch table |
+| 102 | `JavaScriptFrame` | [`src/execution/frames.h:783`](../../../v8/src/execution/frames.h#L783) | 注释里的 "aka StandardFrame" |
+| 103 | `CommonFrameWithJSLinkage` | [`src/execution/frames.h:741`](../../../v8/src/execution/frames.h#L741) | JS 调用约定帧的公共基类（含异常查表接口） |
+| 104 | `UnoptimizedJSFrame` | [`src/execution/frames.h:1220`](../../../v8/src/execution/frames.h#L1220) | 解释器/基线帧基类 |
+| 105 | `InterpretedFrame` | [`src/execution/frames.h:1267`](../../../v8/src/execution/frames.h#L1267) | 解释器帧（可 patch offset / bytecode） |
+| 106 | `JavaScriptFrame::GetFunctions` | [`src/execution/frames.cc:2628`](../../../v8/src/execution/frames.cc#L2628) | 最小回溯接口（handoff 目标） |
+| 107 | `StackFrameIterator` | [`src/execution/frames.h:1837`](../../../v8/src/execution/frames.h#L1837) | 同步精确栈遍历 |
+| 108 | `StackFrameIterator::ComputeStackFrameType` | [`src/execution/frames.cc:976`](../../../v8/src/execution/frames.cc#L976) | marker 优先、否则按 CodeKind 分派 |
+| 109 | `StandardFrameConstants` | [`src/execution/frame-constants.h:109`](../../../v8/src/execution/frame-constants.h#L109) | StandardFrame 布局常量（context/function/argc） |
+| 110 | `UnoptimizedFrameConstants` | [`src/execution/frame-constants.h:786`](../../../v8/src/execution/frame-constants.h#L786) | 多压 bytecode array/offset/feedback vector 三槽 |
+| 111 | `InterpreterFrameConstants` | [`src/execution/frame-constants.h:818`](../../../v8/src/execution/frame-constants.h#L818) | 解释器帧的 offset 槽别名 |
+| 112 | `Isolate::Throw` | [`src/execution/isolate.cc:2776`](../../../v8/src/execution/isolate.cc#L2776) | 落 exception_ + 通知 debugger + 外传 TryCatch |
+| 113 | `Isolate::ThrowAt` | [`src/execution/isolate.cc:2577`](../../../v8/src/execution/isolate.cc#L2577) | 带 MessageLocation 的抛出（写三个 symbol 属性） |
+| 114 | `set_exception` | [`src/execution/isolate.cc:2881`](../../../v8/src/execution/isolate.cc#L2881) | 写入 ThreadLocalTop::exception_ 的唯一处 |
+| 115 | `PropagateExceptionToExternalTryCatch` | [`src/execution/isolate.cc:5469`](../../../v8/src/execution/isolate.cc#L5469) | 写 v8::TryCatch 的 exception_/message_obj_ |
+| 116 | `TopExceptionHandlerType` | [`src/execution/isolate.cc:3828`](../../../v8/src/execution/isolate.cc#L3828) | 比较 js_handler 与 external_handler 的地址高低 |
+| 117 | `Isolate::clear_internal_exception` | [`src/execution/isolate-inl.h:106`](../../../v8/src/execution/isolate-inl.h#L106) | 把 exception_ 重置为 the_hole |
+| 118 | `Isolate::exception` | [`src/execution/isolate-inl.h:95`](../../../v8/src/execution/isolate-inl.h#L95) | 读槽并要求非 ExceptionHole |
+| 119 | `Runtime_UnwindAndFindExceptionHandler` | [`src/runtime/runtime-internal.cc:257`](../../../v8/src/runtime/runtime-internal.cc#L257) | CEntry 异常路径的唯一 runtime 入口 |
+| 120 | `Isolate::UnwindAndFindHandler` | [`src/execution/isolate.cc:2913`](../../../v8/src/execution/isolate.cc#L2913) | 真正的帧间传播（本文核心） |
+| 121 | `HandlerTable::LookupHandlerIndexForRange` | [`src/codegen/handler-table.cc:188`](../../../v8/src/codegen/handler-table.cc#L188) | range 表的区间查找（最内层优先） |
+| 122 | `HandlerTable::MarkHandlerUsed` | [`src/codegen/handler-table.cc:109`](../../../v8/src/codegen/handler-table.cc#L109) | 置 HandlerWasUsed 位，供优化器用 |
+| 123 | `HandlerTable::kNoHandlerFound` | [`src/codegen/handler-table.h:109`](../../../v8/src/codegen/handler-table.h#L109) | -1，表示继续向调用者传播 |
+| 124 | `HandlerTable::kLazyDeopt` | [`src/codegen/handler-table.h:154`](../../../v8/src/codegen/handler-table.h#L154) | HandlerOffsetField 最大值，触发懒去优化 |
+| 125 | `HandlerTable::CatchPrediction` | [`src/codegen/handler-table.h:42`](../../../v8/src/codegen/handler-table.h#L42) | 5 态静态预测（UNCAUGHT/CAUGHT/PROMISE/…） |
+| 126 | `UnoptimizedJSFrame::LookupExceptionHandlerInTable` | [`src/execution/frames.cc:3600`](../../../v8/src/execution/frames.cc#L3600) | 解释器/基线帧查 range 表 + 取 context 寄存器 |
+| 127 | `OptimizedJSFrame::LookupExceptionHandlerInTable` | [`src/execution/frames.cc:3465`](../../../v8/src/execution/frames.cc#L3465) | 优化帧查 return 表，kLazyDeopt 先 deopt |
+| 128 | `Generate_CEntry` | [`src/builtins/x64/builtins-x64.cc:5017`](../../../v8/src/builtins/x64/builtins-x64.cc#L5017) | 识别 sentinel 并发起 unwinding（x64） |
+| 129 | `kPendingHandlerEntrypoint` | [`src/builtins/x64/builtins-x64.cc:5237`](../../../v8/src/builtins/x64/builtins-x64.cc#L5237) | 从 TLS 取回 handler 入口后 jmp |
+| 130 | `v8::TryCatch::TryCatch` | [`src/api/api.cc:3007`](../../../v8/src/api/api.cc#L3007) | 挂进 handler 链表，flags 位域初始化 |
+| 131 | `v8::TryCatch::~TryCatch` | [`src/api/api.cc:3043`](../../../v8/src/api/api.cc#L3043) | rethrow / termination 时恢复 message 并重抛 |
+| 132 | `Isolate::RegisterTryCatchHandler` | [`src/execution/isolate.cc:728`](../../../v8/src/execution/isolate.cc#L728) | external handler 链表的唯一注册点 |
+| 133 | `Runtime_Throw` | [`src/runtime/runtime-internal.cc:62`](../../../v8/src/runtime/runtime-internal.cc#L62) | Throw 字节码的 runtime 落点 |
+| 134 | `Runtime_ReThrow` | [`src/runtime/runtime-internal.cc:68`](../../../v8/src/runtime/runtime-internal.cc#L68) | ReThrow 字节码的 runtime 落点 |
+| 135 | `BytecodeGenerator::BuildTryCatch` | [`src/interpreter/bytecode-generator.cc:3019`](../../../v8/src/interpreter/bytecode-generator.cc#L3019) | try/catch 的编译期形状（context 专用寄存器） |
+| 136 | `BytecodeGenerator::VisitTryCatchStatement` | [`src/interpreter/bytecode-generator.cc:3635`](../../../v8/src/interpreter/bytecode-generator.cc#L3635) | catch prediction 更新 + catch body |
+| 137 | `BytecodeArrayBuilder::MarkTryBegin` | [`src/interpreter/bytecode-array-builder.cc:1322`](../../../v8/src/interpreter/bytecode-array-builder.cc#L1322) | Flush optimizer 后登记 try 区间起点 |
+| 138 | `TryCatchBuilder::EndTry` | [`src/interpreter/control-flow-builders.cc:163`](../../../v8/src/interpreter/control-flow-builders.cc#L163) | MarkTryEnd + MarkHandler 或 DropHandlerEntry |
+| 139 | `RETURN_FAILURE_IF_EXCEPTION` | [`src/execution/isolate.h:209`](../../../v8/src/execution/isolate.h#L209) | runtime 函数返回 sentinel 的统一宏 |
+| 140 | `Execution::TryRunMicrotasks` | [`src/execution/execution.cc:667`](../../../v8/src/execution/execution.cc#L667) | microtask 以 kRunMicrotasks target 走 Invoke |
+| 141 | `Builtins::Generate_RunMicrotasksTrampoline` | [`src/builtins/x64/builtins-x64.cc:771`](../../../v8/src/builtins/x64/builtins-x64.cc#L771) | microtask 的 JS 栈入口（x64） |
+| 142 | `CallDepthScope` | [`src/api/api-inl.h:155`](../../../v8/src/api/api-inl.h#L155) | API 边界上判 CallDepthIsZero 再 fire callback |
+| 143 | `Isolate::FireCallCompletedCallback` | [`src/execution/isolate.h:1869`](../../../v8/src/execution/isolate.h#L1869) | 调用深度非零时直接返回 |
+| 144 | `Isolate::FireCallCompletedCallbackInternal` | [`src/execution/isolate.cc:7161`](../../../v8/src/execution/isolate.cc#L7161) | kAuto 策略 + 非 terminating 才 checkpoint |
+| 145 | `MicrotaskQueue::PerformCheckpoint` | [`src/execution/microtask-queue.h:56`](../../../v8/src/execution/microtask-queue.h#L56) | ShouldPerformCheckpoint 的内联包 |
+| 146 | `MicrotaskQueue::ShouldPerformCheckpoint` | [`src/execution/microtask-queue.cc:135`](../../../v8/src/execution/microtask-queue.cc#L135) | 四个否定条件（防重入/防越权） |
+| 147 | `MicrotaskQueue::PerformCheckpointInternal` | [`src/execution/microtask-queue.cc:142`](../../../v8/src/execution/microtask-queue.cc#L142) | 空队列快路径 + kScoped 人工 scope |
+| 148 | `MicrotaskQueue::RunMicrotasks` | [`src/execution/microtask-queue.cc:234`](../../../v8/src/execution/microtask-queue.cc#L234) | 置 running 标志后进 TryRunMicrotasks |
+| 149 | `MicrotasksScope::PerformCheckpoint` | [`src/api/api.cc:11309`](../../../v8/src/api/api.cc#L11309) | embedder 显式 checkpoint 的公开入口 |
 
 （表格共 149 行；连同正文内联引用，全文共 163 处锚点，全部经 `python3 -B verify_anchors.py 04-ignition-and-execution.md` 机械校验通过（163/163）。多实现覆盖：字节码生成侧 #29~#41，trampoline 与 dispatch 侧 #57~#88，帧与回溯侧 #102~#111，异常侧 #112~#139，microtask 侧 #140~#149。）
 
@@ -813,9 +813,9 @@ V8 里「执行 JS」有 5 级实现（Ignition / Sparkplug / Maglev / TurboFan 
 
 **5.2 bytecode handler 的两套生成方式（本文都提到，但只展开 CSA 那套的骨架）**
 
-- **CSA 版**：`IGNITION_HANDLER(Name, InterpreterAssembler)` 宏展开成一个 `CodeAssemblerState` 驱动的类（`src/interpreter/interpreter-generator.cc:46` 的宏定义），由 `CompileBytecodeHandler` → `Pipeline::NewBytecodeHandlerCompilationJob` 编译。
+- **CSA 版**：`IGNITION_HANDLER(Name, InterpreterAssembler)` 宏展开成一个 `CodeAssemblerState` 驱动的类（[`src/interpreter/interpreter-generator.cc:46`](../../../v8/src/interpreter/interpreter-generator.cc#L46) 的宏定义），由 `CompileBytecodeHandler` → `Pipeline::NewBytecodeHandlerCompilationJob` 编译。
 - **TSA 版**：`V_TSA(...)` 声明的字节码（例如 `BitwiseNot`）走 `GenerateBytecodeHandlerTSA` → `CompileBytecodeHandlerTSA` → `Pipeline::NewBytecodeHandlerCompilationJobTSA`，直接产 Turboshaft IR。
-- 两者的切换开关是 `V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS`（`src/interpreter/bytecodes.h:519` 的 `#ifdef` 决定 `BYTECODE_LIST_WITH_UNIQUE_HANDLERS(V, V)` 还是 `(V, V_TSA)`），而该宏由 BUILD.gn 的 `v8_enable_experimental_tsa_builtins` 控制，`BUILD.gn:529` 声明值为 `false`。**本文只展开 CSA 那套**，因为它在默认配置下覆盖绝大多数字节码；TSA 只说明「同一字节码可能有两份生成路径」。
+- 两者的切换开关是 `V8_ENABLE_EXPERIMENTAL_TSA_BUILTINS`（[`src/interpreter/bytecodes.h:519`](../../../v8/src/interpreter/bytecodes.h#L519) 的 `#ifdef` 决定 `BYTECODE_LIST_WITH_UNIQUE_HANDLERS(V, V)` 还是 `(V, V_TSA)`），而该宏由 BUILD.gn 的 `v8_enable_experimental_tsa_builtins` 控制，[`BUILD.gn:529`](../../../v8/BUILD.gn#L529) 声明值为 `false`。**本文只展开 CSA 那套**，因为它在默认配置下覆盖绝大多数字节码；TSA 只说明「同一字节码可能有两份生成路径」。
 
 **5.3 三套「入口 trampoline」（本文全部提到，但只展开默认那套）**
 
@@ -838,31 +838,31 @@ V8 里「执行 JS」有 5 级实现（Ignition / Sparkplug / Maglev / TurboFan 
 **入 ← FLOW-01：`H-PARSE-TO-BYTECODE`**
 
 - from：`Parser::PostProcessParseResult` 交出的 `FunctionLiteral`，含 body 与 `DeclarationScope`；FLOW-01 已定死「变量放栈还是放 context」（`DeclarationScope::AllocateVariables`）。
-- to：`BytecodeGenerator::GenerateBytecode @ src/interpreter/bytecode-generator.cc:1788`（实测行号与契约一致）。
+- to：[`BytecodeGenerator::GenerateBytecode @ src/interpreter/bytecode-generator.cc:1788`](../../../v8/src/interpreter/bytecode-generator.cc#L1788)（实测行号与契约一致）。
 - 交界的语义：FLOW-04 **不再做任何作用域决策**，只消费 `VariableLocation`。这也解释了为什么 `BuildVariableLoad` 是一个 `switch (variable->location())` 而不是「先查再决定」：位置是上游算好的。反过来，`Rewriter` 插入的 `.result` 临时变量在字节码里就是一个普通 register 或 context slot，没有特殊机制（见 3.3 的 `ContextScopeForTopLevel`）。
 
 **入 ← FLOW-02：`H-BOOT-TO-EXEC`**
 
 - from：Isolate/Context 就绪（`Genesis` 完成、builtins 已建、`interpreter_->Initialize()` 已跑完），embedder 可以编译执行脚本。
-- to：`ScriptCompiler::Compile @ src/api/api.cc:2701`（实测行号与契约一致），最终仍落到 `Compiler::Compile`/`CompileToplevel` 这条本文 3.2 描述的链。
+- to：[`ScriptCompiler::Compile @ src/api/api.cc:2701`](../../../v8/src/api/api.cc#L2701)（实测行号与契约一致），最终仍落到 `Compiler::Compile`/`CompileToplevel` 这条本文 3.2 描述的链。
 - 交界的语义：`Interpreter::Initialize` 必须在 builtins 初始化**之后**（它要读 `Builtins::code(kIllegalHandler)` 与每个 handler 的 `instruction_start()`），但在 `heap_.NotifyDeserializationComplete()` 之前——`Isolate::Init` 里这三步的顺序就是硬约束（deserialize → `interpreter_->Initialize()` → `Builtins::InitializeIsolateDataTables`）。
 
 **出 → FLOW-05：`H-EXEC-TO-TIERING`**
 
 - from：trampoline 入口减 `FeedbackCell::interrupt_budget_`，减到负数就 `CallRuntime(Runtime::kBytecodeBudgetInterrupt_Ignition)`；`BytecodeBudgetInterrupt` 里再 `OnInterruptTick`。
-- to：`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`（实测行号与契约一致）。
+- to：[`TieringManager::OnInterruptTick @ src/execution/tiering-manager.cc:602`](../../../v8/src/execution/tiering-manager.cc#L602)（实测行号与契约一致）。
 - 交界的语义：Ignition 只负责「**在正确的时机、带着正确的 function handle 和 CodeKind** 调过去」，阈值、Sparkplug/Maglev 选择、OSR 判定全在 FLOW-05。注意 `bytecode_kind == CodeKind::INTERPRETED_FUNCTION` 这个实参就是分层的「当前层」输入。
 
 **出 → FLOW-12：`H-EXEC-TO-DEBUG`**
 
 - from：`InterpretedFrame` 提供 `GetBytecodeOffset` / `PatchBytecodeOffset` / `PatchBytecodeArray`，且帧里存着 `BytecodeArray` 本体；`StackFrameIterator::ComputeStackFrameType` 用三个 trampoline builtin 判出 `INTERPRETED`。
-- to：`JavaScriptFrame::GetFunctions @ src/execution/frames.cc:2628`（实测行号与契约一致）。
+- to：[`JavaScriptFrame::GetFunctions @ src/execution/frames.cc:2628`](../../../v8/src/execution/frames.cc#L2628)（实测行号与契约一致）。
 - 交界的语义：断点能落在未编译函数上，正是因为 `CompileLazy` 会在第一次执行时把字节码编出来，调试器随后可以 `PatchBytecodeArray` 把帧切到「插入了 DebugBreak 的副本」；而 `--interpreted-frames-native-stack` 与 profiling trampoline 副本提供了 profiler 需要的「PC → 函数」映射。本文只交这个界，断点协议本身归 FLOW-12。
 
 **出 → FLOW-10：`H-EXEC-TO-SUBSTRATES`**
 
 - from：handler 里对字符串/数字/正则等的调用全部落到 runtime 函数（例如 `Add` 命中字符串拼接慢路径时进 `Runtime_StringAdd`）。
-- to：`Runtime_StringAdd @ src/runtime/runtime-strings.cc:158`（实测行号与契约一致）。
+- to：[`Runtime_StringAdd @ src/runtime/runtime-strings.cc:158`](../../../v8/src/runtime/runtime-strings.cc#L158)（实测行号与契约一致）。
 - 交界的语义：解释器只提供「寄存器里的 tagged 值 + context + 反馈」，具体算法（ConsString 构造、数字转换、BigInt）在 FLOW-10。反过来 FLOW-10 的结论会体现为「`AddSmi` 快路径何时失效」，即 3.6 例子里那条 `AddSmi` 的 fallback。
 
 **与 FLOW-03 / FLOW-07 / FLOW-09 的非 handoff 交界（无冻结 anchor_id，仅说明）**
@@ -874,14 +874,14 @@ V8 里「执行 JS」有 5 级实现（Ignition / Sparkplug / Maglev / TurboFan 
 ## 7. open_questions
 
 1. **`pending_exception` / `scheduled_exception` 双槽为何被统一、统一后的语义与仓库 `docs/` 描述如何对齐**：`docs/runtime/exception-handling.md` 整节建立在这两个槽位上，而 `src/` 全树 grep 0 命中；`git log -S scheduled_exception` 指向 `12203e0c46b`（2023-12-01，「[exceptions] Unify pending and scheduled exceptions」），提交信息解释了旧的 C++/embedder 边界转换机制。但**统一后是否完全等价、有无边界情形（例如 embedder 在 API 回调里 ThrowException 后立刻返回 V8）行为差异**，本树无法验证。本文 3.8 已按 src/ 逐条列出 6 处不一致。
-2. **`Interpreter::GetBytecodeHandler` 的陈旧注释**：`src/interpreter/interpreter.h:74-75` 仍写「has not yet been loaded, deserialize it」，但 `f5ef9f363ae`（2018-10-26）已删掉惰性反序列化，函数体只剩 `builtins()->code(builtin)`。本文以实现为准。**该函数在生产代码里已无调用者**（全树只有 `test/unittests/interpreter/interpreter-unittest.cc` 的 `InterpreterGetBytecodeHandler` 等测试在用），是否属于待删 API 无法从代码确认。
+2. **`Interpreter::GetBytecodeHandler` 的陈旧注释**：[`src/interpreter/interpreter.h:74-75`](../../../v8/src/interpreter/interpreter.h#L74-L75) 仍写「has not yet been loaded, deserialize it」，但 `f5ef9f363ae`（2018-10-26）已删掉惰性反序列化，函数体只剩 `builtins()->code(builtin)`。本文以实现为准。**该函数在生产代码里已无调用者**（全树只有 `test/unittests/interpreter/interpreter-unittest.cc` 的 `InterpreterGetBytecodeHandler` 等测试在用），是否属于待删 API 无法从代码确认。
 3. **`BytecodeArray::interrupt_budget` 不存在**：`docs/interpreter/interpreter-ignition.md` 第 7 节如此描述，实测 budget 在 `FeedbackCell::interrupt_budget_`，trampoline 也是减 FeedbackCell 的字段。文档与代码冲突，以代码为准；但**该文档是否本应被更新、还是 V8 曾短暂把 budget 放在 BytecodeArray 上**，未做逐版本追溯。
 4. **`--verify-bytecode-light` 的真实默认值语义**：`flag-definitions.h` 里 `verify_bytecode_light` 声明为 `false`、`verify_bytecode_full` 声明为 `DEBUG_BOOL`，且有两条 `DEFINE_NEG_IMPLICATION` 互斥。`docs/interpreter/interpreter-ignition.md` 写 light「enabled by default」。发行版（非 debug）是否完全跳校验、sandbox 构建是否强制 full，需要构建配置才能确认，本文只报声明值。
 5. **「为何 register-based 而非 stack-based」缺少权威设计论证**：仓库 `docs/` 只有 `docs/overview.md:23` 一句「Ignition is V8's register-based interpreter」与 `docs/interpreter/interpreter-ignition.md` 的结果性描述（compact / 低内存）。代码层面可证的具体收益（accumulator 隐式、单一 fp 相对编码覆盖四类槽位、register optimizer 可消转移、短 Star + lookahead）已写在 3.3/3.4，但「设计动机」不在本树可证范围，故不作陈述。
 6. **`BytecodeArray::LookupRange` / `LookupHandler` 不存在**：`docs/runtime/exception-handling.md` 两处引用，实测实际是 `UnoptimizedJSFrame::LookupExceptionHandlerInTable` + `HandlerTable::LookupHandlerIndexForRange`。判定为文档 API 名错误；是否为旧版本遗留名未追溯。
 7. **`BytecodeOffsetTable` / `BaselinePCForNextExecutedBytecode` 命名**：文档写前者，实测无此类型，实际是 `BaselineFrame::GetPCForBytecodeOffset` 与 `Code::GetBaselinePCForNextExecutedBytecode`。本文未展开 baseline 的 offset 映射细节。
 8. **`--jitless` 下的等价性**：`V8_JITLESS` 只 gate 掉 trampoline 里的 `invocation_count` 自增与 interrupt budget 递减（`#ifndef V8_JITLESS` 块），dispatch table 与 `InterpreterEntryTrampoline` 本身仍需存在。但 `-D` 编译开关的真实取值与 jitless 下分层是否完全关闭，需构建验证。
-9. **`v8_enable_experimental_tsa_builtins` 的实际影响面**：`BUILD.gn:529` 声明 `false`，`BUILD.gn:897` 在 `v8_enable_experimental_tq_to_tsa` 为真时强制改 `true`。默认构建下有多少 `V_TSA` 字节码走 TSA 路径、handler 机器码差异多大，需构建后 dump 才能确认。
+9. **`v8_enable_experimental_tsa_builtins` 的实际影响面**：[`BUILD.gn:529`](../../../v8/BUILD.gn#L529) 声明 `false`，[`BUILD.gn:897`](../../../v8/BUILD.gn#L897) 在 `v8_enable_experimental_tq_to_tsa` 为真时强制改 `true`。默认构建下有多少 `V_TSA` 字节码走 TSA 路径、handler 机器码差异多大，需构建后 dump 才能确认。
 10. **异常路径的性能与 `HandlerTable` 命中分布**：`MarkHandlerUsed` 位、`kLazyDeopt` 的实际使用率、`StackFrameIterator` 一次完整 walk 的成本，全部需要运行期统计（`--trace-exceptions` 之类），本树不可得。
 11. **dispatch table 的 768 项是否全部被覆盖**：`BytecodeHasHandler` 只对 `kSingle` + 非 ShortStar（Star0 除外）或「有可缩放操作数」的字节码返回 true，其余槽位停在 `IllegalHandler`。具体有多少槽位是活着、有多少是 `InterpreterForwardAllArgsThenConstruct` 这类非 handler 的 ASM builtin 占位，本文未逐项统计。
 12. **`Isolate::UnwindAndFindHandler` 对 `deoptimizer_lazy_throw` 与 `debug()->ShouldRestartFrame` 的交织**：代码里「restart frame 用 termination exception + `RestartFrameTrampoline`」这条支线与 FLOW-12 的「restart frame」特性强相关，本文只提到它存在（`src/execution/isolate.cc` 的 switch 前段），未展开其语义。

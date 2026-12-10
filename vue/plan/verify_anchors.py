@@ -25,6 +25,15 @@ import re
 import sys
 import glob
 
+
+def _unwrap_md_links(text):
+    """Docs may wrap a source anchor in a markdown link for editor
+    click-through:  [`path:line`](rel/path#Lline).  Strip the wrapper so the
+    anchor text is read exactly as before the links were introduced."""
+    text = re.sub(r"\[([^\[\]\n|]*)\]\(([^()\s]*)\)", r"\1", text)
+    return text.replace("\\`", "`")
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DOCS = os.path.normpath(os.path.join(HERE, "..", "docs"))
 CONTRACT_DOCS = DOCS
@@ -186,7 +195,7 @@ def main():
     for name in docs:
         path = os.path.join(DOCS, name)
         with open(path, encoding="utf-8", errors="replace") as f:
-            text = f.read()
+            text = _unwrap_md_links(f.read())
 
         n = n_ok = n_fail = n_skip = n_win = 0
 

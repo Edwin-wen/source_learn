@@ -143,7 +143,7 @@ sequenceDiagram
 
 **为什么需要这条路径**：`init.zygote64.rc` 里没有 `seclabel`，但每个 service 必须有域。init 用「可执行文件的标签 + 内核策略」算出域。
 
-`system/core/init/service.cpp:78`：
+[`system/core/init/service.cpp:78`](../../../../../AOSP/aosp/system/core/init/service.cpp#L78)：
 
 ```cpp
 static Result<std::string> ComputeContextFromExecutable(const std::string& service_path) {
@@ -204,7 +204,7 @@ type_transition init zygote_exec:process zygote;
 
 ### 3.2 路径 2：seapp_contexts 匹配（应用进程定域）
 
-**入口**：`frameworks/base/core/jni/com_android_internal_os_Zygote.cpp:2134`
+**入口**：[`frameworks/base/core/jni/com_android_internal_os_Zygote.cpp:2134`](../../../../../AOSP/aosp/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp#L2134)
 
 ```cpp
 if (selinux_android_setcontext(uid, is_system_server, se_info_ptr, nice_name_ptr) == -1) {
@@ -213,7 +213,7 @@ if (selinux_android_setcontext(uid, is_system_server, se_info_ptr, nice_name_ptr
 }
 ```
 
-**实现**：`external/selinux/libselinux/src/android/android_device.c:90`
+**实现**：[`external/selinux/libselinux/src/android/android_device.c:90`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L90)
 
 ```c
 int selinux_android_setcontext(uid_t uid, bool isSystemServer,
@@ -255,7 +255,7 @@ int selinux_android_setcontext(uid_t uid, bool isSystemServer,
 
 ### 3.3 `seapp_contexts` 匹配算法
 
-**实现**：`external/selinux/libselinux/src/android/android_seapp.c:814`（`seapp_context_lookup_internal`）
+**实现**：[`external/selinux/libselinux/src/android/android_seapp.c:814`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L814)（`seapp_context_lookup_internal`）
 
 这是整条链路的**核心**，约 160 行。分四步：
 
@@ -412,7 +412,7 @@ user=_app seinfo=media domain=mediaprovider type=app_data_file levelFrom=user
 
 **FLOW-04[6] 关注的这条**：servicemanager 的 `canFind`/`canAdd` 最终落到 `selinux_check_access`。
 
-**实现**：`external/selinux/libselinux/src/checkAccess.c:22`（全文 111 行）
+**实现**：[`external/selinux/libselinux/src/checkAccess.c:22`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L22)（全文 111 行）
 
 ```c
 int selinux_check_access(const char *scon, const char *tcon,
@@ -523,7 +523,7 @@ void LayerDataSource::Initialize(LayerTracing& layerTracing) {
 }
 ```
 
-**`transactions` 数据源**同理（`TransactionTracing.cpp:45` → `TransactionDataSource::Initialize` → `:36 Register`）。
+**`transactions` 数据源**同理（[`TransactionTracing.cpp:45`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/TransactionTracing.cpp#L45) → `TransactionDataSource::Initialize` → `:36 Register`）。
 
 **`frame` 数据源**：
 
@@ -534,7 +534,7 @@ dsd.set_name(kFrameTracerDataSource);        // :48  "android.surfaceflinger.fra
 FrameTracerDataSource::Register(dsd);        // :49
 ```
 
-由 `DefaultFactory::createFrameTracer()`（`SurfaceFlingerDefaultFactory.cpp:98`）创建。
+由 `DefaultFactory::createFrameTracer()`（[`SurfaceFlingerDefaultFactory.cpp:98`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/SurfaceFlingerDefaultFactory.cpp#L98)）创建。
 
 #### 为什么 `shmem_size_hint_kb = 1024`
 
@@ -569,7 +569,7 @@ args.shmem_size_hint_kb = 1024;
 | | 路径 1 file_contexts | 路径 2 seapp_contexts | 路径 3 显式 seclabel |
 | --- | --- | --- | --- |
 | **谁用** | init 启动 service 时 | zygote fork 子进程时 | rc 里写死的 service |
-| **代码位置** | `init/service.cpp:78` | `libselinux/android_device.c:90` | init 解析 rc |
+| **代码位置** | [`init/service.cpp:78`](../../../../../AOSP/aosp/system/core/init/service.cpp#L78) | [`libselinux/android_device.c:90`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L90) | init 解析 rc |
 | **输入** | 可执行文件标签 | uid + seinfo + pkgname | 字符串常量 |
 | **决策者** | 内核策略（type_transition） | 用户态线性匹配 | 无（直接用） |
 | **本机例子** | **zygote**（`u:r:zygote:s0`） | 所有应用进程 | 本机 zygote rc 未使用 |
@@ -725,42 +725,42 @@ EOF
 
 | 符号 | 文件:行号 | 作用 |
 | --- | --- | --- |
-| `ComputeContextFromExecutable` | `system/core/init/service.cpp:78` | init 从文件标签推导服务域 |
-| `getcon` 调用 | `system/core/init/service.cpp:84` | 拿 init 自己的域 |
-| `getfilecon` 调用 | `system/core/init/service.cpp:90` | 拿可执行文件标签 |
-| `security_compute_create` 调用 | `system/core/init/service.cpp:98` | 查内核策略求新域 |
-| 同域报错检查 | `system/core/init/service.cpp:101` | 无 type_transition 时拒绝启动 |
-| `selinux_android_setcontext` | `external/selinux/libselinux/src/android/android_device.c:90` | 应用进程定域入口 |
-| `is_selinux_enabled` 检查 | `external/selinux/libselinux/src/android/android_device.c:99` | SELinux 关闭时直通 |
-| `seapp_context_lookup` 调用 | `external/selinux/libselinux/src/android/android_device.c:113` | 查 seapp_contexts |
-| `security_check_context` | `external/selinux/libselinux/src/android/android_device.c:121` | 校验域字符串合法 |
-| `selinux_android_setcon` | `external/selinux/libselinux/src/android/android_device.c:126` | 真正切换域 |
-| `seapp_context_lookup_internal` | `external/selinux/libselinux/src/android/android_seapp.c:814` | 匹配算法主体 |
-| `parse_seinfo` 调用 | `external/selinux/libselinux/src/android/android_seapp.c:831` | 解析 seinfo 属性串 |
-| uid → username 转换 | `external/selinux/libselinux/src/android/android_seapp.c:844` | 分区并分类 |
-| `_app` 分类分支 | `external/selinux/libselinux/src/android/android_seapp.c:852` | 普通应用 |
-| `_isolated` 分类分支 | `external/selinux/libselinux/src/android/android_seapp.c:858` | 隔离进程 |
-| 匹配循环开始 | `external/selinux/libselinux/src/android/android_seapp.c:865` | 顺序线性扫描 |
-| `isSystemServer` 检查 | `external/selinux/libselinux/src/android/android_seapp.c:868` | 第一道条件 |
-| seinfo 匹配 | `external/selinux/libselinux/src/android/android_seapp.c:885` | 按属性名匹配 |
-| 域命中赋值 | `external/selinux/libselinux/src/android/android_seapp.c:929` | `context_type_set` |
-| 无匹配失败保护 | `external/selinux/libselinux/src/android/android_seapp.c:963` | ★ 防止继承 zygote 域 |
-| `security_getenforce` 判断 | `external/selinux/libselinux/src/android/android_seapp.c:963` | enforcing 才失败 |
-| `selinux_check_access` | `external/selinux/libselinux/src/checkAccess.c:22` | 权限检查入口 |
-| AVC 初始化 | `external/selinux/libselinux/src/checkAccess.c:29` | `__selinux_once` |
-| `avc_context_to_sid` | `external/selinux/libselinux/src/checkAccess.c:34` | 上下文 → SID |
-| `string_to_security_class` | `external/selinux/libselinux/src/checkAccess.c:44` | 类名 → 类 ID |
-| `security_deny_unknown` | `external/selinux/libselinux/src/checkAccess.c:48` | 未知类的宽容开关 |
-| `string_to_av_perm` | `external/selinux/libselinux/src/checkAccess.c:54` | 权限名 → 位 |
-| `LayerDataSource::Initialize` | `frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:27` | layers 数据源注册 |
-| `perfetto::Tracing::Initialize` | `frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:36` | 建立 traced 连接 |
-| `LayerDataSource::Register` | `frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:40` | 注册数据源 |
-| shmem 大小提示 | `frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:34` | 1MB，防 SF 被 abort |
-| `LayerTracing` 构造 | `frameworks/native/services/surfaceflinger/Tracing/LayerTracing.cpp:33` | 触发注册 |
-| `LayerTracing` 成员声明 | `frameworks/native/services/surfaceflinger/SurfaceFlinger.h:1302` | SF 启动即构造 |
-| `TransactionDataSource::Initialize` | `frameworks/native/services/surfaceflinger/Tracing/TransactionDataSource.cpp:27` | transactions 数据源 |
-| `TransactionDataSource::Register` | `frameworks/native/services/surfaceflinger/Tracing/TransactionDataSource.cpp:36` | 注册 |
-| `kFrameTracerDataSource` | `frameworks/native/services/surfaceflinger/FrameTracer/FrameTracer.h:68` | `android.surfaceflinger.frame` |
-| `FrameTracer` 注册 | `frameworks/native/services/surfaceflinger/FrameTracer/FrameTracer.cpp:49` | 注册数据源 |
-| `createFrameTracer` | `frameworks/native/services/surfaceflinger/SurfaceFlingerDefaultFactory.cpp:98` | 工厂创建 |
-| `setcontext` JNI 调用点 | `frameworks/base/core/jni/com_android_internal_os_Zygote.cpp:2134` | zygote fork 后定域 |
+| `ComputeContextFromExecutable` | [`system/core/init/service.cpp:78`](../../../../../AOSP/aosp/system/core/init/service.cpp#L78) | init 从文件标签推导服务域 |
+| `getcon` 调用 | [`system/core/init/service.cpp:84`](../../../../../AOSP/aosp/system/core/init/service.cpp#L84) | 拿 init 自己的域 |
+| `getfilecon` 调用 | [`system/core/init/service.cpp:90`](../../../../../AOSP/aosp/system/core/init/service.cpp#L90) | 拿可执行文件标签 |
+| `security_compute_create` 调用 | [`system/core/init/service.cpp:98`](../../../../../AOSP/aosp/system/core/init/service.cpp#L98) | 查内核策略求新域 |
+| 同域报错检查 | [`system/core/init/service.cpp:101`](../../../../../AOSP/aosp/system/core/init/service.cpp#L101) | 无 type_transition 时拒绝启动 |
+| `selinux_android_setcontext` | [`external/selinux/libselinux/src/android/android_device.c:90`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L90) | 应用进程定域入口 |
+| `is_selinux_enabled` 检查 | [`external/selinux/libselinux/src/android/android_device.c:99`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L99) | SELinux 关闭时直通 |
+| `seapp_context_lookup` 调用 | [`external/selinux/libselinux/src/android/android_device.c:113`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L113) | 查 seapp_contexts |
+| `security_check_context` | [`external/selinux/libselinux/src/android/android_device.c:121`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L121) | 校验域字符串合法 |
+| `selinux_android_setcon` | [`external/selinux/libselinux/src/android/android_device.c:126`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_device.c#L126) | 真正切换域 |
+| `seapp_context_lookup_internal` | [`external/selinux/libselinux/src/android/android_seapp.c:814`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L814) | 匹配算法主体 |
+| `parse_seinfo` 调用 | [`external/selinux/libselinux/src/android/android_seapp.c:831`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L831) | 解析 seinfo 属性串 |
+| uid → username 转换 | [`external/selinux/libselinux/src/android/android_seapp.c:844`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L844) | 分区并分类 |
+| `_app` 分类分支 | [`external/selinux/libselinux/src/android/android_seapp.c:852`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L852) | 普通应用 |
+| `_isolated` 分类分支 | [`external/selinux/libselinux/src/android/android_seapp.c:858`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L858) | 隔离进程 |
+| 匹配循环开始 | [`external/selinux/libselinux/src/android/android_seapp.c:865`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L865) | 顺序线性扫描 |
+| `isSystemServer` 检查 | [`external/selinux/libselinux/src/android/android_seapp.c:868`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L868) | 第一道条件 |
+| seinfo 匹配 | [`external/selinux/libselinux/src/android/android_seapp.c:885`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L885) | 按属性名匹配 |
+| 域命中赋值 | [`external/selinux/libselinux/src/android/android_seapp.c:929`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L929) | `context_type_set` |
+| 无匹配失败保护 | [`external/selinux/libselinux/src/android/android_seapp.c:963`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L963) | ★ 防止继承 zygote 域 |
+| `security_getenforce` 判断 | [`external/selinux/libselinux/src/android/android_seapp.c:963`](../../../../../AOSP/aosp/external/selinux/libselinux/src/android/android_seapp.c#L963) | enforcing 才失败 |
+| `selinux_check_access` | [`external/selinux/libselinux/src/checkAccess.c:22`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L22) | 权限检查入口 |
+| AVC 初始化 | [`external/selinux/libselinux/src/checkAccess.c:29`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L29) | `__selinux_once` |
+| `avc_context_to_sid` | [`external/selinux/libselinux/src/checkAccess.c:34`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L34) | 上下文 → SID |
+| `string_to_security_class` | [`external/selinux/libselinux/src/checkAccess.c:44`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L44) | 类名 → 类 ID |
+| `security_deny_unknown` | [`external/selinux/libselinux/src/checkAccess.c:48`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L48) | 未知类的宽容开关 |
+| `string_to_av_perm` | [`external/selinux/libselinux/src/checkAccess.c:54`](../../../../../AOSP/aosp/external/selinux/libselinux/src/checkAccess.c#L54) | 权限名 → 位 |
+| `LayerDataSource::Initialize` | [`frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:27`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L27) | layers 数据源注册 |
+| `perfetto::Tracing::Initialize` | [`frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:36`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L36) | 建立 traced 连接 |
+| `LayerDataSource::Register` | [`frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:40`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L40) | 注册数据源 |
+| shmem 大小提示 | [`frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp:34`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerDataSource.cpp#L34) | 1MB，防 SF 被 abort |
+| `LayerTracing` 构造 | [`frameworks/native/services/surfaceflinger/Tracing/LayerTracing.cpp:33`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/LayerTracing.cpp#L33) | 触发注册 |
+| `LayerTracing` 成员声明 | [`frameworks/native/services/surfaceflinger/SurfaceFlinger.h:1302`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/SurfaceFlinger.h#L1302) | SF 启动即构造 |
+| `TransactionDataSource::Initialize` | [`frameworks/native/services/surfaceflinger/Tracing/TransactionDataSource.cpp:27`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/TransactionDataSource.cpp#L27) | transactions 数据源 |
+| `TransactionDataSource::Register` | [`frameworks/native/services/surfaceflinger/Tracing/TransactionDataSource.cpp:36`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/Tracing/TransactionDataSource.cpp#L36) | 注册 |
+| `kFrameTracerDataSource` | [`frameworks/native/services/surfaceflinger/FrameTracer/FrameTracer.h:68`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/FrameTracer/FrameTracer.h#L68) | `android.surfaceflinger.frame` |
+| `FrameTracer` 注册 | [`frameworks/native/services/surfaceflinger/FrameTracer/FrameTracer.cpp:49`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/FrameTracer/FrameTracer.cpp#L49) | 注册数据源 |
+| `createFrameTracer` | [`frameworks/native/services/surfaceflinger/SurfaceFlingerDefaultFactory.cpp:98`](../../../../../AOSP/aosp/frameworks/native/services/surfaceflinger/SurfaceFlingerDefaultFactory.cpp#L98) | 工厂创建 |
+| `setcontext` JNI 调用点 | [`frameworks/base/core/jni/com_android_internal_os_Zygote.cpp:2134`](../../../../../AOSP/aosp/frameworks/base/core/jni/com_android_internal_os_Zygote.cpp#L2134) | zygote fork 后定域 |
