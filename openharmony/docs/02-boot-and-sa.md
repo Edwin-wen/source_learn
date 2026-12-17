@@ -36,9 +36,9 @@ handoff:
     from: "BaseSystemAbilityManager::LoadSystemAbility @ foundation/systemabilitymgr/samgr/services/samgr/native/source/base_system_ability_manager.cpp:1725"
     to: "StartAbilityInner @ foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp:1552"
 unverifiable:
-  - "base/startup/appspawn/appspawn.rc 是否被标准系统 init 解析：全仓 init 代码只发现对 .cfg 的解析，未发现 .rc 解析器；appspawn/BUILD.gn 中名为 appspawn.rc 的预置目标实际 source 是 appspawn.cfg（安装到 init 目录）。产品配置 productdefine/common 未 checkout，无法验证是否有产品仍按 rc 启用该文件。"
-  - "appspawn.rc / safwk 等 .rc 文件是否仅作历史兼容保留：缺 productdefine 与镜像文件无法确认。"
-  - "saspawn（INIT_FEATURE_SUPPORT_SASPAWN / safwk_feature_support_saspawn）在目标产品上是否开启：两个 GN 开关默认均为 false（begetd.gni:117、safwk/config.gni:17），本机无 out/ 与产品配置，无法确认实际取值。"
+  - "base/startup/appspawn/appspawn.rc 是否被标准系统 init 解析：全仓 init 代码只发现对 .cfg 的解析，未发现 .rc 解析器；appspawn/BUILD.gn 中名为 appspawn.rc 的预置目标实际 source 是 appspawn.cfg（安装到 init 目录）。productdefine/common 已 checkout（2026-12-18），其中未见 appspawn.rc 相关引用；但缺 out/ 镜像，仍无法确认最终产品镜像里是否包含该文件。"
+  - "appspawn.rc / safwk 等 .rc 文件是否仅作历史兼容保留：productdefine/common 已 checkout 但其中无 .rc 引用，仍缺 out/ 镜像文件无法确认。"
+  - "saspawn（INIT_FEATURE_SUPPORT_SASPAWN / safwk_feature_support_saspawn）在目标产品上是否开启：两个 GN 开关默认均为 false（begetd.gni:117、safwk/config.gni:17）；productdefine/common 已 checkout 但其中未检索到 saspawn 开关注释/覆盖，本机无 out/，无法确认实际取值。"
   - "samgr 的 sa_profile 合并产物（/system/profile/*.json）生成过程依赖 build/ohos/sa_profile 的构建脚本执行，本机无 out/ 无法实跑验证；仓库中的 foundation/bundlemanager/.../sa_profile/401.json 为源文件样例。"
   - "samgr 的 Init 时序与各 SA 的启动先后依赖运行时参数（如 bootevent.*），本机无法运行验证，只能按静态调用链说明。"
 open_questions:
@@ -46,7 +46,7 @@ open_questions:
   - "ondemand SA 的触发路径归属：init 侧 socket 触发与 samgr 参数触发并存，静态代码无法判定 BMS/AMS 等具体 SA 实际走哪条。"
   - "safwk 启动参数（saId#eventId#name#value）的拼装方：safwk 侧 ParseArgv 与 init 侧 '|' 拼接已查，但 samgr 传入的 extraArgv 真实格式依赖运行时 ServiceAction，未实跑。"
   - "appspawn 的 --process-name/--sandbox-switch 等参数解析与 msg 字段映射：未逐项追完，只写到 fork/clone+exec 主链。"
-  - ".cfg 搜索目录的真实产品布局：默认层级来自 config_policy_utils.c 的 DEFAULT_LAYER，但 productdefine/common 未 checkout。"
+  - ".cfg 搜索目录的真实产品布局：默认层级来自 config_policy_utils.c 的 DEFAULT_LAYER；productdefine/common 已 checkout 但其中未见 .cfg 分层配置，实际层值依赖产品参数与 out/ 注入。"
   - ".rc 文件是否仍被某些产品使用：标准 init 只找到 .cfg 解析器，但 appspawn.rc 仍在仓库、appspawn.rc 的 GN 目标 source 又是 appspawn.cfg。"
   - "samgr Init 与 safwk 进程谁先就绪的运行时顺序：safwk CheckSystemAbilityManagerReady 会重试等 samgr，具体 boot 时序依赖 job 配置。"
   - "saspawn 开关的实际取值：INIT_FEATURE_SUPPORT_SASPAWN 与 safwk_feature_support_saspawn 默认 false，目标产品是否开启未查。"
@@ -353,7 +353,7 @@ flowchart LR
 2. **ondemand SA 的运行时触发路径归属**：init 侧既有 socket 触发（`CreateSocketForService`/`AddSocketWatcher`），也有参数触发（samgr 的 `ohos.ctl.start`/`ohos.ctl.start_ondemand`）；静态代码无法判定某个 SA（如 BMS/AMS）在目标产品上实际由哪条触发，未逐一追产品配置。
 3. **safwk 启动参数（`saId#eventId#name#value`）的拼装方**：已确认 safwk 侧 `ParseArgv` 按 `#` 解析，且 init 的 `StartProcessByParameter` 把 extArgv 用 `|` 拼成参数值；但 samgr 通过 `ServiceControlWithExtra` 传入的 extraArgv 真实格式依赖运行时的 `OnDemandEvent` 与 `SamgrUtil::EventToStr`，未在本机实跑验证，故只写到可查的解析逻辑。
 4. **appspawn 的参数解析（`--process-name`、`--sandbox-switch` 等）**：这些参数在 `appspawn.cfg` 的 `path` 里传入，但未逐项追到解析与 `AppSpawnMsg` 字段映射；本文只写 fork/clone + exec 主链。
-5. **`.cfg` 搜索目录的真实产品布局**：`config_policy_utils.c` 的默认层级是 `/system:/chipset:/sys_prod:/chip_prod`（[config_policy_utils.c:625](../../../openharmony/base/customization/config_policy/frameworks/config_policy/src/config_policy_utils.c#L625)），但产品定制层值由 `productdefine/common` 与参数注入，该目录未 checkout，无法确认。
+5. **`.cfg` 搜索目录的真实产品布局**：`config_policy_utils.c` 的默认层级是 `/system:/chipset:/sys_prod:/chip_prod`（[config_policy_utils.c:625](../../../openharmony/base/customization/config_policy/frameworks/config_policy/src/config_policy_utils.c#L625)），但产品定制层值由 `productdefine/common` 与参数注入；该目录已 checkout（2026-12-18），其中未见显式层值配置，仍无法确认运行期注入结果。
 6. **`.rc` 文件是否仍被某些产品使用**：标准 init 只找到 `.cfg` 解析器；但 `base/startup/appspawn/appspawn.rc` 等文件仍在仓库里，`appspawn/BUILD.gn` 的 `appspawn.rc` 目标 source 又是 `appspawn.cfg`（[appspawn/BUILD.gn:49](../../../openharmony/base/startup/appspawn/BUILD.gn#L49)），缺少产品配置无法验证。
 7. **samgr 的 `Init` 与 safwk 进程谁先就绪的运行时顺序**：safwk 的 `CheckSystemAbilityManagerReady` 会重试等 samgr（[local_ability_manager.cpp:116](../../../openharmony/foundation/systemabilitymgr/safwk/services/safwk/src/local_ability_manager.cpp#L116) 内的调用），说明两者可能并发拉起；但具体 boot 时序依赖 job 配置与调度，本机无法运行验证。
 8. **saspawn 开关的实际取值**：`INIT_FEATURE_SUPPORT_SASPAWN`（[begetd.gni:117](../../../openharmony/base/startup/init/begetd.gni#L117)）与 `safwk_feature_support_saspawn`（[safwk/config.gni:17](../../../openharmony/foundation/systemabilitymgr/safwk/config.gni#L17)）默认都 false，目标产品是否开启、`const.startup.saspawn_enable` 参数由谁置 true，未查到产品配置。

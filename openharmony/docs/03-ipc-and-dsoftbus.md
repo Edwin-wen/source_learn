@@ -29,7 +29,7 @@ unverifiable:
   - "内核 binder 驱动源码不在本树（只有 kernel/linux/config 下的 defconfig），驱动内部线程/内存分配行为只能依据用户态 UAPI（sys_binder.h）描述，无法对照驱动源码"
   - "无 out/、无 SDK、无运行环境：线程数、时延、Worker 线程实际创建时机（BR_SPAWN_LOOPER 触发次数）均未运行验证"
   - "CONFIG_IPC_SINGLE 宏在仓库的 .gn/.gni/.json 配置文件中未搜到定义，无法确认 standard 构建下哪些分支被编译"
-  - "interface_sdk-js（@ohos.rpc.d.ts）未 checkout，ArkTS 侧只能以仓库内既有 .ets 调用点为证，无法对照 SDK 声明"
+  - "interface/sdk-js 已 checkout（2026-12-18），@ohos.rpc.d.ts 可读；但无 out/ 与 SDK 构建产物，无法验证 d.ts 生成的 ArkTS 实际行为"
 open_questions:
   - "ProcessSkeleton 与 IPCProcessSkeleton 是两套并存的进程级单例：两者各自有 instance_/exitFlag_/DestroyInstance，且 IPCProcessSkeleton 内部反复调用 ProcessSkeleton::GetInstance()（ipc_process_skeleton.cpp:186 等）。代码事实是两层访问接口，但为何不合并、迁移方向如何，需要设计文档确认，本树未见说明"
   - "标准系统下 CONFIG_IPC_SINGLE 的来源未定位（grep 全部 *.gn/*.gni 无定义），只知道 ipc_single 目标（BUILD.gn:102）同时编进了 dbinder/*.cpp 与 ipc_core；名称 ipc_single 在本树里不等于 lite 版，容易误读"
@@ -331,6 +331,9 @@ softbus 的所有模块（组网、发现、传输）都跑在同一个 `softbus
 | 65 | `ipc_single` | [BUILD.gn:437](../../../openharmony/foundation/communication/dsoftbus/core/frame/BUILD.gn#L437) | gn | softbus 服务端依赖 IPC 构建目标 |
 | 66 | `dsoftbus_header_deps_config` | [BUILD.gn:79](../../../openharmony/foundation/communication/ipc/interfaces/innerkits/libdbinder/BUILD.gn#L79) | gn | libdbinder 仅声明 softbus 头文件依赖 |
 | 67 | `libdbinder` | [BUILD.gn:108](../../../openharmony/foundation/systemabilitymgr/samgr/services/samgr/native/BUILD.gn#L108) | gn | samgr 依赖 libdbinder |
+| 68 | `rpc` | [@ohos.rpc.d.ts:35](../../../openharmony/interface/sdk-js/api/@ohos.rpc.d.ts#L35) | ts | ArkTS 侧 rpc 命名空间声明（interface/sdk-js 已 checkout） |
+| 69 | `sendRequest` | [@ohos.rpc.d.ts:2983](../../../openharmony/interface/sdk-js/api/@ohos.rpc.d.ts#L2983) | ts | ArkTS 侧 IRemoteObject.sendRequest 声明 |
+| 70 | `IPCSkeleton` | [@ohos.rpc.d.ts:4320](../../../openharmony/interface/sdk-js/api/@ohos.rpc.d.ts#L4320) | ts | ArkTS 侧 IPCSkeleton 声明 |
 
 ## 5. 多语言/多进程边界说明
 
@@ -366,7 +369,7 @@ H-IPC-TO-ALL（与 FLOW-05）：FLOW-03 给出的接口是 `IPCObjectProxy::Send
 1. **CONFIG_IPC_SINGLE 的构建来源**：我查了 `foundation/communication/ipc` 下全部 `*.gn`/`*.gni`（`ipc_single/BUILD.gn`、`ipc_core/BUILD.gn`、`core/BUILD.gn`、`config.gni`）以及全仓 `*.gn`/`*.gni`，均未找到 `CONFIG_IPC_SINGLE` 的 `defines` 定义。因此无法确认 standard 构建下 `#ifndef CONFIG_IPC_SINGLE` 包裹的 dbinder 分支是否一定被编译；推测来自上游构建参数，但在本 checkout 中查不到。
 2. **ProcessSkeleton 与 IPCProcessSkeleton 的并存**：两者都是进程级单例、都有 `instance_/exitFlag_/DestroyInstance`，且 `IPCProcessSkeleton` 内部处处委托 `ProcessSkeleton::GetInstance()`（如 [ipc_process_skeleton.cpp:186](../../../openharmony/foundation/communication/ipc/ipc/native/src/core/framework/source/ipc_process_skeleton.cpp#L186)）。代码只显示分层，未见设计说明解释为何不合并、是否正在迁移；无法用运行时确认两者的状态是否始终一致。
 3. **bus_center 与 discovery 的职责边界**：`LnnPublishService`（[lnn_discovery_interface.c:47](../../../openharmony/foundation/communication/dsoftbus/core/bus_center/lnn/disc_mgr/src/lnn_discovery_interface.c#L47)）在 bus_center 里包了一层后调用 `DiscPublishService`（[disc_manager.c:1555](../../../openharmony/foundation/communication/dsoftbus/core/discovery/manager/src/disc_manager.c#L1555)），但去重、回调分发、离线清理分别在哪一层做，我只读了入口未逐函数读完；因此「core/discovery 职责=发现介质实现」是入口级结论。
-4. **延迟 dbinder 的触发路径**：`samgr_enable_delay_dbinder` 默认 true，`InitDbinderService` 在 `DeviceStateCallback::OnDeviceOnline`（[device_networking_collect.cpp:231](../../../openharmony/foundation/systemabilitymgr/samgr/services/samgr/native/source/collect/device_networking_collect.cpp#L231)）里调用；但设备管理器（device_manager）未 checkout 完整、也无运行时，无法验证单设备场景下 `DBinderService` 是否始终未启动。
+4. **延迟 dbinder 的触发路径**：`samgr_enable_delay_dbinder` 默认 true，`InitDbinderService` 在 `DeviceStateCallback::OnDeviceOnline`（[device_networking_collect.cpp:231](../../../openharmony/foundation/systemabilitymgr/samgr/services/samgr/native/source/collect/device_networking_collect.cpp#L231)）里调用；设备管理器（foundation/distributedhardware/device_manager）现已 checkout，但本机无运行时，仍无法验证单设备场景下 `DBinderService` 是否始终未启动。
 5. **内核 binder 驱动内部行为**：`kernel/linux` 下只有 config（`standard_defconfig` 等）与构建脚本，未找到 `drivers/android/binder.c` 源码。`BR_SPAWN_LOOPER` 的触发条件、线程池与驱动线程上限的对应关系无法对照驱动确认，只能从用户态代码（[binder_invoker.cpp:1204](../../../openharmony/foundation/communication/ipc/ipc/native/src/core/invoker/source/binder_invoker.cpp#L1204)）反推。
-6. **@ohos.rpc.d.ts 不在树内**：`interface_sdk-js` 目录未 checkout，ArkTS 侧只能从仓库内使用点（`applications/standard/intelligentscene`、`ipc/test/unittest/js`）取证，无法核对 SDK 公开 API 的完整列表与版本差异。
+6. **@ohos.rpc.d.ts 的 ArkTS 行为**：`interface/sdk-js` 现已 checkout，`api/@ohos.rpc.d.ts` 可读（`declare namespace rpc` 在 :35，`IPCSkeleton` 在 :4320，`sendRequest` 在 :2983）；但本机无 SDK 构建产物，无法验证 d.ts 与运行时实现的一致性及版本差异。
 7. **安全策略未穷举**：`SoftBusServerStub::CheckPermission`、`IPCObjectStub` 对 uid/token 的白名单（如 `ALLOWED_UID`）只看到了入口与部分常量，未梳理完整权限矩阵；与 FLOW-09 的 token 校验衔接只给到接口位置，未深读 `access_token_adapter`。

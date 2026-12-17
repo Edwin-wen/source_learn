@@ -35,7 +35,7 @@ handoff:
 unverifiable:
   - "运行期实际走 SPM ON 还是 SPM OFF：BundleSpmManager::IsEnabled() 读参数 persist.bms.spm.enable，源码默认 true（bundle_spm_manager.cpp:148）；本机无 out/ 与设备，参数真值未验证，因此验签路径两分支都给出。"
   - "合并后的 /system/profile/foundation.json 与 /system/profile/installs.json 由构建期 sa_profile_merge 生成（build/ohos/sa_profile/sa_profile_merge.py）；本机无 out/，无法验证产品镜像中 401/511 与依赖 3503 的最终合并形态，只能以源 profile（sa_profile/401.json、sa_profile/511.json）为准。"
-  - "预置应用清单来源 /system/etc/app/install_list.json 等依赖产品配置；本机未 checkout productdefine/common 的产物与 out/，install_list.json 的实例内容未验证，只确认读取逻辑与默认根 /system（bundle_mgr_service_event_handler.cpp:1208）。"
+  - "预置应用清单来源 /system/etc/app/install_list.json 等依赖产品配置；productdefine/common 已 checkout（2026-12-18），但其中未见 install_list.json 直接定义，且本机无 out/ 构建产物，install_list.json 的实例内容仍未验证，只确认读取逻辑与默认根 /system（bundle_mgr_service_event_handler.cpp:1208）。"
   - "安装后实际数据库行内容、文件属主/权限/标签需在设备上读取 bmsdb.db 与 /data/app 才能验证；本文的路径与表结构来自源码常量与建表语句。"
   - "samgr 对 401 的按需加载在目标产品上是否由产品配置触发属于 FLOW-02 范围，本文只确认 BMS 侧注册/发布代码与进程配置。"
 open_questions:

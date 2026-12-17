@@ -41,7 +41,7 @@ unverifiable:
   - "appspawn 的 prefork 路径与冷启动（APP_COLD_START）路径由启动参数（如 startup.appspawn.cold.boot）和 IsBootFinished 决定，本机无 out/ 和产品配置，无法确认目标产品实际走 NormalSpawnChild 还是 AppSpawnProcessMsgForPrefork；本文写到 NormalSpawnChild → AppSpawnForkChildProcess。"
   - "ArkTS 1.2/static/hybrid 模式下走 EtsUIAbility（ANI，dlopen libui_ability_ani.z.so），dynamic 模式下走 JsUIAbility（NAPI）；选择取决于运行时 ApplicationInfo.arkTSMode（MainThread::SetRuntimeLang），产品实际取值为 dynamic 还是 static 无法在静态源码中确认。"
   - "AbilityRecord 的 isReady_ 何时变为 true 依赖 AbilityManagerService::AttachAbilityThread 的 IPC 到达顺序（应用侧 AttachAbilityThread 与 AMS 的 ScheduleAbilityTransaction 存在跨进程时序竞争）；静态代码只能说明语义，实际时序需运行验证。"
-  - "Ability 的窗口是否由 WMS 的 SceneBoard（Session）创建：Stage 模型 UIAbility 走 WindowScene/SceneSession（foundation/window/window_manager/window_scene），本机没有 productdefine 与 /etc/sceneboard.config，无法确认 WMS 侧具体分支。"
+  - "Ability 的窗口是否由 WMS 的 SceneBoard（Session）创建：Stage 模型 UIAbility 走 WindowScene/SceneSession（foundation/window/window_manager/window_scene），productdefine/common 已 checkout（2026-12-18）但其中未见 sceneboard 相关配置，且本机无 /etc/sceneboard.config 与运行时，无法确认 WMS 侧具体分支。"
 open_questions:
   - "问题：契约与任务里写的 `frameworks/native/ability/native/ability_runtime/js_ui_ability_instance.cpp` 在本树不存在（全仓 grep 无此文件）。实际成对的是 `js_ui_ability.cpp`（NAPI 侧）与 `ets_ui_ability_instance.cpp`（ANI 侧，dlopen libui_ability_ani.z.so，导出 OHOS_ETS_Ability_Create）。已按实际文件写，建议修订契约措辞。"
   - "问题：exit_anchor 定为 `Ability::OnStart @ ability.cpp:163`，但 standard 形态的 Stage 模型 UIAbility 并不继承 `AppExecFwk::Ability`，其真实生命周期落点是 `UIAbility::OnStart @ ui_ability.cpp:278`；`Ability::OnStart/AbilityImpl::Start/AceAbility::OnStart` 是 FA（PageAbility，isStageBasedModel=false）链。两条链在本树都存在，本文以 Stage 为主线并给出 FA 对照；是否把 exit_anchor 改为 ui_ability.cpp:278 由 lead 定。"

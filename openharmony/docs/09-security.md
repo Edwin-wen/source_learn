@@ -38,8 +38,8 @@ handoff:
 unverifiable:
   - "HUKS 的 HDI 后端实现（HuksHdiGenerateKey 等）不在本 checkout 的 base/security/huks 内：服务侧只看到经 libhuks_hal 调 HksCreateHuksHdiDevice 的 passthrough 适配层（huks_access.c），厂商/驱动侧实现未定位，无法确认根密钥落在 TEE、RKC 还是软件（软实现路径只能从其源码被裁剪推断）。"
   - "内核 /dev/access_token_id 驱动实现：checkout 内只找到用户态 ioctl 协议（token_setproc/perm_setproc_c）以及 kernel/linux/common_modules/dec 下的样例头；access_token_id 驱动本体未在已 checkout 的 kernel/linux 目录中找到，权限位图内核侧的结构与校验逻辑无法验证。"
-  - "huks_service 与 accesstoken_service、sandbox_manager_service 的 .cfg/.rc 哪个真正生效：标准系统 init 解析 .cfg（FLOW-02 已确认），本仓同时存在 huks_service.rc（内容与 .cfg 不同：uid system vs huks_server）与 .cfg；无 productdefine/out，无法确认目标产品使用哪份。"
-  - "SPM（persist.bms.spm.enable）实际默认值：bundle_spm_manager.cpp 的 IsEnabled() 默认 true，但运行期参数可被产品配置覆盖，无 out/productdefine 无法确认。"
+  - "huks_service 与 accesstoken_service、sandbox_manager_service 的 .cfg/.rc 哪个真正生效：标准系统 init 解析 .cfg（FLOW-02 已确认），本仓同时存在 huks_service.rc（内容与 .cfg 不同：uid system vs huks_server）与 .cfg；productdefine/common 已 checkout（2026-12-18，其中含 access_token/huks 组件声明但无 .cfg/.rc 选择信息），仍缺 out/ 无法确认目标产品使用哪份。"
+  - "SPM（persist.bms.spm.enable）实际默认值：bundle_spm_manager.cpp 的 IsEnabled() 默认 true，但运行期参数可被产品配置覆盖；productdefine/common 已 checkout 但未见 spm 相关设置，仍无 out/ 无法确认。"
   - "permission_definitions.json 实际安装路径：GN 用 relative_install_dir=\"access_token\"，按 ohos_prebuilt_etc 惯例落在 /system/etc/access_token/ 下；本机无 out/ 与镜像，无法在运行时核实。"
 open_questions:
   - "AccessTokenManagerService::Initialize 里 BootVerifyScheduler::VerifyBundleSignInfoWhenStart 同步验证的是“高优先级 bundle”，全量普通 bundle 验证由 StartVerifyNormalBundleListAsync 异步执行；无 out/ 与真实数据库，无法验证启动期预热验证的耗时与失败回退表现。"

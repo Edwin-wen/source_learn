@@ -11,7 +11,7 @@ scope_in:
   - "repo 多仓结构：.repo/project.list、.repo/manifests/default.xml 及其 ohos/ohos.xml、chipsets/all.xml"
   - "构建入口链：build.sh / build.py → build/hb/main.py → OHOSBuildModule"
   - "GN 层：.gn、BUILDCONFIG.gn、ohos_templates.gni、bundle.json、config.gni"
-  - "hb set/build/clean 的职责与产品配置位置（productdefine/common，本机未 checkout）"
+  - "hb set/build/clean 的职责与产品配置位置（productdefine/common）"
   - "多仓寻址方法（ls/find/grep、manifest 反查、子系统配置反查）"
 scope_out:
   - "单条业务链路的内部机制（FLOW-02~10 展开）"
@@ -26,15 +26,15 @@ handoff:
     from: "main @ build/build_scripts/build.py:88"
     to: "main @ base/startup/init/services/init/standard/main_early.c:18"
 unverifiable:
-  - "本机无 out/、prebuilts/、productdefine/、SDK，无法实际执行 build.sh/hb/GN/ninja；构建链结论全部来自静态代码与脚本阅读"
-  - "productdefine/common/products 未 checkout，产品定义文件（如 rk3568.json）的具体字段无法核对，只能由 build/scripts/product_config.py 的读取逻辑反推"
+  - "本机无 out/、prebuilts/、SDK，无法实际执行 build.sh/hb/GN/ninja；构建链结论全部来自静态代码与脚本阅读"
+  - "productdefine/common/products 目录只含 system_arm_default、system_arm64_default、ohos-sdk 三个产品定义（2026-12-18 实际 checkout 内容）；其余产品定义走未逐个核对的 vendor 产品仓/chipsets overlay"
   - "chipsets/ 下各板卡 overlay 的内容只确认了 include 路径与存在，未逐个核对"
-  - "532 个子仓中仅局部 checkout（10 个顶层目录），其余子仓文件清单无法从本机确认"
-  - "third_party/* 未 checkout，GN exec_script 依赖的 third_party/jinja2 等无法实读"
+  - "532 个子仓中已 checkout 513 个（19 个顶层目录）；剩余 19 个子仓（app_samples、docs、docs_cangjie、developtools 若干、device 板卡、multimedia 4 个、kernel/linux-6.6、kernel/linux/patches、test/xts/acts、third_party/{mindspore,typescript} 等）尚未同步"
+  - "third_party/* 已 checkout 128 个子仓（含 skia、node、jinja2 等），manifest 共 183 个；未 checkout 的子仓（typescript、mindspore 等）无法实读"
 open_questions:
   - "build.sh 与 build.py 谁才是 CI 的正式入口：build.sh 在 using_hb_new=true（默认）时直接调 hb，只有 --using_hb_new=false 时经 entry.py 走 build.py；两条路径当前都保留，哪条是主干需看 CI 配置（本机无 CI 脚本）"
-  - "productdefine/common 作为独立 project 存在于 manifest（1 个仓），但当前未同步；产品配置的权威来源究竟是 productdefine/common 还是 vendor/<company>/products，需在完整同步树复核"
-  - "build/subsystem_config.json 的 63 个子系统与 build/hb/util/preloader/preloader_process_data.py 读取 productdefine/common/base 的逻辑如何合并，取决于未 checkout 的 base 配置"
+  - "产品配置权威来源：productdefine/common 已 checkout（products/ 三个产品 + base/ 三个系统级配置 + inherit/*.json），hb 也会扫 vendor/<company>/products 与 out/products_ext/vendor；vendor 产品定义与 productdefine/common 的优先级仍需复核"
+  - "63 个子系统与 productdefine/base 的合并：productdefine/common/base/{standard,small,mini}_system.json 已可读，但 preloader 如何与 build/subsystem_config.json 合并仍未实测"
   - "配置缓存（build/scripts/configuration_cache.py）与增量基线 let 构建跳过 GN 的完整条件未展开，属后续可深入项"
 ---
 
@@ -122,7 +122,7 @@ sequenceDiagram
 
 ### 3.1 顶层目录：工作树不是单仓，是 manifest 的投影
 
-**做什么**：`/home/edwin/SourceCode/openharmony` 顶层只有这些目录（当前 checkout 到的）：`applications`、`arkcompiler`、`base`、`build`、`commonlibrary`、`developtools`、`device`、`domains`、`drivers`、`foundation`，加上三个指向 `build/` 的符号链接 `build.sh`、`build.py`、`.gn`。完整 manifest 里共有 21 个顶层目录（含未 checkout 的 `third_party`、`test`、`kernel`、`vendor`、`interface`、`productdefine`、`ide`、`community`、`docs`、`docs_cangjie`、`napi_generator` 等）。
+**做什么**：`/home/edwin/SourceCode/openharmony` 顶层当前有 19 个目录：`applications`、`arkcompiler`、`base`、`build`、`commonlibrary`、`community`、`developtools`、`device`、`domains`、`drivers`、`foundation`、`ide`、`interface`、`kernel`、`napi_generator`、`productdefine`、`test`、`third_party`、`vendor`，加上四个符号链接（三个指向 `build/` 的 `build.sh`/`build.py`/`.gn`，以及 `qemu-run -> vendor/ohemu/common/qemu-run`）。完整 manifest 里共有 21 个顶层目录，本机尚未 checkout 的有 `docs`、`docs_cangjie` 两个（见 `.repo/project.list` 对应项）。
 
 按 manifest 的 532 个 `<project path=...>` 统计顶层归属：`third_party` 183、`foundation` 121、`base` 111、`applications` 39、`test` 12、`developtools` 11、`kernel` 9、`commonlibrary` 8、`device` 8、`arkcompiler` 7、`drivers` 5、`vendor` 5，其余各 1~3。可见 **`base/` 与 `foundation/` 是主体**（232 个仓）。
 
@@ -136,7 +136,7 @@ sequenceDiagram
 **常见误解**：
 - 以为顶层目录是「一个仓库里的目录」——其实每个子目录可能自己就是独立 git 仓（见 3.2）。
 - 以为 `build.sh`/`build.py`/`.gn` 在 `build/` 里也有同名文件，是重复维护——它们就是 repo `linkfile` 生成的软链，指向 `build/build_scripts/*` 与 `build/core/gn/dotfile.gn`。
-- 当前工作树**只有 10 个顶层目录**，说明这是部分 checkout，不是完整树；因此 `productdefine/common` 不存在不能推出「OpenHarmony 没有产品配置」，只能推出「本机没同步」。
+- 当前工作树是 **513/532 个仓已 checkout**（`find . -name .git` 计），不是完整树，还剩 19 个仓未同步（`applications/standard/app_samples`、`developtools/{hapsigner,profiler,smartperf_host}`、`device/board/hihope`、`device/soc/{hisilicon,rockchip,unisoc}`、`docs`、`docs_cangjie`、`foundation/multimedia/{av_codec,image_framework,player_framework,video_processing_engine}`、`kernel/linux/{linux-6.6,patches}`、`test/xts/acts`、`third_party/{mindspore,typescript}`）；因此某个目录缺失要区分「manifest 没有」与「本机没同步」。
 
 ### 3.2 repo 多仓：.repo 是元数据，工作树是拼出来的
 
@@ -162,7 +162,7 @@ sequenceDiagram
 - 以为 `.git` 是指向 `.repo` 的软链是 bug——这是 repo 的标准布局；也意味着**不要在根目录 `rm -rf .git`**，会误删真实 git 目录（根目录本来也没有）。
 - 以为每个子仓都有完整历史——本机各仓是 **shallow（depth=1）**，`git log` 只剩 1 个提交（如 `build` 只有 `006fe05`），不要依赖 git 历史做溯源。
 - 以为 `default.xml` 里能看到 532 个 project——它只有 2 个 include，真正清单在 `ohos/ohos.xml` 与 `chipsets/*`。
-- 本机未同步 `third_party/`，不要据此说「OpenHarmony 没有 third_party 仓」；manifest 里明确有 183 个。
+- `third_party/` 已 checkout 大部分子仓（128/183），但仍有未同步的（如 `third_party/typescript`、`third_party/mindspore`），`find` 搜不到时不代表 manifest 里没有。
 
 ### 3.3 构建入口链：bash → Python → hb
 
@@ -205,7 +205,7 @@ sequenceDiagram
 **常见误解**：
 - 以为 `ohos_templates.gni` 里包含全部 `ohos_*` 模板——它当前只有 `ohos_group`；`ohos_executable` 等在 `build/templates/cxx/cxx.gni` 等文件，由 `ohos.gni` 汇总 import。
 - 以为 `bundle.json` 只给包管理用——它同时是构建的组件清单（hb 靠它找 `component.subsystem` 与 `build.group_type`）。
-- 以为直接改 `out/preloader/**/build_config.json` 就能换产品——该文件是 hb preloader 的产物，下次构建会被覆盖；产品定义在 `productdefine/common`（未 checkout）或 `vendor`。
+- 以为直接改 `out/preloader/**/build_config.json` 就能换产品——该文件是 hb preloader 的产物，下次构建会被覆盖；产品定义在 `productdefine/common` 或 `vendor`。
 
 ### 3.5 hb set / build / clean 与产品配置
 
@@ -214,14 +214,14 @@ sequenceDiagram
 - **`hb set`**：选源码根 + 选产品，把结果持久化到 `out/ohos_config.json`。`OHOSSetModule.run()`（继承 `SetModuleInterface.run()`，[set_module_interface.py:37](../../../openharmony/build/hb/modules/interface/set_module_interface.py#L37)）先 `set_product()`（[ohos_set_module.py:49](../../../openharmony/build/hb/modules/ohos_set_module.py#L49)）再 `set_parameter()`；`SetArgsResolver.resolve_product_name`（[set_args_resolver.py:36](../../../openharmony/build/hb/resolver/set_args_resolver.py#L36)）支持 `-p <name>@<company>` 或交给 `Menu` 交互选产品，并把 `product`、`product_path`、`os_level`、`product_config_path` 等写入 `Config`；`subsystem_config_json` 默认为 `build/subsystem_config.json`（[set_args_resolver.py:91](../../../openharmony/build/hb/resolver/set_args_resolver.py#L91)）。配置文件路径 `ROOT_CONFIG_FILE` = `out/ohos_config.json`（[global_var.py:85](../../../openharmony/build/hb/resources/global_var.py#L85)），模板是 hb 自带的 `resources/config/config.json`。
 - **`hb build`**：见 3.3，等价于 `build.sh` 最终做的事；可带 `-p` 直接覆盖产品，`-T` 指定目标，`--build-only-gn` 只跑 GN，`--fast-rebuild` 等。
 - **`hb clean`**：`OHOSCleanModule.clean_regular()`（[ohos_clean_module.py:40](../../../openharmony/build/hb/modules/ohos_clean_module.py#L40)）→ `clean_deep()`，阶段由 `CleanArgsResolver` 执行：删上一步的 `args` 文件、删 `out_path` 目录、删 ccache（[clean_args_resolver.py:43](../../../openharmony/build/hb/resolver/clean_args_resolver.py#L43) 的 `resolve_clean_out_product`，ccache 在行 53）。
-- **产品配置位置**：`productdefine/common`（`products/` 与 `base/`）。hb 读它的位置：`Config.built_in_product_path`（[config.py:313](../../../openharmony/build/hb/resources/config.py#L313)，拼 `productdefine/common/products`）、preloader 的 `productdefine_dir`（[preloader_process_data.py:65](../../../openharmony/build/hb/util/preloader/preloader_process_data.py#L65)）；扫描产品的实现见 [product_config.py:44](../../../openharmony/build/scripts/product_config.py#L44) 的 `products()`（其 `built_in_product_path` 在 [product_config.py:33](../../../openharmony/build/scripts/product_config.py#L33)），同时也会扫 `out/products_ext/vendor` 与 `vendor/<company>/products`。**本机 `productdefine/` 未 checkout**，所以无法读出具体产品 json；能从 manifest 统计出 `productdefine` 在 532 个仓中占 1 个顶层 project。
+- **产品配置位置**：`productdefine/common`（`products/` 与 `base/`）。hb 读它的位置：`Config.built_in_product_path`（[config.py:313](../../../openharmony/build/hb/resources/config.py#L313)，拼 `productdefine/common/products`）、preloader 的 `productdefine_dir`（[preloader_process_data.py:65](../../../openharmony/build/hb/util/preloader/preloader_process_data.py#L65)）；扫描产品的实现见 [product_config.py:44](../../../openharmony/build/scripts/product_config.py#L44) 的 `products()`（其 `built_in_product_path` 在 [product_config.py:33](../../../openharmony/build/scripts/product_config.py#L33)），同时也会扫 `out/products_ext/vendor` 与 `vendor/<company>/products`。截至 2026-12-18，`productdefine/common` 已 checkout：`products/` 下有 `system_arm_default.json`、`system_arm64_default.json`、`ohos-sdk.json` 三个标准产品定义（如 `system_arm64_default.json:2` 的 `product_name`、`:10` 继承 `inherit/rich.json`），`base/` 下有 `standard_system.json`/`small_system.json`/`mini_system.json` 三个系统级配置，`inherit/` 下有 `rich.json`/`tablet.json`/`phone.json` 等 10 个继承模板（`rich.json:683` 的 `audio_framework`、`:205` 的 `appspawn`、`:8` 的 `ace_engine`）。
 
 **关键锚点**（上面已逐个链接）：`set_module_interface.py:37`、`ohos_set_module.py:49`、`set_args_resolver.py:36/91`、`global_var.py:85`、`ohos_clean_module.py:40`、`clean_args_resolver.py:43`、`config.py:313`、`preloader_process_data.py:65`、`product_config.py:33/44`。
 
 **为什么这么设计**：`set` 与 `build` 分离，是为了让「选哪个产品」成为一次性的、可被 CI 和交互式开发共用的持久配置（`out/ohos_config.json`），后续 `hb build` 不必每次传 `-p`；`clean` 按阶段拆分（regular/deep）便于只清参数缓存或连 out/ccache 一起清。
 
 **常见误解**：
-- 本机没有 `out/ohos_config.json` 也没有 `productdefine/`，所以 `hb set` / `hb build` 现在跑不起来（会先在 `built_in_product_path` 处抛 `Invalid built-in product path`）。
+- 本机没有 `out/ohos_config.json`（`hb set` 产物），但 `productdefine/common` 已 checkout，所以 `hb set` 现在理论上可选到内置产品；仍缺 `out/` 与 prebuilts，`hb build` 跑不起来。
 - `hb set` 不删 `out/`，`hb clean` 才删；`hb set` 只是写配置。
 - 产品路径不一定在 `productdefine/common`，vendor 产品走 `vendor/<company>/products` 或 `out/products_ext/vendor`。
 
@@ -243,7 +243,7 @@ sequenceDiagram
 **常见误解**：
 - `git grep` 在根目录直接报不是 git 仓库；要 `cd` 进子仓或 `git -C`。
 - 在 `.repo/manifests` 里 grep 只能搜到 manifest 自身，不会搜到子仓源码。
-- `third_party` 未 checkout 时，`find` 搜不到依赖源码，不代表依赖不存在。
+- `third_party` 部分子仓未 checkout 时，`find` 搜不到依赖源码，不代表依赖不存在（129 个子目录已存在、183 个在 manifest）。
 
 ---
 
@@ -299,8 +299,13 @@ sequenceDiagram
 | 46 | `include` | [all.xml:5](../../../openharmony/.repo/manifests/chipsets/all.xml#L5) | XML | 板卡 chipsets 逐个 include |
 | 47 | `ability` | [subsystem_config.json:54](../../../openharmony/build/subsystem_config.json#L54) | JSON | 子系统→目录映射样例 |
 | 48 | `main` | [main_early.c:18](../../../openharmony/base/startup/init/services/init/standard/main_early.c#L18) | C | 构建产物之后的下一站：init 进程 main（FLOW-02） |
+| 49 | `product_name` | [system_arm64_default.json:2](../../../openharmony/productdefine/common/products/system_arm64_default.json#L2) | json | 产品定义样例（productdefine/common 已 checkout） |
+| 50 | `inherit` | [system_arm64_default.json:10](../../../openharmony/productdefine/common/products/system_arm64_default.json#L10) | json | 产品继承 rich.json 通用配置 |
+| 51 | `ace_engine` | [rich.json:8](../../../openharmony/productdefine/common/inherit/rich.json#L8) | json | 通用产品模板包含 ace_engine |
+| 52 | `audio_framework` | [rich.json:683](../../../openharmony/productdefine/common/inherit/rich.json#L683) | json | 通用产品模板包含 audio_framework |
+| 53 | `napi_module` | [node_api.h:34](../../../openharmony/third_party/node/src/node_api.h#L34) | cpp | third_party/node 提供的 NAPI 权威头 |
 
-> 上表共 **48 条**锚点，其中 **42 条**（源码文件扩展名在脚本白名单内）通过 `verify_anchors.py --doc 01` 的语义校验，0 失败；其余 6 条是 `.xml` manifest 行（脚本的 `SRC_EXT` 不含 `xml`，不计入语义统计，但也逐行用 `sed`/`grep` 核对过）。全文件结构校验 91/91 通过、0 失败。
+> 上表共 **53 条**锚点，其中 **47 条**（源码文件扩展名在脚本白名单内）通过 `verify_anchors.py --doc 01` 的语义校验，0 失败；其余 6 条是 `.xml` manifest 行（脚本的 `SRC_EXT` 不含 `xml`，不计入语义统计，但也逐行用 `sed`/`grep` 核对过）。全文件结构校验 91/91 通过、0 失败。
 
 ---
 
@@ -324,7 +329,7 @@ sequenceDiagram
 
 | 环节 | 参与方 | 交互物 |
 | --- | --- | --- |
-| 产品选择 | `build/`（hb） + `productdefine/common`（产品仓，未 checkout） | `out/ohos_config.json`、`build_config.json` |
+| 产品选择 | `build/`（hb） + `productdefine/common`（产品仓，已 checkout 3 个产品定义） | `out/ohos_config.json`、`build_config.json` |
 | 子系统/组件发现 | `build/subsystem_config.json` + 各组件仓 `bundle.json` | `out/preloader/<product>/subsystem_config.json`、`parts_config.json` |
 | 组件编译声明 | 每个组件仓的 `BUILD.gn` + `config.gni` | GN target 图 |
 | 聚合/打包 | `build/ohos/common`、`build/ohos/packages`、`build/ohos/images` | `parts_list.gni` → `build.ninja` → `out/` |
@@ -360,10 +365,10 @@ sequenceDiagram
 ## 8. open_questions
 
 1. **CI 正式入口**：`build.sh` 默认直接调 hb，`build.py` 只在 `--using_hb_new=false` 路径经 `entry.py` 被调用；契约写作 `build.sh → build.py → hb`。哪条路径是 CI 主干取决于 CI 配置，本机无 CI 脚本，无法判定。
-2. **产品配置权威来源**：`productdefine/common` 在 manifest 里是一个独立 project（1 个仓），但当前未同步；hb 也会扫 `vendor/<company>/products` 与 `out/products_ext/vendor`。具体产品的定义文件在哪一侧、是否两边并存，需要完整同步后复核。
-3. **63 子系统与 productdefine/base 的合并**：`preloader_process_data.py` 指向 `productdefine/common/base`，说明子系统基础配置可能来自该目录而非只来自 `build/subsystem_config.json`；本机缺该目录，合并优先级无法实测。
+2. **产品配置权威来源**：`productdefine/common` 已 checkout（products/ 三个产品 + base/ 三个 + inherit/ 十个），hb 也会扫 `vendor/<company>/products` 与 `out/products_ext/vendor`；两侧优先级与并存关系仍需后续核实。
+3. **63 子系统与 productdefine/base 的合并**：`preloader_process_data.py` 指向 `productdefine/common/base`（已可读 `standard_system.json` 等三份），但 hb preloader 如何把 base 与 `build/subsystem_config.json` 合并仍未实跑验证。
 4. **配置缓存与增量基线**：`build/scripts/configuration_cache.py` 与 `_record_incremental_baseline` 会跳过/复用 GN，完整条件未展开；本流程只给「有这层机制」的定位，未逐行验证。
-5. **未 checkout 子仓的行为**：`third_party/*`（183 仓）缺失可能让 GN `exec_script`（如 jinja2 模板渲染）或依赖解析失败，但无法在本机实测报错点。
+5. **未 checkout 子仓的行为**：`third_party/*` 中仍有 `typescript`、`mindspore` 等未同步（已同步含 `jinja2`、`node`、`skia` 在内的 128 个），缺依赖是否让 GN `exec_script` 失败无法在本机实测。
 
 ---
 

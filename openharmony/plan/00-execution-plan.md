@@ -26,8 +26,8 @@ OpenHarmony 不是单个 Git 仓库，而是 **repo 管理的 532 个 Git 项目
 | --- | --- | --- |
 | 1 | **532 个 git 项目**，由 manifest 管理 | `.repo/project.list` 行数 = 532 |
 | 2 | 顶层按 **63 个子系统**划分（配置在 `build/subsystem_config.json`） | `build/subsystem_config.json` |
-| 3 | 仓库总大小约 **5 GB**（已同步部分）；当前 checkout 为 **shallow depth=1** | `du -sm`；`.repo/manifests.git/config` 的 `depth = 1` |
-| 4 | 同步时约 187/532 个项目已 checkout（规划期），后台 `repo sync` 仍在补全 | `find . -maxdepth 5 -name .git` 计数 |
+| 3 | 仓库总大小约 **26 GB**（2026-12-18 已同步大部分）；当前 checkout 为 **shallow depth=1** | `du -sm`；`.repo/manifests.git/config` 的 `depth = 1` |
+| 4 | 截至 2026-12-18 已 checkout **513/532** 个项目，剩余 19 个（含 docs、docs_cangjie、multimedia 4 个、kernel linux-6.6 等）仍可续传 | `find . -maxdepth 5 -name .git` 计数 |
 | 5 | 无编译产物、无 SDK、无法运行构建：**任何「跑起来会怎样」都是 unverifiable** | 无 `out/`、无 `prebuilts/` |
 | 6 | 每个子仓是独立 Git 仓库（`.git` 是指向 `.repo/projects/...` 的符号链接） | `ls -la foundation/ability/ability_runtime/.git` |
 | 7 | 源码里大量存在 **lite 版**（`*_lite`、`ace_engine_lite`、`ability_lite` 等），与标准系统代码同名不同实现 | manifest 路径列举 |
@@ -67,9 +67,10 @@ OpenHarmony 不是单个 Git 仓库，而是 **repo 管理的 532 个 Git 项目
 | 项 | 状态 | 后果 |
 | --- | --- | --- |
 | 核心子系统（startup / systemabilitymgr / ability / arkui / graphic / window / communication / multimedia / bundlemanager / hdf / security / hiviewdfx） | ✅ 已 checkout | 常规源码探索可行 |
-| `arkcompiler/ets_runtime`、`arkcompiler/runtime_core` | ⚠️ 规划期尚未 checkout 完成（后台 sync 中） | 涉及 ArkTS 运行时内部的流程标 unverifiable |
-| `third_party/*`（183 个子仓） | ⚠️ 规划期大多未 checkout | 第三方库内部行为不可读 |
-| `productdefine/common`、`prebuilts/`、`out/` | ❌ 不存在/未同步 | **不能编译、不能跑测试**；构建流程只能读脚本 |
+| `arkcompiler/ets_runtime`、`arkcompiler/runtime_core` | ✅ 2026-12-18 已 checkout | FLOW-07 可读运行时入口 |
+| `third_party/*`（183 个子仓） | ⚠️ 已 checkout 128 个（含 node/skia/jinja2），仍缺 typescript、mindspore 等 | 第三方库内部行为部分不可读 |
+| `productdefine/common` | ✅ 已 checkout（products 3 个 + base 3 个 + inherit 10 个） | 产品配置可读 |
+| `prebuilts/`、`out/` | ❌ 不存在 | **不能编译、不能跑测试**；构建流程只能读脚本 |
 | `.git` 历史 | ⚠️ shallow depth=1 | `git log`/`git blame` 只能看 1 个提交；版本溯源不可用 |
 | lite 版子系统（`*_lite`、`ace_engine_lite` 等） | ✅/⚠️ 部分存在 | 标准系统流程**明确不写 lite**，除非说明对比 |
 | 充分说明 | 每个文档必须把不可得项写进 front-matter 的 `unverifiable` 与正文 `## 8. open_questions` | |
@@ -225,11 +226,8 @@ plan/00-execution-plan.md ──► plan/01-contract.md ──► plan/02-agent-
    `foundation/multimedia/{audio_framework,media_foundation}`、`foundation/resourceschedule/{ffrt,background_task_mgr}`、
    `base/hiviewdfx/{hilog,hiview}`、`base/security/{access_token,appverify,huks}`、`drivers/hdf_core`、
    `commonlibrary/c_utils`、`arkcompiler/{ets_frontend,jsvm}`、`developtools/hdc`。
-8. **规划期尚未 checkout**（后台 `repo sync` 进行中；若你任务涉及，先 `ls` 确认）：
-   `arkcompiler/ets_runtime`、`arkcompiler/runtime_core`、`foundation/multimodalinput`、
-   `productdefine/common`、`third_party/*`（大多数）、`test/*` 等。
-   **规则：若你的流程文档引用的子仓在规划期未 checkout，先检查它当前是否存在；
-   不存在就把相关结论标 unverifiable，不要等到“应该会有”。**
+8. **截至 2026-12-18 复查的同步状态**：已 checkout 513/532 个子仓；`arkcompiler/{ets_runtime,runtime_core}`、`foundation/multimodalinput`、`productdefine/common`、`interface/sdk-js`、`third_party/{node,skia,jinja2}` 等已补齐；仍未 checkout 的 19 个见 `plan/03-run-log.md` §2.2。
+   **规则：若你的流程文档引用的子仓仍未 checkout，先检查它当前是否存在；不存在就把相关结论标 unverifiable，不要等到“应该会有”。**
 9. **规划期 document 根目录**：`/home/edwin/SourceCode/source_learn/openharmony/`
    下已建 `plan/` 与 `docs/`。
 

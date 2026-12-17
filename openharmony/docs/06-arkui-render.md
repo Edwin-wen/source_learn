@@ -37,7 +37,7 @@ handoff:
     from: "Start @ foundation/graphic/graphic_2d/rosen/modules/render_service_client/core/pipeline/rs_render_thread.cpp:245"
     to: "CreateSurfaceAsProducer @ foundation/graphic/graphic_surface/surface/src/producer_surface.cpp:67"
 unverifiable:
-  - "本机无 out/、无 SDK、无产品配置（productdefine/common 未 checkout），不能编译也不能运行；所有运行期分支（useNewPipe、UniRender 开关、RS 单/多进程、SceneBoard 开关、MultiInstance）只能由源码内嵌默认值/文件读取逻辑推断，无法确认目标产品取值"
+  - "本机无 out/、无 SDK，productdefine/common 已 checkout（2026-12-18）但其中未见 useNewPipe/UniRender 等开关覆盖，不能编译也不能运行；所有运行期分支（useNewPipe、UniRender 开关、RS 单/多进程、SceneBoard 开关、MultiInstance）只能由源码内嵌默认值/文件读取逻辑推断，无法确认目标产品取值"
   - "标准系统默认加载 libace_compatible.z.so：AceForwardCompatibility::GetAceLibName 在 persist.arkui.libace.og 默认 true 时选旧管线库；但该默认值能否被产品参数覆盖、以及该库是否定义 NG_BUILD 由编译配置决定，本机无 out/ 无法核对；文档同时给出旧/NG 两套 PipelineContext 的锚点"
   - "图形后端（GL/VK/Raster）选择依赖 RS_ENABLE_VK/RS_ENABLE_GL 与运行期属性 RSSystemProperties::GetGpuApiType；UniRender 编译开关 graphic_2d_feature_rs_enable_uni_render 默认 false，产品是否开启未查"
   - "vsync 硬件源头：本树只读到 VSyncGenerator::ThreadLoop/ListenerVsyncEventCB 与其由 VSyncManager 创建；硬件/HDI 提供 vsync 的具体调用（HdiOutput::SetPendingMode 之外）未展开"

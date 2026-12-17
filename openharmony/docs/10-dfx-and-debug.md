@@ -68,7 +68,7 @@ handoff:
     from: "main @ base/hiviewdfx/hiview/main.cpp:29"
     to: "HiLogPrint @ base/hiviewdfx/hilog/frameworks/libhilog/hilog_printf.cpp:521"
 unverifiable:
-  - "本机无 out/、无设备、无 SDK：hilogd / hiview / hdcd / hdc 的启动配置最终合并结果（productdefine + out 镜像）、socket 的实际属主/权限、落盘文件的实际内容与轮转时机均未运行验证，全部结论来自源码与 .cfg 文本。"
+  - "本机无 out/、无设备、无 SDK：hilogd / hiview / hdcd / hdc 的启动配置最终合并结果（productdefine/common 已 checkout，但无 out 镜像）、socket 的实际属主/权限、落盘文件的实际内容与轮转时机均未运行验证，全部结论来自源码与 .cfg 文本。"
   - "hiview 的 plugin_config 与 * _plugin_config 是构建期由各仓 bundle.json / plugin_build.json 汇总生成的（base/hiviewdfx/hiview/build/copy_plugin_config.py），本树 base/hiviewdfx/hiview/build/plugin_build.json 只是空模板（plugins/pipelines 为空对象），因此**无法核对标准产品最终加载的插件清单与 pipeline**；本文只能以 /system/etc/hiview/plugin_config（由 DEFAULT_PLUGIN_CONFIG_NAME 推出）与 LoadBusinessPlugin/LoadPluginBundles 的读取逻辑为准。"
   - "任务契约写的 base/hiviewdfx/hilog/frameworks/native 在本 checkout 中不存在；实际客户端实现位于 base/hiviewdfx/hilog/frameworks/libhilog（native 侧管入口在 interfaces/native/innerkits）。本文按实际路径锚定。"
   - "hdc 的主机端在 OHOS 上也会把 hdc 当作 device 侧工具（__OHOS__ 分支走 UDS 连接），但 UDS socket 的实际路径与 host server 的拉起方式（PullupServer / service_control）未在树内找到完整闭环；本文以 TCP/USB 与 client-host server 模型为主。"

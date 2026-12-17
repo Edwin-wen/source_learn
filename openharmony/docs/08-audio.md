@@ -35,7 +35,7 @@ unverifiable:
   - "IAudioRender/IAudioAdapter 的具体实现是否在 vendor 动态库：audio_manager_service.c 里以 HDF_LIBRARY_FULL_PATH(\"libaudio_primary_impl_vendor\") 做 dlopen，vendor 侧源码不在本树，无法验证最终落到的音频驱动/ALSA 配置。"
   - "audio_host 的 hostName 与 device 列表来自 hcs（经 c_utils 编译成 hdf 属性文件）；本树 drivers/hdf_core/adapter/uhdf2/hcs 下未找到 audio 目录，未验证 Which host/device 节点绑定 HDF_AUDIO 驱动。"
   - "audio_server.cfg 中 audio_server 服务被标 \"disabled\": 1 且 \"start-mode\": \"condition\"；init 把 disabled 解析进 SERVICE_ATTR_DISABLED（init_service.h:47、init_service_manager.c:1111），但全仓 grep 未见消费该位的代码，实际是否阻止启动无法静态验证。"
-  - "productdefine/common 未 checkout：无法验证哪些产品包含 audio_framework 组件、是否启用 FEATURE_MULTIMODALINPUT_INPUT / USB_ENABLE / MULTI_BUS_ENABLE / HAS_FEATURE_INNERCAPTURER 等编译开关。"
+  - "productdefine/common 已 checkout（2026-12-18）：rich.json:683 / tablet.json:603 / ohos-sdk.json:326 等包含 audio_framework 组件，tablet.json:605-606 开启 audio_framework_feature_opensl_es 与 dtmf_tone；但 FEATURE_MULTIMODALINPUT_INPUT / USB_ENABLE / MULTI_BUS_ENABLE / HAS_FEATURE_INNERCAPTURER 等开关在 productdefine 中未找到显式设置，且无 out/ 无法确认最终编译取值。"
 open_questions:
   - "查了 base/startup/init：SERVICE_ATTR_DISABLED 只被赋值（init_service_manager.c:1111）从未被读取；但 audio_server.cfg:109 写了 disabled:1。是历史遗留字段还是依赖其它消费方（如 begetctl/控制）未确认，需运行 build 产物或产品侧配置验证。"
   - "查了 audio_server.cfg 与 hdf_peripheral.cfg：post-fs-data job 里直接 \"start audio_server\"（audio_server.cfg:22），而 audio_host 要等 param:startup.service.ctl.audio_server=2 && bootevent.boot.completed=true 才 start（audio_server.cfg:45-57）；audio_server 起来前 HDI 端口是谁先加载无法仅凭静态代码判定顺序。"
@@ -313,6 +313,8 @@ SA 的 C++ 注册是宏 [audio_policy_server.cpp:191](../../../openharmony/found
 | 58 | `audio_server` | [audio_server.cfg:62](../../../openharmony/foundation/multimedia/audio_framework/services/audio_service/etc/audio_server.cfg#L62) | json | `audio_server` 进程服务声明（`sa_main` + profile） |
 | 59 | `name` | [audio_policy.json:5](../../../openharmony/foundation/multimedia/audio_framework/sa_profile/audio_policy.json#L5) | json | 策略 SA 3009 的 profile |
 | 60 | `audio_host` | [hdf_peripheral.cfg:14](../../../openharmony/drivers/hdf_core/adapter/uhdf2/host/peripheral/hdf_peripheral.cfg#L14) | json | `audio_host` 对 /dev/hdf_audio_* 节点权限 |
+| 61 | `createAudioRenderer` | [@ohos.multimedia.audio.d.ts:306](../../../openharmony/interface/sdk-js/api/@ohos.multimedia.audio.d.ts#L306) | ts | ArkTS 侧创建 AudioRenderer 的 SDK 声明（interface/sdk-js 已 checkout） |
+| 62 | `AudioRenderer` | [@ohos.multimedia.audio.d.ts:11197](../../../openharmony/interface/sdk-js/api/@ohos.multimedia.audio.d.ts#L11197) | ts | ArkTS 侧 AudioRenderer 接口声明 |
 
 ## 5. 多语言/多进程边界说明
 
@@ -321,7 +323,7 @@ SA 的 C++ 注册是宏 [audio_policy_server.cpp:191](../../../openharmony/found
 - 稳定 NAPI：`multimedia.audio` 的模块注册 [napi_audio_entry.cpp:78](../../../openharmony/foundation/multimedia/audio_framework/frameworks/js/napi/common/napi_audio_entry.cpp#L78) `napi_module_register`，以及 ArkTS 方法 `createAudioRenderer` 对应的 C++ 实现 [NapiAudioRenderer::CreateAudioRendererNativeObject](../../../openharmony/foundation/multimedia/audio_framework/frameworks/js/napi/audiorenderer/napi_audio_renderer.cpp#L230)、`start` 对应的 [NapiAudioRenderer::Start](../../../openharmony/foundation/multimedia/audio_framework/frameworks/js/napi/audiorenderer/napi_audio_renderer.cpp#L691)；
 - ArkTS 1.2 / Taihe：IDL 里的 `@gen_async("createAudioRenderer")` 声明（[ohos.multimedia.audio.taihe:1476](../../../openharmony/foundation/multimedia/audio_framework/frameworks/taihe/idl/ohos.multimedia.audio.taihe#L1476)）对应 C++ [CreateAudioRendererSync](../../../openharmony/foundation/multimedia/audio_framework/frameworks/taihe/audiorenderer/taihe_audio_renderer.cpp#L1255)。
 
-两侧最后都收敛到 C++ `AudioRenderer::CreateRenderer`。本树未 checkout `interface/sdk-js` 的 `@ohos.multimedia.audio.d.ts`，因此 ArkTS 侧的 `.d.ts` 声明文件标为未验证（见 open_questions）。
+两侧最后都收敛到 C++ `AudioRenderer::CreateRenderer`。`interface/sdk-js` 已 checkout（2026-12-18），ArkTS 侧声明可读：`@ohos.multimedia.audio.d.ts` 的 `createAudioRenderer` 在 :306/:334/:361/:389，`interface AudioRenderer` 在 :11197；但无 out/SDK 产物，运行时一致性未验证。
 
 **谁在哪个进程、IPC 边界在哪**：
 
@@ -369,6 +371,6 @@ SA 的 C++ 注册是宏 [audio_policy_server.cpp:191](../../../openharmony/found
 3. **`audio_host` 的服务定义**：全仓 cfg/hcs 中未找到 `name: audio_host` 的 init 服务条目（只有 `chown audio_host`、`reset audio_host`、`start audio_host` 等引用），`hdf_devhost` 只在 `resource_schedule_service.cfg` 里作为 `pin_auth_host` 的 path 出现；`audio_host` 到底由哪份 cfg 以 `/vendor/bin/hdf_devhost -n audio_host` 拉起，无法确认（已列入 unverifiable）。
 4. **`IAudioManagerGetV6_2` 的来源**：`LocalDeviceManager::InitAudioManager`（`local_device_manager.cpp:412`）调用它，但该符号声明于 `drivers/interface/audio/v6_2` 的 IDL 生成头，本机无 `out/`，无法验证生成结果与版本匹配。
 5. **vendor 实现**：`audio_manager_service.c:52` `dlopen(HDF_LIBRARY_FULL_PATH("libaudio_primary_impl_vendor"))`，vendor 侧源码不在本树，真正的 ALSA/内核音频链路未验证；audio 的 HCS 配置（哪个 host 绑定 `HDF_AUDIO`）在本树 `drivers/hdf_core/adapter/uhdf2/hcs` 下未找到。
-6. **`.d.ts` 声明**：`interface/sdk-js` 未 checkout，ArkTS 侧 `@ohos.multimedia.audio` 的类型声明文件不可验证，只能从 `frameworks/js/napi` 与 `frameworks/taihe` 的 C++ 侧反推方法名。
+6. **`.d.ts` 声明**：`interface/sdk-js` 现已 checkout，`api/@ohos.multimedia.audio.d.ts` 可读（`createAudioRenderer` :306，`interface AudioRenderer` :11197）；仍无 SDK 构建产物，运行时与声明的一致性未验证。
 7. **`disabled` 与 `start-mode: condition` 的真实效果**：`audio_server.cfg:110` 是 `condition`，但 `post-fs-data` 里又显式 `start audio_server`；`condition` 模式是否被该 job 覆盖，以及 `disabled` 的实际作用，需要运行产物验证。
 8. **进程内 UBinder**：两个 SA 同 `audio_server` 进程（profile 的 `process` 相同）已由 `sa_profile` 合并逻辑确认；但它们之间的 `AudioServerProxy/CoreServiceProvider` 调用是否走进程内直连、还是仍走完整 IPC，需看 IPC 是否为 proxy 做了同进程快路径，本树未验证。

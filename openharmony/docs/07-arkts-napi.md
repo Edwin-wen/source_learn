@@ -28,8 +28,8 @@ handoff:
     from: "Ability::OnStart @ foundation/ability/ability_runtime/frameworks/native/ability/native/ability.cpp:163"
     to: "napi_module_register @ foundation/arkui/napi/native_engine/native_node_api.cpp:35"
 unverifiable:
-  - "jsvm 的 V8 实体未在本树 checkout：third_party/ 整个目录不存在（`ls third_party` 报 No such file or directory），JSVM 头文件 `jsvm.h` 实际由 `third_party/node/src` 提供（见 foundation/arkui/napi/bundle.json:126）。本机只能静态读到 jsvm 的 C 接口壳与它调用 `v8::*` 的事实，无法验证所链接 V8 的版本与编译参数。"
-  - "NAPI 模块的 napi_module 结构体本体（nm_version/nm_flags/nm_filename/nm_register_func/nm_modname/nm_priv/reserved）定义在 Node 头文件 node_api.h 中；本树的 foundation/arkui/napi/interfaces 下没有 node_api.h 源文件（仅 `#include \"node_api.h\"`），third_party/node 未 checkout。结构字段只能从本树内的 mock 头（foundation/arkui/ace_engine/test/mock/ohos_mock/third_party/node/node_api.h:31）与使用方式反推。"
+  - "jsvm 的 V8 实体未在本树 checkout：third_party/ 现已部分 checkout（含 node、skia 等 128 个子仓），但仍无 V8 源码/头文件（third_party 下无 v8.h，jsvm copy_v8.sh 从外部 v8_path 拷预置 libv8_shared.so）；本机只能静态读到 jsvm 的 C 接口壳与它调用 v8::* 的事实，无法验证所链接 V8 的版本与编译参数。"
+  - "NAPI 模块的 napi_module 结构体本体（nm_version/nm_flags/nm_filename/nm_register_func/nm_modname/nm_priv/reserved）定义在 Node 头文件 node_api.h 中；third_party/node 现已 checkout（2026-12-18），third_party/node/src/node_api.h:34 即 `typedef struct napi_module`、:38 为 nm_register_func、:83 为 NAPI_MODULE 宏；本文结构描述按该权威头文件订正。"
   - "es2abc 的实际编译产物没有在 out/ 下生成（本机无 out/、无 SDK），无法用十六进制/读取器实测 .abc 的版本字节与段布局；产物格式结论来自 runtime_core 的 File::MAGIC / File::Header 定义与 es2abc 调用 AsmEmitter::Emit 的静态路径。"
   - "ets2panda（ArkTS 1.2 / static_core 静态前端）是否已接入目标产品的 HAP 构建：本机只能看到 `ets2panda/aot/BUILD.gn` 定义了同名的 `es2panda` 可执行目标与 build/config 里的 ets2abc 变量，具体由 hvigor/CI 选用哪个前端（ArkTS 1.0 的 es2abc 还是 ets2panda 的 es2abc）取决于未 checkout 的开发者工具配置，无法确认。"
   - "NativeModuleManager 的默认模块搜索路径与产品实际安装目录的对应关系：代码里的路径前缀是编译宏分支（/system/lib64/module、/system/etc/abc 等），缺 out/ 与镜像无法确认目标产品的安装位置；且节点里的 dlopen 成功与否依赖运行时 seccomp/命名空间，未实跑。"
@@ -196,7 +196,7 @@ sequenceDiagram
 
 **为什么这么设计**：`napi_module` 是「静态描述」而非「运行时对象」：它让模块把元信息写死在 `.so` 的只读数据里、由 constructor 自动往运行期注册，所以加载方（`LoadNativeModule`）只需 `dlopen` + 在链表里按 `moduleName` 找到对应项，**不需要调用固定的导出符号**（不要求 `napi_register_module_v1` 这种约定）。`Register` 用 head/tail 链表而不是哈希表，是因为 NAPI 模块数量有限、且要支持「正在 dlopen 时 constructor 内注册」这个时序（通过 `g_isLoadingModule` 标志区分）。同时 `napi_module_with_js_register` 支持把 JS/abc 内嵌到 `.so`（`NAPI_xxx_GetABCCode` 符号），便于 Har/系统模块单 so 交付。
 
-**常见误解**：以为 `napi_module_register` 会立即创建 env/call Init。实际它只登记；真正的 `nm_register_func`（如 `Init`）是在加载那次调用 `LoadNativeModule` 返回后，由 `ArkNativeEngine::LoadNativeModule` 调 `module->registerCallback(...)`（[ark_native_engine.cpp:985](../../../openharmony/foundation/arkui/napi/native_engine/impl/ark/ark_native_engine.cpp#L985)）执行的。另一个误解是 `napi_module` 在本树可见——它定义在 Node 的 `node_api.h`（`third_party/node` 未 checkout），本树只有 mock 版本 [node_api.h:31](../../../openharmony/foundation/arkui/ace_engine/test/mock/ohos_mock/third_party/node/node_api.h#L31)，字段与本树 `napi_module_with_js`（[native_node_api.h:35](../../../openharmony/foundation/arkui/napi/interfaces/inner_api/napi/native_node_api.h#L35)）一致。
+**常见误解**：以为 `napi_module_register` 会立即创建 env/call Init。实际它只登记；真正的 `nm_register_func`（如 `Init`）是在加载那次调用 `LoadNativeModule` 返回后，由 `ArkNativeEngine::LoadNativeModule` 调 `module->registerCallback(...)`（[ark_native_engine.cpp:985](../../../openharmony/foundation/arkui/napi/native_engine/impl/ark/ark_native_engine.cpp#L985)）执行的。另一个误解是 `napi_module` 只存在于 mock 头——它定义在 Node 的 `third_party/node/src/node_api.h`（:34 `typedef struct napi_module`，未 checkout 时曾只能看 mock 版本），与 `napi_module_with_js`（[native_node_api.h:35](../../../openharmony/foundation/arkui/napi/interfaces/inner_api/napi/native_node_api.h#L35)）字段一致。
 
 ### 3.6 阶段六：加载面——按 moduleName 找到 .so、dlopen、再回调 register
 
@@ -354,6 +354,9 @@ sequenceDiagram
 | 68 | `LoadSystemModuleByEngine` | [js_runtime.cpp:600](../../../openharmony/foundation/ability/ability_runtime/frameworks/native/runtime/js_runtime.cpp#L600) | cpp | 经 requireNapi 拿系统 NAPI 模块并实例化 |
 | 69 | `RunScriptPath` | [ark_native_engine.cpp:3430](../../../openharmony/foundation/arkui/napi/native_engine/impl/ark/ark_native_engine.cpp#L3430) | cpp | 最终 JSNApi::Execute(vm, path, "_GLOBAL::func_main_0") |
 | 70 | `_module` | [ability_context_module.cpp:23](../../../openharmony/foundation/ability/ability_runtime/frameworks/js/napi/ability_context/ability_context_module.cpp#L23) | cpp | Ability 框架自己的 NAPI 模块描述（application.AbilityContext） |
+| 71 | `napi_module` | [node_api.h:34](../../../openharmony/third_party/node/src/node_api.h#L34) | cpp | third_party/node 的 napi_module 结构权威定义 |
+| 72 | `nm_register_func` | [node_api.h:38](../../../openharmony/third_party/node/src/node_api.h#L38) | cpp | napi_module 的注册回调字段 |
+| 73 | `NAPI_MODULE` | [node_api.h:83](../../../openharmony/third_party/node/src/node_api.h#L83) | cpp | NAPI_MODULE 注册宏定义 |
 
 ---
 
@@ -415,7 +418,7 @@ sequenceDiagram
 4. **napi_value 转换与 GC 的精确交互**：`JsValueFromLocalValue`/`LocalValueFromJsValue` 只做句柄包装（[native_utils.h:28](../../../openharmony/foundation/arkui/napi/native_engine/native_utils.h#L28)），`ArkNativeReference` 持有 `Global<JSValueRef>` 并注册弱回调；但 GC 何时回收、弱回调与 `NativeReferenceManager` 链表何时释放，未逐行核实。
 5. **napi_load_module 与 requireNapi 两条路径的缓存语义**：`napi_load_module` 走 `engine->NapiLoadModule` → `JSNApi::ExecuteNativeModule`（[native_api.cpp:3537](../../../openharmony/foundation/arkui/napi/native_engine/native_api.cpp#L3537)），与 `requireNapi` 走 `NativeModuleManager` 是两条路径；是否存在重复加载/单例差异未做运行时验证。
 6. **谁注册 native_create_env 的工厂回调**：`NativeCreateEnv` 只保存 `g_createNapiEnvCallback`/`g_destroyNapiEnvCallback`（[native_create_env.cpp](../../../openharmony/foundation/arkui/napi/native_engine/native_create_env.cpp#L22)），具体注册调用点未在全仓 grep 中确认（可能在 AbilityRuntime 或 ArkUI 初始化路径）。
-7. **napi_module 结构体的权威定义**：本树无 `third_party/node/src/node_api.h`，只能从 mock 头（[node_api.h:31](../../../openharmony/foundation/arkui/ace_engine/test/mock/ohos_mock/third_party/node/node_api.h#L31)）反推字段；`NAPI_MODULE(napi_date, Init)` 宏（[napi_date.cpp:1365](../../../openharmony/foundation/arkui/napi/sample/native_module_date/napi_date.cpp#L1365)）的定义也在未 checkout 的头里。
+7. **napi_module 结构体的权威定义**：`third_party/node` 现已 checkout，权威定义在 [third_party/node/src/node_api.h:34](../../../openharmony/third_party/node/src/node_api.h#L34)（`typedef struct napi_module`），`nm_register_func` 在 :38，`NAPI_MODULE` 宏在 :83；此前只能从 mock 头（[node_api.h:31](../../../openharmony/foundation/arkui/ace_engine/test/mock/ohos_mock/third_party/node/node_api.h#L31)）反推。
 8. **模块搜索路径的实际生效值**：`GetNativeModulePath` 的路径前缀按编译宏分支（`/system/lib64/module` 等，[native_module_manager.cpp:1046](../../../openharmony/foundation/arkui/napi/module_manager/native_module_manager.cpp#L1046) 附近），应用模块还会经 `SetAppLibPath`/`dlns_set_module_namespace_lib_path` 动态改写；缺 out/ 与运行时，无法验证目标产品的真实搜索目录与 seccomp/命名空间放行情况。
-9. **JSVM 的 V8 版本与 ABI**：`third_party/` 未 checkout，只能从 `copy_v8`/`libv8` 的 GN 规则（[BUILD.gn:28](../../../openharmony/arkcompiler/jsvm/BUILD.gn#L28)、[BUILD.gn:97](../../../openharmony/arkcompiler/jsvm/BUILD.gn#L97)）确认它是预置 V8 库，无法确定版本；`OH_JSVM_Init` 的 `std::call_once` 与 `JSVM_API_ENTER_GLOBAL` 的访问控制细节只读到入口层（[js_native_api_v8.cpp:1172](../../../openharmony/arkcompiler/jsvm/src/js_native_api_v8.cpp#L1172)）。
+9. **JSVM 的 V8 版本与 ABI**：`third_party/` 已部分 checkout 但仍无 V8 源码（`third_party` 下无 v8.h），`copy_v8.sh` 从外部路径拷预置 `libv8_shared.so`；只能从 `copy_v8`/`libv8` 的 GN 规则（[BUILD.gn:28](../../../openharmony/arkcompiler/jsvm/BUILD.gn#L28)、[BUILD.gn:97](../../../openharmony/arkcompiler/jsvm/BUILD.gn#L97)）确认它是预置 V8 库，无法确定版本；`OH_JSVM_Init` 的 `std::call_once` 与 `JSVM_API_ENTER_GLOBAL` 的访问控制细节只读到入口层（[js_native_api_v8.cpp:1172](../../../openharmony/arkcompiler/jsvm/src/js_native_api_v8.cpp#L1172)）。
 10. **执行模型的运行期验证**：`IsAsmInterpreter()` 分支、AOT 命中（`InvokeEcmaAotEntrypoint`）、JIT（`IsEnableForceJitCompileMain`）的切换条件只读到源码（[ecma_vm.cpp:2771](../../../openharmony/arkcompiler/ets_runtime/ecmascript/ecma_vm.cpp#L2771) 内分支），本机不能运行，无法给出实际命中比例或默认值。
