@@ -48,7 +48,7 @@ open_questions:
 ```mermaid
 sequenceDiagram
   autonumber
-  participant LOOP as agent-loop: step
+  participant AgentLoop as agent-loop: step
   participant LLM as llm: LlmRuntime
   participant ADP as llm-deepseek: DeepSeekAdapter
   participant TR as adapter.ts: generate / request
@@ -59,15 +59,15 @@ sequenceDiagram
   participant RET as llm-retry: recover
   participant TM as token-meter: TokenMeter
 
-  LOOP->>LLM: prepareCall(proposedConfig, signal)
+  AgentLoop->>LLM: prepareCall(proposedConfig, signal)
   LLM->>LLM: registration(provider)
   LLM->>ADP: prepareCall(provider, model, signal)
   ADP->>ADP: connection(signal) → modelInfo(...)
   ADP-->>LLM: PreparedAdapterCall { model, stream }
   LLM->>LLM: normalizeModelInfo → resolveCallWithInfo
-  LLM-->>LOOP: PreparedLlmCall（frozen，一次性）
-  LOOP->>LOOP: buildRequest → markAgentLoopRequest
-  LOOP->>LLM: preparedCall.stream(request)
+  LLM-->>AgentLoop: PreparedLlmCall（frozen，一次性）
+  AgentLoop->>AgentLoop: buildRequest → markAgentLoopRequest
+  AgentLoop->>LLM: preparedCall.stream(request)
   LLM->>LLM: callConfigEquals 守卫 + dispatched = true
   LLM->>LLM: ctx.waterfall('llm/stream', ...)
   LLM->>LLM: adapterStream(options, prepared)
@@ -84,11 +84,11 @@ sequenceDiagram
   TR->>SSE: parseSse(response.body, activity)
   SSE-->>XL: AsyncGenerator<Record<string, unknown>>
   XL-->>TR: StreamChunk*（block-start / text-delta / …）
-  TR-->>LOOP: yield next.value（经 watchdog.next）
-  LOOP->>ASM: push(chunk)
-  LOOP->>RET: waterfall('agent/request-error')
-  RET-->>LOOP: { kind: 'retry' } | undefined
-  LOOP->>TM: measure(session) → priceSurface
+  TR-->>AgentLoop: yield next.value（经 watchdog.next）
+  AgentLoop->>ASM: push(chunk)
+  AgentLoop->>RET: waterfall('agent/request-error')
+  RET-->>AgentLoop: { kind: 'retry' } | undefined
+  AgentLoop->>TM: measure(session) → priceSurface
 ```
 
 每一步的源码行号见第 4 节锚点表（图中只保留真实符号名，不嵌行号）。

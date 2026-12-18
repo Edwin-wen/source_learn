@@ -51,7 +51,7 @@ open_questions:
 sequenceDiagram
     autonumber
     participant UI as 客户端 / 调用方
-    participant Loop as AgentLoop（主 Agent，进程 A）
+    participant AgentLoop as AgentLoop（主 Agent，进程 A）
     participant Pipe as ToolExecutionPipeline（进程 A）
     participant Tool as tool-subagent<br/>`apply`（进程 A）
     participant RT as SubagentRuntime<br/>startActivation（进程 A）
@@ -60,8 +60,8 @@ sequenceDiagram
     participant Child as 子 Agent / 子进程
     participant Parent as 主 Agent inbox（进程 A）
 
-    UI->>Loop: 用户消息进入 turn
-    Loop->>Pipe: tools.execute({calls, signal, agent, log})
+    UI->>AgentLoop: 用户消息进入 turn
+    AgentLoop->>Pipe: tools.execute({calls, signal, agent, log})
     Pipe->>Tool: execute(args, exec)
     Note over Tool: 校验 provider capabilities<br/>解析 preset / 路由 / maxDepth
     Tool->>RT: startActivation({provider, label, prompt, parent, signal: exec.signal, delivery:'parent'})
@@ -78,7 +78,7 @@ sequenceDiagram
     Mgr-->>RT: 发布 subagent/start 生命周期事件
     RT-->>Tool: SubagentActivation{childId, name, result, dispose}
     Tool-->>Pipe: {kind:'activation', name}
-    Pipe-->>Loop: tool result（模型看到 "started subagent <name>"）
+    Pipe-->>AgentLoop: tool result（模型看到 "started subagent <name>"）
 
     Note over Child: 子代理自己跑一次完整 turn（FLOW-03 的 loop）
     Child->>Child: turn/end
@@ -89,10 +89,10 @@ sequenceDiagram
     Mgr->>Mgr: emitLifecycle('subagent/end')
     Mgr-->>Tool: activation.result resolve
 
-    Note over Loop: 主 turn 结束时 host 侧等待子代理
-    Loop->>RT: waitForTreeWork(root)（由 headless / sdk / acp host 调用）
+    Note over AgentLoop: 主 turn 结束时 host 侧等待子代理
+    AgentLoop->>RT: waitForTreeWork(root)（由 headless / sdk / acp host 调用）
     RT->>Mgr: 等每个 child whenIdle + materializations
-    Mgr-->>Loop: 是否还有进行中的树内工作
+    Mgr-->>AgentLoop: 是否还有进行中的树内工作
 ```
 
 同一张图里的三条**替代路径**（画在一起会失真，单列）：

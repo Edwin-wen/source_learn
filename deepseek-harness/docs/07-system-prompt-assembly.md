@@ -49,7 +49,7 @@ open_questions:
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Loop as AgentLoop.preStep
+    participant AgentLoop as AgentLoop.preStep
     participant Tools as ToolsService
     participant Prompt as SystemPrompt
     participant Layers as ScopedLayers
@@ -59,8 +59,8 @@ sequenceDiagram
     participant Store as Session.surface
     participant Ctx as RuntimeContextProjection
 
-    Loop->>Tools: ToolStep.capture(tools, agent)
-    Loop->>Prompt: assemble(assembleContextFor(agent, signal) + modelSelection + toolStep)
+    AgentLoop->>Tools: ToolStep.capture(tools, agent)
+    AgentLoop->>Prompt: assemble(assembleContextFor(agent, signal) + modelSelection + toolStep)
     Prompt->>Proj: stateOf(session) (已提交 sections / complete / needsRebuild)
     Prompt->>Layers: chainLayers(scope) 然后 visibleLayers = global + 祖先链
     Prompt->>Prompt: sectionByName 逐层覆盖 / retained 记录 disposed 定义
@@ -71,9 +71,9 @@ sequenceDiagram
     WF-->>Prompt: PromptPresentation (可被改写)
     Prompt->>Prompt: 再排序 / 恢复 completeSection / 过滤被抑制 context
     Prompt->>Prompt: interpolate + trim 然后 assertDistinctSections
-    Prompt-->>Loop: PromptAssembly + systemUpdates(retry) 闭包 + tools
-    Loop->>Ctx: refreshContext(assembly) 然后 renderContextSections / project
-    Loop->>Prompt: assembly.systemUpdates(!firstAttempt)
+    Prompt-->>AgentLoop: PromptAssembly + systemUpdates(retry) 闭包 + tools
+    AgentLoop->>Ctx: refreshContext(assembly) 然后 renderContextSections / project
+    AgentLoop->>Prompt: assembly.systemUpdates(!firstAttempt)
     Prompt->>Adm: assembleSystemAdmission(state, renderedSections)
     alt needsRebuild (compaction 后)
         Adm-->>Prompt: rebuild 单条 reset 消息
@@ -82,7 +82,7 @@ sequenceDiagram
         Adm-->>Prompt: append 的 system/message 列表
         Prompt->>Store: session.append('system/message', intent append)
     end
-    Loop->>Loop: buildRequest(canonicalHeader + deriveMessages)
+    AgentLoop->>AgentLoop: buildRequest(canonicalHeader + deriveMessages)
 ```
 
 ## 3. 分阶段正文

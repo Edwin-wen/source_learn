@@ -42,7 +42,7 @@ open_questions: []
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Loop as ReactLoopAgent (agent.ts)
+    participant ReactLoop as ReactLoopAgent (agent.ts)
     participant Sess as Session (session-store/src/index.ts:208)
     participant SM as SurfaceManager (session-store/src/surface.ts:296)
     participant Data as SessionData (session-data/src/data.ts:58)
@@ -51,7 +51,7 @@ sequenceDiagram
     participant Jsonl as JsonlSessionHandle (storage.ts:86)
     participant Disk as JSONL generation file
 
-    Loop->>Sess: append('assistant/message', data, {surfaceOp:'append'})
+    ReactLoop->>Sess: append('assistant/message', data, {surfaceOp:'append'})
     Sess->>Sess: snapshotAppend() → snapshotJsonValue()
     Sess->>Sess: createAppendEvent() → validateSessionEventData()
     Sess->>SM: validateNext(event)
@@ -64,12 +64,12 @@ sequenceDiagram
     Note over Jsonl: LIVE_WRITE_BATCH_MAX_DELAY_MS = 200ms 到期
     Jsonl->>Jsonl: drainLive() → persistContiguous(batch)
     Jsonl->>Disk: persistBatch() → materialize() / appendLines() + fsync
-    Loop->>Store: flush(session)
+    ReactLoop->>Store: flush(session)
     Store->>Jsonl: 'session/flush' → drainLive() + flush()
-    Loop->>Sess: deriveMessages()
+    ReactLoop->>Sess: deriveMessages()
     Sess->>SM: surface.nodes + contentGeneration
     SM-->>Sess: deriveEventMessage(event, projectedMessages)
-    Sess-->>Loop: Message[]（深冻结、按节点缓存）
+    Sess-->>ReactLoop: Message[]（深冻结、按节点缓存）
 ```
 
 ## 3. 分阶段正文
@@ -78,25 +78,25 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["`Session.append` @ session.ts:131"] --> B["`snapshotAppend` @ session-store/src/index.ts:176<br/>snapshotJsonValue：读一次、校验一次、拷贝一次"]
-    B --> C["`createAppendEvent` @ index.ts:195<br/>seq = log.length，time = Date.now()"]
-    C --> D["`validateNext` @ surface.ts:321"]
+    A["Session.append @ session.ts:131"] --> B["snapshotAppend @ session-store/src/index.ts:176<br/>snapshotJsonValue：读一次、校验一次、拷贝一次"]
+    B --> C["createAppendEvent @ index.ts:195<br/>seq = log.length，time = Date.now()"]
+    C --> D["validateNext @ surface.ts:321"]
     D --> E{"surface 事件？<br/>SurfaceEventType"}
-    E -- 是 --> F["`planSurfaceEvent` @ surface.ts:185<br/>surfaceOp='append' | replace"]
+    E -- 是 --> F["planSurfaceEvent @ surface.ts:185<br/>surfaceOp='append' | replace"]
     E -- 否（log-only） --> G["无 surfaceOp / sourceEventSeqs<br/>否则抛错"]
-    F --> H["`commit` @ index.ts:475 / `#appendEvents` @ index.ts:382<br/>log.push + data.append"]
+    F --> H["commit @ index.ts:475 / #appendEvents @ index.ts:382<br/>log.push + data.append"]
     G --> H
-    H --> I["`applySurfacePlan` @ surface.ts:247<br/>nodes / replaceGeneration / contentGeneration"]
-    H --> J["`session/event` 广播<br/>index.ts:400 与 index.ts:483"]
-    J --> K["durable 侧：`enqueueLive` @ storage.ts:278<br/>200ms 批量窗口"]
-    J --> L["live/projection 侧：`drive` @ projection/index.ts:910<br/>纯同步 fold，无 I/O"]
-    K --> M["`persistContiguous` @ storage.ts:323<br/>assertContiguous → persistBatch"]
-    M --> N["`materialize` @ index.ts:1401（首次）<br/>或 `appendLines` @ index.ts:1549（追加）"]
+    H --> I["applySurfacePlan @ surface.ts:247<br/>nodes / replaceGeneration / contentGeneration"]
+    H --> J["session/event 广播<br/>index.ts:400 与 index.ts:483"]
+    J --> K["durable 侧：enqueueLive @ storage.ts:278<br/>200ms 批量窗口"]
+    J --> L["live/projection 侧：drive @ projection/index.ts:910<br/>纯同步 fold，无 I/O"]
+    K --> M["persistContiguous @ storage.ts:323<br/>assertContiguous → persistBatch"]
+    M --> N["materialize @ index.ts:1401（首次）<br/>或 appendLines @ index.ts:1549（追加）"]
     N --> O[("session.vN.jsonl.zstd<br/>代际文件，永不改写")]
-    L --> P["`snapshot` @ projection/index.ts:520<br/>asOfSeq 一致切面"]
-    I --> Q["`deriveMessages` @ session-store/src/index.ts:558"]
-    Q --> R["`deriveEventMessage` @ core/session/src/surface.ts:120"]
-    R --> S["Message[] → `buildRequest` @ agent-loop/src/agent.ts:638"]
+    L --> P["snapshot @ projection/index.ts:520<br/>asOfSeq 一致切面"]
+    I --> Q["deriveMessages @ session-store/src/index.ts:558"]
+    Q --> R["deriveEventMessage @ core/session/src/surface.ts:120"]
+    R --> S["Message[] → buildRequest @ agent-loop/src/agent.ts:638"]
     P --> S
 ```
 
