@@ -79,7 +79,7 @@ open_questions:
 sequenceDiagram
     autonumber
     participant User as UserShell
-    participant Create as CreateCommand.runCommand
+    participant CreateCmd as CreateCommand.runCommand
     participant TBase as CreateBase.generateApp
     participant Tmpl as Template.render
     participant Meta as FlutterProjectMetadata.writeFile
@@ -98,16 +98,16 @@ sequenceDiagram
     participant Gradle as AndroidGradleBuilder.buildGradleApp
     participant GTask as BaseFlutterTaskHelper (gradle plugin)
 
-    User->>Create: flutter create --platforms=android,ios,web myapp
-    Create->>Create: _getProjectType / validateProjectDir / stringsArg('platforms')
-    Create->>Create: createTemplateContext(android:true, ios:true, web:true, ...)
-    Create->>TBase: generateApp(['app','app_test_widget'], dir, context)
+    User->>CreateCmd: flutter create --platforms=android,ios,web myapp
+    CreateCmd->>CreateCmd: _getProjectType / validateProjectDir / stringsArg('platforms')
+    CreateCmd->>CreateCmd: createTemplateContext(android:true, ios:true, web:true, ...)
+    CreateCmd->>TBase: generateApp(['app','app_test_widget'], dir, context)
     TBase->>Tmpl: renderMerged → Template.merged → Template.render
     Tmpl-->>TBase: 写 lib/main.dart / pubspec.yaml / analysis_options.yaml / android.tmpl→android/ ...
     TBase->>Meta: populate(platforms) + writeFile()  (生成 .metadata)
-    Create->>Pub: pub.get(context: PubContext.create)
-    Create->>Create: _generatePubspecLock + ensureReadyForPlatformSpecificTooling
-    Note over Create,Pub: create 全程不读 Artifacts、不碰 app.dill —— 不需要引擎
+    CreateCmd->>Pub: pub.get(context: PubContext.create)
+    CreateCmd->>CreateCmd: _generatePubspecLock + ensureReadyForPlatformSpecificTooling
+    Note over CreateCmd,Pub: create 全程不读 Artifacts、不碰 app.dill —— 不需要引擎
 
     User->>Asm: flutter build apk  (--release)
     Asm->>Env: _createEnvironment()  (defines = _parseDefines(-d ...) , outputDir, buildDir=.dart_tool/flutter_build)
