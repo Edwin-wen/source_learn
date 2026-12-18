@@ -75,7 +75,7 @@ sequenceDiagram
     participant Art as "out/<product>/ (镜像/组件)"
 
     Dev->>Sh: ./build.sh --product-name <p>
-    Note over Sh: find_top 靠 .gn 向上找根<br/>:49; 检查 shell/预置 python/node/ohpm
+    Note over Sh: find_top 靠 .gn 向上找根<br/>:49； 检查 shell/预置 python/node/ohpm
     alt using_hb_new = true (默认)
         Sh->>HbMain: python3 build/hb/main.py build <args> (:313)
     else --using_hb_new=false
