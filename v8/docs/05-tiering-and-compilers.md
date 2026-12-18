@@ -135,7 +135,7 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
-    participant Loop as JumpLoop (Ignition/Sparkplug)
+    participant JumpLoop as JumpLoop (Ignition/Sparkplug)
     participant RT as BytecodeBudgetInterrupt_*
     participant TM as TieringManager
     participant FN as JSFunction
@@ -143,13 +143,13 @@ sequenceDiagram
     participant TB as TieringBuiltin
     participant CD as Compiler
 
-    Loop->>RT: interrupt_budget_ 减到负
+    JumpLoop->>RT: interrupt_budget_ 减到负
     RT->>TM: OnInterruptTick(function, code_kind)
     TM->>TM: MaybeOptimizeFrame → ShouldOptimize
     TM->>FN: Optimize() → RequestOptimization(kind, mode)
     FN->>JDT: SetTieringRequest(kStartMaglevOptimizeJob)
     Note over JDT: 只改 entrypoint，函数下次被调用才起编译
-    Loop->>TB: 下一次调用跳进 TieringBuiltinImpl
+    JumpLoop->>TB: 下一次调用跳进 TieringBuiltinImpl
     TB->>CD: Runtime::kStartMaglevOptimizeJob → Compiler::CompileOptimized
     CD->>CD: CompileMaglev → MaglevCompilationJob（Prepare/Execute/Finalize）
     CD-->>FN: FinalizeMaglevCompilationJob 安装 Code
