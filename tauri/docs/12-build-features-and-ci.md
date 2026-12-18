@@ -22,17 +22,17 @@ generated_at: 2026-12-14
 ```mermaid
 flowchart TD
     A["一段被 #[cfg(...)] 包住的代码"] --> B{"谓词是什么?"}
-    B -->|'feature = xxx'| C{"是 default 之一?"}
+    B -->|"feature = xxx"| C{"是 default 之一?"}
     C -->|是| C2["wry / compression / common-controls-v6<br/>dynamic-acl / x11 / dbus<br/>不写 --no-default-features 就在"]
     C -->|否| C3["tray-icon / devtools / isolation / protocol-asset<br/>image-ico / image-png / specta / url-pattern<br/>必须显式 enable"]
     C3 --> C4{"右侧前缀形态?"}
-    C4 -->|'dep:xxx'| C5["直接激活 optional 依赖"]
-    C4 -->|'pkg?/feat'| C6["转发下游同名 feature<br/>但不激活该依赖"]
-    B -->|'desktop / mobile / dev'| D["都不是 cargo 内建 cfg<br/>由 tauri-build 的 cfg_alias() 注入<br/>desktop = !(target_os 是 ios/android)<br/>dev = DEP_TAURI_DEV"]
-    B -->|'target_os / windows'| E["rustc 内建<br/>由 --target 决定，与 feature 正交"]
-    B -->|'test'| F{"cfg(test) 还是 feature = test"}
-    F -->|'cfg(test)'| F1["只在 cargo test 编的那份 lib 里"]
-    F -->|'feature = test'| F2["test 模块对下游库也可见"]
+    C4 -->|"dep:xxx"| C5["直接激活 optional 依赖"]
+    C4 -->|"pkg?/feat"| C6["转发下游同名 feature<br/>但不激活该依赖"]
+    B -->|"desktop / mobile / dev"| D["都不是 cargo 内建 cfg<br/>由 tauri-build 的 cfg_alias() 注入<br/>desktop = !(target_os 是 ios/android)<br/>dev = DEP_TAURI_DEV"]
+    B -->|"target_os / windows"| E["rustc 内建<br/>由 --target 决定，与 feature 正交"]
+    B -->|"test"| F{"cfg(test) 还是 feature = test"}
+    F -->|"cfg(test)"| F1["只在 cargo test 编的那份 lib 里"]
+    F -->|"feature = test"| F2["test 模块对下游库也可见"]
 ```
 
 ## 关键配置表

@@ -26,7 +26,7 @@ sequenceDiagram
     participant WBD as WindowBuilder
     participant AM as AppManager
     participant RT as Wry Runtime
-    participant LOOP as 事件循环线程 (tao + wry)
+    participant EventLoop as 事件循环线程 (tao + wry)
 
     U->>WWB: new(mgr, "main", url)
     WWB->>WBD: WindowBuilder::new(mgr, "main")
@@ -45,12 +45,12 @@ sequenceDiagram
     AM-->>WBD: PendingWindow{ label, window_builder, webview }
 
     WBD->>RT: create_window(PendingWindow, menu_handler)
-    RT->>LOOP: Message::TaskWithEventLoop (调用线程阻塞等待)
-    LOOP->>LOOP: tao: window_builder.build(event_loop)
-    LOOP->>LOOP: 菜单回调 after_window_creation
-    LOOP->>LOOP: create_webview(WindowContent, &window, pending)
-    Note over LOOP: 逐个 with_* 把 pending 的 handler<br/>挂到 wry WebViewBuilder，再 build 并加载 URL
-    LOOP-->>RT: WindowWrapper{ inner, webviews, listeners }
+    RT->>EventLoop: Message::TaskWithEventLoop (调用线程阻塞等待)
+    EventLoop->>EventLoop: tao: window_builder.build(event_loop)
+    EventLoop->>EventLoop: 菜单回调 after_window_creation
+    EventLoop->>EventLoop: create_webview(WindowContent, &window, pending)
+    Note over EventLoop: 逐个 with_* 把 pending 的 handler<br/>挂到 wry WebViewBuilder，再 build 并加载 URL
+    EventLoop-->>RT: WindowWrapper{ inner, webviews, listeners }
     RT-->>WBD: DetachedWindow{ label, dispatcher, webview: Some(..) }
 
     WBD->>AM: WindowManager::attach_window → 注册 window
