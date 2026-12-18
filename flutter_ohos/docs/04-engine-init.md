@@ -88,7 +88,7 @@ sequenceDiagram
     Note over ArkTS: push --icu-* / --enable-checked-mode<br/>--enable-impeller（非 emulator 且 tag 为真）
     ArkTS->>ArkTS: FlutterNapi.init(context,args,kernelPath,appStorage,engineCaches,costTime)
     ArkTS->>Main: flutter.nativeInit(context,args,bundlePath,appStorage,engineCaches,initTimeMillis,productModel)
-    Note over Main: argc=7; param[0] 不读<br/>param[1]=args param[2]=kernelPath param[3]=appStorage<br/>param[4]=engineCaches param[5]=initTimeMillis param[6]=productModel
+    Note over Main: argc=7； param[0] 不读<br/>param[1]=args param[2]=kernelPath param[3]=appStorage<br/>param[4]=engineCaches param[5]=initTimeMillis param[6]=productModel
     Main->>Main: CommandLineFromIterators → SettingsFromCommandLine
     Main->>Main: DartCallbackCache::SetCachePath / InitializeOhosCachesPath / LoadCacheFromDisk
     Main->>Main: 非 AOT 且 kernel 可读 → settings.application_kernel_asset

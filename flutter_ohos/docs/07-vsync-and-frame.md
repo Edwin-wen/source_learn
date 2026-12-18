@@ -107,7 +107,7 @@ sequenceDiagram
     W->>NDK: OH_NativeVSync_GetPeriod(handle, &period) (cpp:93)
     NDK-->>W: period (ns)
     W->>W: UpdateDisplayRefreshRate(period) (cpp:94 → :53)<br/>1e9/period → 吸附到 all_refresh_rates 最近档
-    W->>W: frame_time = epoch(timestamp); target = frame_time + period<br/>; deadline = frame_time + deadline_period（frame cache 开时 target += 4ms）(cpp:149-156)
+    W->>W: frame_time = epoch(timestamp)； target = frame_time + period<br/>； deadline = frame_time + deadline_period（frame cache 开时 target += 4ms）(cpp:149-156)
     W->>W: ConsumePendingCallback(weak_this, ...) (cpp:165 → :169)
     W->>Base: shared_this->FireCallback(f, t, deadline) (cpp:178 → vsync_waiter.cc:94)
     Base->>Base: PauseDartEventLoopTasks() (vsync_waiter.cc:123 → :162)
