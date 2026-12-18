@@ -71,7 +71,7 @@ open_questions:
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Loop as runToolUse<br/>toolExecution.ts:337
+    participant RunTool as runToolUse<br/>toolExecution.ts:337
     participant Tool as FileReadTool / FileEditTool<br/>(buildTool 生成的 Tool 对象)
     participant Path as expandPath<br/>utils/path.ts:32
     participant Perm as checkReadPermissionForTool /<br/>checkWritePermissionForTool
@@ -81,25 +81,25 @@ sequenceDiagram
     participant Store as toolResultStorage
     participant Hist as fileHistory
 
-    Loop->>Tool: validateInput(input, toolUseContext)
+    RunTool->>Tool: validateInput(input, toolUseContext)
     Tool->>Path: expandPath(file_path)
     Path-->>Tool: 绝对路径（归一 / ~ 展开 / Windows 盘符）
     Tool->>Perm: matchingRuleForInput(deny 规则)
     alt deny 命中
-        Tool-->>Loop: {result:false, errorCode:1..2}
+        Tool-->>RunTool: {result:false, errorCode:1..2}
     end
     Note over Tool: Edit/Write/Notebook 额外查 readFileState<br/>FileEditTool.ts:275 / FileWriteTool.ts:198 / NotebookEditTool.ts:221
     alt readFileState 无条目或 isPartialView
-        Tool-->>Loop: "File has not been read yet..."
+        Tool-->>RunTool: "File has not been read yet..."
     end
-    Tool-->>Loop: {result:true, meta:{actualOldString}}
+    Tool-->>RunTool: {result:true, meta:{actualOldString}}
 
-    Loop->>Tool: checkPermissions(input, context)
+    RunTool->>Tool: checkPermissions(input, context)
     Tool->>Perm: getPathsForPermissionCheck(path)
     Perm->>Fs: lstatSync / readlinkSync / realpathSync 逐跳展开
     Perm-->>Tool: PermissionDecision(allow|ask|deny)
 
-    Loop->>Tool: call(input, context)
+    RunTool->>Tool: call(input, context)
     alt 读取路径（Read）
         Tool->>Fs: readFileInRange / readFileBytes
         Fs-->>Tool: {content, lineCount, totalLines, mtimeMs}
@@ -114,14 +114,14 @@ sequenceDiagram
         Tool->>State: set(path, {content: updatedFile, timestamp, offset:undefined})
     end
 
-    Tool-->>Loop: ToolResult<T> {data, newMessages?}
-    Loop->>Store: processToolResultBlock(tool, data, toolUseID)
+    Tool-->>RunTool: ToolResult<T> {data, newMessages?}
+    RunTool->>Store: processToolResultBlock(tool, data, toolUseID)
     Store->>Store: getPersistenceThreshold(name, maxResultSizeChars)
     alt size > threshold
         Store->>Fs: writeFile(<projectDir>/<session>/tool-results/<id>.txt, 'wx')
-        Store-->>Loop: ToolResultBlockParam 内容替换为 <persisted-output> + 2KB 预览
+        Store-->>RunTool: ToolResultBlockParam 内容替换为 <persisted-output> + 2KB 预览
     else
-        Store-->>Loop: 原样 ToolResultBlockParam
+        Store-->>RunTool: 原样 ToolResultBlockParam
     end
 ```
 

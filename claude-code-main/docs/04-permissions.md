@@ -83,7 +83,7 @@ open_questions:
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Loop as runToolUse<br/>toolExecution.ts:921
+    participant RunTool as runToolUse<br/>toolExecution.ts:921
     participant Hooks as resolveHookPermissionDecision<br/>toolHooks.ts:332
     participant CanUse as useCanUseTool<br/>useCanUseTool.tsx:32
     participant Core as hasPermissionsToUseTool<br/>permissions.ts:473
@@ -95,7 +95,7 @@ sequenceDiagram
     participant UI as handleInteractivePermission<br/>interactiveHandler.ts:57
     participant Store as ToolPermissionContext<br/>AppState
 
-    Loop->>Hooks: (hookPermissionResult, tool, input, canUseTool)
+    RunTool->>Hooks: (hookPermissionResult, tool, input, canUseTool)
     alt hook 返回 allow 且无 requireCanUseTool
         Hooks->>Core: checkRuleBasedPermissions(仅规则子集)
         Core-->>Hooks: deny / ask / null
@@ -116,10 +116,10 @@ sequenceDiagram
 
     alt behavior === "allow"
         CanUse->>Ctx: buildAllow(updatedInput, decisionReason)
-        CanUse-->>Loop: resolve(allow)
+        CanUse-->>RunTool: resolve(allow)
     else behavior === "deny"
         CanUse->>Ctx: logPermissionDecision(reject, config)
-        CanUse-->>Loop: resolve(deny)
+        CanUse-->>RunTool: resolve(deny)
     else behavior === "ask"
         opt awaitAutomatedChecksBeforeDialog 为 true
             CanUse->>Coord: handleCoordinatorPermission
@@ -138,9 +138,9 @@ sequenceDiagram
         Ctx->>Ctx: persistPermissions(updates)
         Ctx->>Store: setToolPermissionContext(applyPermissionUpdates(...))
         Ctx->>Ctx: persistPermissionUpdates(updates) 仅三个可编辑源
-        UI-->>Loop: resolve(allow)
+        UI-->>RunTool: resolve(allow)
     end
-    Loop->>Loop: allow → tool.call；否则构造 is_error tool_result
+    RunTool->>RunTool: allow → tool.call；否则构造 is_error tool_result
 ```
 
 ## 3. 分阶段正文

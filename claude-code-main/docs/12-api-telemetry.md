@@ -79,7 +79,7 @@ sequenceDiagram
     Q-)Q: recordPromptState 1471 (PROMPT_CACHE_BREAK_DETECTION)
     Q->>W: withRetry(getClient, operation, opts) 1778
 
-    loop attempt = 1 .. maxRetries+1  189
+    loop attempt = 1 .. maxRetries+1 189
         W->>K: getClient() (首次 / 401 / Bedrock / Vertex 鉴权错 / 陈旧连接)
         K-->>W: Anthropic client
         W->>Q: operation(client, attempt, retryContext)
@@ -92,7 +92,7 @@ sequenceDiagram
             W->>A: 下一轮重试
         else 连续 529 达 MAX_529_RETRIES 且有 fallbackModel
             W-->>L: throw FallbackTriggeredError 347
-            L->>L: currentModel = fallbackModel; attemptWithFallback = true 896
+            L->>L: currentModel = fallbackModel； attemptWithFallback = true 896
         else 404 且拿不到流
             Q->>Q: executeNonStreamingRequest 2650
         end
