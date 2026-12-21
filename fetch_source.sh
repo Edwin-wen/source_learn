@@ -19,8 +19,10 @@
 #   webrtc            源码固定到文档 commit；另补 Chromium build 目录到文档对应 commit，
 #                     以满足文档中 2 处 webrtc/build/* 链接
 #
-# 所有可版本化的源码均固定到 INDEX/plan 文档记录的分支 + commit；如果无法检出
-# 该 commit 会报错退出，不会静默使用分支最新版。
+# 所有可版本化的源码均固定到 INDEX/plan 文档记录的分支 + commit，且只使用浅拷贝
+# （git clone --depth 1 / repo --depth=1 --manifest-depth=1）；如果无法浅拉取到
+# 该 commit 会报错退出，不会补全历史、不会使用分支最新版。
+# 克隆并校验完成后移除 .git / .repo 等版本库元数据，只保留源码文件。
 #
 # 环境变量:
 #   SOURCE_PARENT     覆盖目标父目录（默认是脚本目录的上一级，便于测试）
@@ -39,6 +41,15 @@ warn() { printf '[warn] %s\n' "$*" >&2; }
 die()  { printf '[error] %s\n' "$*" >&2; exit 1; }
 
 exists() { [ -e "$1" ] || [ -L "$1" ]; }
+
+# 删除一棵目录树里的所有 git 元数据（.git 目录或 .git 文件，含子目录）
+strip_git_metadata() {
+  local dir="$1"
+  local g
+  while IFS= read -r -d '' g; do
+    rm -rf -- "$g"
+  done < <(find "$dir" -name .git -prune -print0 2>/dev/null)
+}
 
 usage() {
   cat <<'USAGE'
@@ -74,10 +85,13 @@ list_repos() {
   AOSP              manifest android-14.0.0_r75 (e3b1a5113dae)
                     + kernel/common deprecated/android-4.19-stable @ a8bf86a0e0fa (4.19.325)
   claude-code-main  无公开 git 远端，从 <上一级>/claude-code-main.zip 解压（文档对应快照）
+
+所有克隆均为 --depth 1 浅拷贝；校验文档 commit 后移除 .git / .repo 元数据，仅保留源码。
 LIST
 }
 
 # clone_git <标签> <目标目录> <url> <分支> [文档记录的 commit]
+# 仅做 --depth 1 浅克隆；检出并校验文档 commit 后删除 .git，只留源码。
 clone_git() {
   local label="$1" target="$2" url="$3" branch="$4" commit="${5:-}"
   local head
@@ -87,50 +101,40 @@ clone_git() {
     return 0
   fi
 
-  info "$label: clone $url (branch=$branch) -> $target"
+  info "$label: 浅克隆 $url (branch=$branch, depth=1) -> $target"
   if ! git clone --depth 1 --single-branch --branch "$branch" "$url" "$target"; then
     rm -rf -- "$target"
     printf '[error] %s: git clone 失败\n' "$label" >&2
     return 1
   fi
 
-  [ -n "$commit" ] || return 0
+  if [ -n "$commit" ]; then
+    head="$(git -C "$target" rev-parse HEAD)"
+    if [[ "$head" != "$commit" ]]; then
+      info "$label: 分支 HEAD ${head:0:12} 与文档 commit ${commit:0:12} 不同，浅拉取文档 commit"
+      if ! git -C "$target" fetch --depth 1 origin "$commit" >/dev/null 2>&1; then
+        rm -rf -- "$target"
+        printf '[error] %s: 无法浅拉取文档 commit %s（不补全历史）\n' "$label" "${commit:0:12}" >&2
+        return 1
+      fi
+      if ! git -C "$target" checkout --quiet "$commit"; then
+        rm -rf -- "$target"
+        printf '[error] %s: 检出文档 commit %s 失败\n' "$label" "${commit:0:12}" >&2
+        return 1
+      fi
+    fi
 
-  head="$(git -C "$target" rev-parse HEAD)"
-  if [[ "$head" == "$commit" ]]; then
-    info "$label: 已是文档记录 commit ${commit:0:12}"
-    return 0
-  fi
-
-  info "$label: 分支 HEAD ${head:0:12} 与文档 commit ${commit:0:12} 不同，正在检出文档 commit"
-  if git -C "$target" fetch --depth 1 origin "$commit" >/dev/null 2>&1; then
-    if ! git -C "$target" checkout --quiet "$commit"; then
+    head="$(git -C "$target" rev-parse HEAD)"
+    if [[ "$head" != "$commit" ]]; then
       rm -rf -- "$target"
-      printf '[error] %s: 检出文档 commit %s 失败\n' "$label" "${commit:0:12}" >&2
+      printf '[error] %s: 检出结果 %s 与文档 commit %s 不一致\n' "$label" "$head" "${commit:0:12}" >&2
       return 1
     fi
-  else
-    warn "$label: 无法按 commit 浅拉取 ${commit:0:12}，尝试补全分支历史后检出"
-    if ! git -C "$target" fetch --unshallow origin >/dev/null 2>&1; then
-      rm -rf -- "$target"
-      printf '[error] %s: 无法获取文档 commit %s\n' "$label" "${commit:0:12}" >&2
-      return 1
-    fi
-    if ! git -C "$target" cat-file -e "${commit}^{commit}" 2>/dev/null || \
-       ! git -C "$target" checkout --quiet "$commit"; then
-      rm -rf -- "$target"
-      printf '[error] %s: 分支 $branch 历史中找不到文档 commit %s\n' "$label" "${commit:0:12}" >&2
-      return 1
-    fi
+    info "$label: 已检出文档 commit ${commit:0:12}"
   fi
 
-  head="$(git -C "$target" rev-parse HEAD)"
-  if [[ "$head" != "$commit" ]]; then
-    rm -rf -- "$target"
-    printf '[error] %s: 检出结果 %s 与文档 commit %s 不一致\n' "$label" "$head" "${commit:0:12}" >&2
-    return 1
-  fi
-  info "$label: 已切到文档 commit ${commit:0:12}"
+  rm -rf -- "$target/.git"
+  info "$label: 已移除 .git（仅保留源码）"
 }
 
 fetch_single_git() {
@@ -183,7 +187,8 @@ fetch_openharmony() {
   if ! (
     cd "$target"
     repo init -u https://gitcode.com/openharmony/manifest.git \
-      -b "$manifest_commit" --manifest-upstream-branch=master --depth=1
+      -b "$manifest_commit" --manifest-upstream-branch=master \
+      --depth=1 --manifest-depth=1
     repo sync -c -j"$(nproc)"
     actual="$(git -C .repo/manifests rev-parse HEAD)"
     if [ "$actual" != "$manifest_commit" ]; then
@@ -194,7 +199,16 @@ fetch_openharmony() {
     rm -rf -- "$target"
     die "openharmony: repo 同步失败或 manifest 版本不一致"
   fi
-  info "openharmony: 完成（manifest f61cde98）"
+
+  # 只保留文档链接实际引用的 .repo 清单文件（manifests/default.xml、ohos/ohos.xml、
+  # chipsets/all.xml 以及 manifest.xml / project.list），其余 repo/git 元数据全部删除。
+  if [ -d "$target/.repo" ]; then
+    find "$target/.repo" -mindepth 1 -maxdepth 1 \
+      ! -name manifests ! -name manifest.xml ! -name project.list \
+      -exec rm -rf -- {} + 2>/dev/null || true
+  fi
+  strip_git_metadata "$target"
+  info "openharmony: 完成（manifest f61cde98，仅保留源码与文档引用的 .repo 清单）"
 }
 
 fetch_aosp() {
@@ -210,7 +224,8 @@ fetch_aosp() {
     mkdir -p "$aosp"
     if ! (
       cd "$aosp"
-      repo init -u https://android.googlesource.com/platform/manifest -b android-14.0.0_r75 --depth=1
+      repo init -u https://android.googlesource.com/platform/manifest -b android-14.0.0_r75 \
+        --depth=1 --manifest-depth=1
       repo sync -c -j"$(nproc)"
       actual="$(git -C .repo/manifests rev-parse HEAD)"
       if [ "$actual" != "$manifest_commit" ]; then
@@ -221,7 +236,9 @@ fetch_aosp() {
       rm -rf -- "$aosp"
       die "AOSP/aosp: repo 同步失败或 manifest 版本不一致"
     fi
-    info "AOSP/aosp: 完成（android-14.0.0_r75）"
+    rm -rf -- "$aosp/.repo"
+    strip_git_metadata "$aosp"
+    info "AOSP/aosp: 完成（android-14.0.0_r75，仅保留源码）"
   fi
 
   if exists "$kernel"; then
