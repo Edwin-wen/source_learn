@@ -59,8 +59,8 @@ usage() {
   ./fetch_source.sh --help
 
 源码目录名:
-  AOSP claude-code-main deepseek-harness electron ffmpeg flutter
-  flutter_ohos openharmony tauri v8 vue webrtc
+  AOSP claude-code-main DanmakuFlameMaster deepseek-harness electron ffmpeg flutter
+  flutter_ohos openharmony tauri v8 vue webrtc xHook
 
 示例:
   ./fetch_source.sh vue
@@ -85,6 +85,8 @@ list_repos() {
   AOSP              manifest android-14.0.0_r75 (e3b1a5113dae)
                     + kernel/common deprecated/android-4.19-stable @ a8bf86a0e0fa (4.19.325)
   claude-code-main  无公开 git 远端，从 <上一级>/claude-code-main.zip 解压（文档对应快照）
+  DanmakuFlameMaster https://github.com/bilibili/DanmakuFlameMaster.git master @ e2846461a09e
+  xHook             https://github.com/iqiyi/xHook.git                  master @ 391d0c410362
 
 所有克隆均为 --depth 1 浅拷贝；校验文档 commit 后移除 .git / .repo 元数据，仅保留源码。
 LIST
@@ -295,6 +297,10 @@ fetch_one() {
     openharmony) fetch_openharmony ;;
     AOSP) fetch_aosp ;;
     claude-code-main) fetch_claude_code_main ;;
+    DanmakuFlameMaster)
+      fetch_single_git DanmakuFlameMaster https://github.com/bilibili/DanmakuFlameMaster.git master e2846461a09e33720a049f628f09c653f55531f0 ;;
+    xHook)
+      fetch_single_git xHook https://github.com/iqiyi/xHook.git master 391d0c4103626bf39d54a1d9c7a10965c82ff8d2 ;;
     *) die "未知源码目录名: $name（用 --list 查看支持列表）" ;;
   esac
 }
